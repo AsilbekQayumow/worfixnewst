@@ -256,12 +256,24 @@ export async function logOut() {
   init();
   await signOut(auth);
 }
+const pageLang = () => (typeof document !== "undefined" ? document.documentElement.lang : "") || "uz";
+/** The branded email through our server (Resend); true when it went out. Any other answer (501 not set up, 502, offline) = use Firebase's own. */
+async function serverMail(name: "mail-verify" | "mail-reset", body: Record<string, unknown>, token?: string) {
+  try {
+    const res = await fetch(`/.netlify/functions/${name}`, {
+      method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body),
+    });
+    return res.ok;
+  } catch { return false; }
+}
 export async function sendVerification() {
   if (!authUser) throw new CloudAuthError("unknown");
+  if (await serverMail("mail-verify", { lang: pageLang() }, await authUser.getIdToken())) return;
   await wrap(sendEmailVerification(authUser));
 }
 export async function sendReset(email: string) {
   init();
+  if (await serverMail("mail-reset", { email, lang: pageLang() })) return;
   await sendPasswordResetEmail(auth, email).catch(() => undefined);
 }
 /** Re-authenticates with the current password, then sets the new one. */

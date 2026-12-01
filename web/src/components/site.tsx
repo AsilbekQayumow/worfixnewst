@@ -68,7 +68,7 @@ export function SiteFooter() {
           <Link href="/organizations" className="link">{t("site.orgs")}</Link>
           <Link href="/verify" className="link">{t("site.verify")}</Link>
           <Link href="/register?type=organization" className="link">{t("site.forOrgs")}</Link>
-          <a href="mailto:asilbekqayumov28@gmail.com" className="link">{t("site.contact")}</a>
+          <Link href="/contact" className="link">{t("site.contact")}</Link>
         </div>
       </div>
     </footer>

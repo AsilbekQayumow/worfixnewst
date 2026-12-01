@@ -14,6 +14,7 @@ import { DICT } from "../i18n/dict";
 import type { Lang, Message, Notification, UserProfile } from "../domain/types";
 import { adminDb, adminReady, caller, notConfigured, tooMany } from "./admin";
 import type { Firestore } from "./firestore-rest";
+import { EMAIL, EMAIL_NOTIFICATIONS, mailReady, notificationEmail, sendMail, siteUrl } from "./mail";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const FRESH_MS = 10 * 60_000;
@@ -83,11 +84,22 @@ export async function pushNotification(db: Firestore, n: Notification) {
     if (!u || u.status === "deleted") return 0;
     const text = notificationText(n, langOf(u));
     if (!text) return 0;
+    await emailNotification(db, n, u, text);
     return await sendToUser(db, n.userId, { ...text, link: n.link, tag: n.title });
   } catch (e) {
     console.warn("[push] notification", (e as Error).message);
     return 0;
   }
+}
+
+/** The few notifications that matter outside the app (certificate, organization decision, promo code), by email, once. */
+async function emailNotification(db: Firestore, n: Notification, u: UserProfile, text: { title: string; body: string }) {
+  if (!mailReady() || !EMAIL_NOTIFICATIONS.has(n.title) || !u.email || !EMAIL.test(u.email)) return;
+  if ((u as { emailNotifications?: boolean }).emailNotifications === false) return; // an opt-out, when the app offers one
+  if (!(await claim(db, `e_${n.id}`))) return;
+  const link = n.link ? `${siteUrl()}${n.link.startsWith("/") ? "" : "/"}${n.link}` : null;
+  const mail = notificationEmail(langOf(u), { ...text, url: link });
+  await sendMail({ to: u.email, idempotencyKey: `n-${n.id}`, ...mail });
 }
 
 /** True the first time a key is claimed (pushLog/{key} is created atomically). */

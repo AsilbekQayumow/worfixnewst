@@ -1,6 +1,6 @@
 {
   // WORFIX on Cloudflare Workers. Build and deploy: scripts/deploy-cloudflare.sh (see DEPLOY.md).
-  // Secrets (set once: npx wrangler secret put <NAME>): GEMINI_API_KEY, ORS_API_KEY, FIREBASE_SERVICE_ACCOUNT.
+  // Secrets (set once: npx wrangler secret put <NAME>): GEMINI_API_KEY, ORS_API_KEY, FIREBASE_SERVICE_ACCOUNT, RESEND_API_KEY (email: contact form, verification and reset emails; optional vars MAIL_FROM, MAIL_TO).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "worfix",
   "main": "worker.ts",

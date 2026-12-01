@@ -105,4 +105,16 @@ export const R8: Record<string, T> = {
   "auth.loginSub@w": ["Username va parolingiz bilan kiring — sovg'alar sizni kutmoqda", "Войдите по имени и паролю — подарки уже ждут", "Sign in with your username and password — the gifts are waiting"],
   "auth.registerSub@w": ["Yangi yilni yaxshilik bilan boshlang: ro'yxatdan o'ting va sovg'alarni yig'ing", "Начните Новый год с добра: зарегистрируйтесь и собирайте подарки", "Start the New Year with a good deed: sign up and collect gifts"],
   "h5.hello@w": ["Bayramingiz muborak, {name}!", "С праздником, {name}!", "Happy holidays, {name}!"],
+  // v9: contact form (email through Resend)
+  "ct.title": ["Biz bilan bog'laning", "Свяжитесь с нами", "Contact us"],
+  "ct.sub": ["Savol, taklif yoki hamkorlik bo'lsa yozing. Javobni emailingizga yuboramiz", "Вопрос, идея или сотрудничество — напишите. Ответим на ваш email", "A question, an idea or a partnership: write to us. We reply to your email"],
+  "ct.name": ["Ismingiz", "Ваше имя", "Your name"],
+  "ct.email": ["Email", "Email", "Email"],
+  "ct.message": ["Xabar", "Сообщение", "Message"],
+  "ct.send": ["Yuborish", "Отправить", "Send"],
+  "ct.sentTitle": ["Xabaringiz yuborildi", "Сообщение отправлено", "Message sent"],
+  "ct.sentSub": ["Tasdiq xati emailingizga ketdi. Tez orada javob beramiz", "Подтверждение ушло на ваш email. Скоро ответим", "A confirmation is on its way to your email. We will reply soon"],
+  "ct.invalid": ["Ism, to'g'ri email va kamida 10 belgilik xabar kiriting", "Укажите имя, верный email и сообщение от 10 символов", "Enter a name, a valid email and a message of at least 10 characters"],
+  "ct.fallback": ["Forma hozir ishlamayapti. Xabaringizni to'g'ridan-to'g'ri pochta orqali yuboring", "Форма сейчас недоступна. Отправьте сообщение напрямую по почте", "The form is unavailable right now. Send your message by email directly"],
+  "ct.mailLink": ["Pochta orqali yozish", "Написать по почте", "Write by email"],
 };
