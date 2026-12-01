@@ -213,6 +213,7 @@ const R: Record<string, Row> = {
   "h5.report": ["Hisobot", "Отчёт", "Report"],
   "site.rights": ["© 2026 WORFIX. Barcha huquqlar himoyalangan.", "© 2026 WORFIX. Все права защищены.", "© 2026 WORFIX. All rights reserved."],
   "site.forOrgs": ["Tashkilotlar uchun", "Для организаций", "For organizations"],
+  "site.contact": ["Biz bilan bog'laning", "Связаться с нами", "Contact us"],
 
   // landing
   "home.title": ["Mahallangizdagi yaxshi ishlar, isbotlangan natija bilan", "Добрые дела рядом с домом — с подтверждённым результатом", "Good work near home, with proof that it happened"],
