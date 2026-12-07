@@ -1,4 +1,5 @@
 "use client";
+import { foldCredits } from "@/lib/map-credits";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as MlMap, Marker as MlMarker, StyleSpecification } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
@@ -94,7 +95,7 @@ export function TileMap({ markers, route, height = 320, onPick, animateRoute = t
       });
       m.on("style.load", () => { setReady(false); requestAnimationFrame(() => setReady(true)); });
       // Keep the attribution folded to its (i) button so it never covers the map; it opens on tap.
-      m.once("load", () => box.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
+      foldCredits(box.current);
       m.on("click", (e) => { if (pick.current) pick.current({ lat: +e.lngLat.lat.toFixed(6), lng: +e.lngLat.lng.toFixed(6) }); });
       map.current = m;
       observer = new MutationObserver(() => { if (!triedRaster) m.setStyle(STYLE[themeNow()]); });

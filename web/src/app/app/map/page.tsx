@@ -86,6 +86,7 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   const setLayer = (k: keyof Layers, v: boolean) => setLayersState((x) => { const n = { ...x, [k]: v }; try { localStorage.setItem(LAYERS_KEY, JSON.stringify(n)); } catch { /* ignore */ } return n; });
   const [layersOpen, setLayersOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [rvHidden, setRvHidden] = useState<string | null>(null);
   const [plan, setPlan] = useState<GeoPoint[] | null>(null);
   const [doneSel, setDoneSel] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
@@ -326,11 +327,17 @@ function TerritoryGame({ onList }: { onList: () => void }) {
           <button type="button" className="mapx-card-x" style={{ position: "static" }} onClick={() => setRetakeOpen(false)} aria-label={t("a.close")}><Icon name="x" size={16} /></button>
         </div>
       )}
-      {!retake && !capturing && !plan && d && d.revengeSpots[0] && (
-        <button type="button" className="mapx-retake mapx-revenge" onClick={() => setFocus({ point: d.revengeSpots[0].point, zoom: 16.5, key: `rv${Date.now()}` })}>
-          <Icon name="zap" size={18} />
-          <span className="stack g4 grow" style={{ textAlign: "left" }}><strong>{t("tm.revengeTitle")}</strong><span className="t-small">{t("tm.revengeBody", { by: d.revengeSpots[0].by, time: hhmm(Date.parse(d.revengeSpots[0].until) - Date.now()) })}</span></span>
-        </button>
+      {/* v12: revenge is a one-line chip (it no longer covers the top of the map) and can be put away */}
+      {!retake && !capturing && !plan && d && d.revengeSpots[0] && rvHidden !== d.revengeSpots[0].until && (
+        <div className="mapx-retake mapx-revenge is-chip">
+          <button type="button" className="mapx-rv-go" onClick={() => setFocus({ point: d.revengeSpots[0].point, zoom: 16.5, key: `rv${Date.now()}` })}
+            title={t("tm.revengeBody", { by: d.revengeSpots[0].by, time: hhmm(Date.parse(d.revengeSpots[0].until) - Date.now()) })}>
+            <Icon name="zap" size={16} />
+            <strong>{t("tm.revengeTitle")}</strong>
+            <span className="t-small secondary num">2× XP · {hhmm(Date.parse(d.revengeSpots[0].until) - Date.now())}</span>
+          </button>
+          <button type="button" className="mapx-card-x" style={{ position: "static" }} onClick={() => setRvHidden(d.revengeSpots[0].until)} aria-label={t("a.close")}><Icon name="x" size={14} /></button>
+        </div>
       )}
       {/* v10: planning a loop */}
       {plan && !capturing && (

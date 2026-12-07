@@ -7,11 +7,12 @@ import type { Category, GeoPoint } from "@/lib/domain/types";
 import { useI18n } from "@/lib/i18n";
 import { renderToStaticMarkup } from "react-dom/server";
 import { shade } from "@/lib/map-colors";
+import { foldCredits } from "@/lib/map-credits";
 import { CATEGORY_ICON, Icon, type IconName } from "./icons";
 import { ChestArt, GiftArt } from "./game";
 import { SleighArt } from "./winter/sleigh";
 import { FLAG_ICON } from "@/lib/game/season";
-import { centerOf } from "@/lib/domain/territory";
+import { bboxOf, centerOf } from "@/lib/domain/territory";
 import { isPixelFlag, pixelFlagSvg, readFlag } from "@/lib/game/pixel-flag";
 import { savedHero, type HeroId } from "@/lib/season/winter";
 import type { HeroLayer } from "./winter/hero-layer";
@@ -77,6 +78,87 @@ function missionEl(m: MapMission) {
  * The game map: this month's areas, the missions on it, where I am and — while capturing — the loop being walked.
  * `flash` briefly fills a newly taken area. Liberty/dark vector tiles, raster OpenStreetMap as a fallback.
  */
+/* ───────────── v12: pin sizes and overlaps ───────────── */
+type MarkKind = "flag" | "fallen" | "mflag" | "planted" | "mission" | "fort" | "revenge" | "walker" | "done" | "hot" | "other";
+interface Mark { outer: HTMLElement; inner: HTMLElement; point: GeoPoint; kind: MarkKind; anchor: "bottom" | "center"; mine?: boolean; box?: number[]; w: number; h: number }
+function overlayKind(cls: string): MarkKind {
+  if (cls.includes("tm-mflag")) return "mflag";
+  if (cls.includes("is-planted")) return "planted";
+  if (cls.includes("tm-pflag")) return "mission";
+  if (cls.includes("tm-fort")) return "fort";
+  if (cls.includes("tm-revenge")) return "revenge";
+  if (cls.includes("tm-walker")) return "walker";
+  return "other";
+}
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+/**
+ * Sizes every pin for the current zoom, then hides the ones that would sit on top of a more important pin.
+ * An area's flag scales with the area's size on screen (never wider than the area), and disappears when the area
+ * is only a few pixels across — unless it is mine. The player's own marker always stays clear.
+ */
+export function layoutMarks(m: MlMap | null, marks: Map<string, Mark>, me: GeoPoint | null) {
+  if (!m) return;
+  const z = m.getZoom();
+  const cw = m.getContainer().clientWidth, ch = m.getContainer().clientHeight;
+  // mission pins and the clusters are MapLibre's own markers: they shrink through classes on the map box
+  m.getContainer().classList.toggle("tm-zmid", z < 15);
+  m.getContainer().classList.toggle("tm-zfar", z < 13);
+  type Box = { r: [number, number, number, number]; prio: number; mark: Mark | null };
+  const boxes: Box[] = [];
+  for (const k of marks.values()) {
+    let s = 1, show = true, prio = 20;
+    switch (k.kind) {
+      case "flag": case "fallen": {
+        let px = 120;
+        if (k.box?.length === 4) {
+          const a = m.project([k.box[0], k.box[1]]), b = m.project([k.box[2], k.box[3]]);
+          px = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+        }
+        s = clamp(px / 120, k.mine ? 0.4 : 0.3, 1);
+        show = k.mine || px >= (k.kind === "fallen" ? 44 : 28);
+        prio = (k.mine ? 80 : k.kind === "fallen" ? 40 : 50) + Math.min(9, px / 40);
+        break;
+      }
+      case "mflag": s = z >= 15.5 ? 0.85 : z >= 13.5 ? 0.7 : 0.55; prio = 60; break;
+      case "planted": show = z >= 13; s = z >= 15 ? 1 : 0.7; prio = 45; break;
+      case "mission": show = z >= 14; s = z >= 15.5 ? 1 : 0.75; prio = 30; break;
+      case "fort": show = z >= 14; s = z >= 15.5 ? 1 : 0.8; prio = 65; break;
+      case "revenge": s = z >= 14 ? 1 : 0.75; prio = 85; break;
+      case "walker": s = z >= 14 ? 1 : 0.8; prio = 90; break;
+      case "done": show = z >= 13; s = z >= 15 ? 1 : 0.8; prio = 35; break;
+      case "hot": s = z >= 15 ? 1 : z >= 13 ? 0.75 : 0.55; prio = 0; break;
+      default: s = z >= 14 ? 1 : 0.75;
+    }
+    k.inner.style.setProperty("scale", String(Math.round(s * 100) / 100));
+    // the busiest spot's long label only reads when zoomed in; its glow never hides anything
+    if (k.kind === "hot") { k.outer.dataset.lite = z < 14.5 ? "1" : ""; k.outer.style.visibility = ""; continue; }
+    if (!show) { k.outer.style.visibility = "hidden"; continue; }
+    if (!k.w) { k.w = k.inner.offsetWidth; k.h = k.inner.offsetHeight; }
+    const p = m.project([k.point.lng, k.point.lat]);
+    const w = k.w * s * 0.85, h = k.h * s * 0.85;
+    const r: [number, number, number, number] = k.anchor === "center" ? [p.x - w / 2, p.y - h / 2, p.x + w / 2, p.y + h / 2] : [p.x - w / 2, p.y - h, p.x + w / 2, p.y];
+    // off screen: nothing to collide with
+    if (r[2] < -40 || r[0] > cw + 40 || r[3] < -40 || r[1] > ch + 40) { k.outer.style.visibility = ""; continue; }
+    boxes.push({ r, prio, mark: k });
+  }
+  if (me) {
+    const p = m.project([me.lng, me.lat]);
+    boxes.push({ r: [p.x - 20, p.y - 34, p.x + 20, p.y + 8], prio: 79, mark: null });
+  }
+  boxes.sort((a, b) => b.prio - a.prio);
+  const kept: Box["r"][] = [];
+  for (const b of boxes) {
+    const [x1, y1, x2, y2] = b.r;
+    const area = Math.max(1, (x2 - x1) * (y2 - y1));
+    const hit = kept.some(([a1, b1, a2, b2]) => {
+      const ox = Math.min(x2, a2) - Math.max(x1, a1), oy = Math.min(y2, b2) - Math.max(y1, b1);
+      return ox > 0 && oy > 0 && (ox * oy) / Math.min(area, Math.max(1, (a2 - a1) * (b2 - b1))) > 0.35;
+    });
+    if (b.mark) b.mark.outer.style.visibility = hit ? "hidden" : "";
+    if (!hit) kept.push(b.r);
+  }
+}
+
 export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, done, onDone, spawns, onSpawn, focus, onMission, selected, myColor, height = "100%", borders, overlays, plan, onTap }: {
   /** v10: front lines with neighbours (red), extra pins, the loop being planned, and taps on the map (for planning) */
   borders?: number[][][] | null;
@@ -122,6 +204,28 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
   const latest = useRef({ areas, me, myColor });
   latest.current = { areas, me, myColor };
 
+  /* v12: map pins that keep their size in check. Every HTML pin below (area flags, mahalla flags, forts, revenge spots,
+     friends walking, finished work, the busiest spot) sits in a plain wrapper that MapLibre positions; the pin itself
+     scales with the zoom — an area's flag is never wider than the area looks on screen — and a pin that would cover a
+     more important one steps aside until you zoom in. One pass per frame, on zoom and after every change. */
+  const marks = useRef(new Map<string, Mark>());
+  const layoutRaf = useRef(0);
+  const relayout = () => {
+    if (layoutRaf.current || typeof window === "undefined") return;
+    layoutRaf.current = requestAnimationFrame(() => { layoutRaf.current = 0; layoutMarks(map.current, marks.current, latest.current.me); });
+  };
+  const addMark = (ml: typeof import("maplibre-gl"), m: MlMap, key: string, inner: HTMLElement, point: GeoPoint, anchor: "bottom" | "center", kind: MarkKind, extra: { mine?: boolean; box?: number[] } = {}) => {
+    const outer = document.createElement("div");
+    outer.className = "tm-mk";
+    outer.dataset.kind = kind;
+    inner.style.transformOrigin = anchor === "center" ? "50% 50%" : "50% 100%";
+    outer.appendChild(inner);
+    const marker = new ml.Marker({ element: outer, anchor }).setLngLat([point.lng, point.lat]).addTo(m);
+    marks.current.set(key, { outer, inner, point, kind, anchor, mine: extra.mine, box: extra.box, w: 0, h: 0 });
+    return marker;
+  };
+  const dropMarks = (prefix: string) => { for (const k of [...marks.current.keys()]) if (k.startsWith(prefix)) marks.current.delete(k); };
+
   useEffect(() => {
     let cancelled = false;
     let observer: MutationObserver | null = null;
@@ -144,8 +248,10 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
       });
       m.on("style.load", () => setReady((n) => n + 1));
       m.on("click", (e) => tapRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
-      m.once("load", () => box.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
+      // v12: the credits stay one tap away (ⓘ) instead of covering the bottom of the map; MapLibre opens them on load and after a restyle
+      foldCredits(box.current);
       map.current = m;
+      if (process.env.NODE_ENV !== "production") (window as unknown as { __tmMap?: MlMap }).__tmMap = m;
       let current = styleNow();
       const restyle = () => { const next = styleNow(); if (!raster && next !== current) { current = next; m.setStyle(STYLE[next]); } };
       observer = new MutationObserver(restyle);
@@ -187,6 +293,8 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
       } catch { /* a style without these sources keeps its own look */ }
     }
     m.addSource("areas", { type: "geojson", data: fc([]) });
+    // v12: one name per area, at its centre (a multi-part area used to get a label on every part)
+    m.addSource("area-names", { type: "geojson", data: fc([]) });
     m.addSource("flash", { type: "geojson", data: fc([]) });
     m.addSource("trace", { type: "geojson", data: fc([]) });
     m.addSource("taken", { type: "geojson", data: fc([]) });
@@ -234,8 +342,10 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     add({ id: "trace-head", type: "circle", source: "trace", filter: ["==", ["get", "k"], "head"], paint: { "circle-radius": 6, "circle-color": accent, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2.5 } });
     add({ id: "trace-start", type: "circle", source: "trace", filter: ["==", ["get", "k"], "start"], paint: { "circle-radius": 8, "circle-color": "#ffffff", "circle-stroke-color": accent, "circle-stroke-width": 4 } });
     try {
-      m.addLayer({ id: "areas-name", type: "symbol", source: "areas", minzoom: 13.5, layout: {
+      m.addLayer({ id: "areas-name", type: "symbol", source: "area-names", minzoom: 13.5, layout: {
         "text-field": ["get", "name"], "text-size": 12, "text-font": ["Noto Sans Regular"], "text-allow-overlap": false, "symbol-placement": "point",
+        // v12: below the centre, where the flag (above) and the player (on it) do not cover it
+        "text-anchor": "top", "text-offset": [0, 1.6], "text-max-width": 9,
       }, paint: styleNow() === "dark"
         ? { "text-color": "#f3f0e8", "text-halo-color": "#16181c", "text-halo-width": 1.6 }
         : { "text-color": css("--text", "#1b1b1b"), "text-halo-color": css("--surface", "#ffffff"), "text-halo-width": 1.6 } });
@@ -269,6 +379,10 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     const src = map.current?.getSource("areas") as GeoJSONSource | undefined;
     if (!src) return;
     src.setData(fc(areas.map(areaFeature)));
+    (map.current?.getSource("area-names") as GeoJSONSource | undefined)?.setData(fc(areas.filter((a) => a.shape.length).map((a) => {
+      const c = centerOf(a.shape);
+      return { type: "Feature" as const, properties: { name: a.name }, geometry: { type: "Point" as const, coordinates: [c.lng, c.lat] } };
+    })));
   }, [areas, ready]);
 
   // My own colour for the walked loop and the new-area flash (it can arrive after the layers exist).
@@ -379,9 +493,10 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
       if (o.title) { el.title = o.title; el.setAttribute("aria-label", o.title); }
       if (o.onClick) { (el as HTMLButtonElement).type = "button"; el.addEventListener("click", (e) => { e.stopPropagation(); o.onClick?.(); }); }
       el.innerHTML = o.html;
-      overlayPins.current.push(new ml.Marker({ element: el, anchor: o.anchor ?? "bottom" }).setLngLat([o.point.lng, o.point.lat]).addTo(m));
+      overlayPins.current.push(addMark(ml, m, `ov:${o.id}`, el, o.point, o.anchor ?? "bottom", overlayKind(o.className)));
     }
-    return () => { overlayPins.current.forEach((p) => p.remove()); overlayPins.current = []; };
+    relayout();
+    return () => { overlayPins.current.forEach((p) => p.remove()); overlayPins.current = []; dropMarks("ov:"); };
   }, [overlayKey, ready > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Work already done.
@@ -402,9 +517,10 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
       el.style.setProperty("--i", String(Math.min(i, 12)));
       el.innerHTML = check;
       el.addEventListener("click", (e) => { e.stopPropagation(); pickDone.current?.(x.id); });
-      donePins.current.push(new ml.Marker({ element: el, anchor: "center" }).setLngLat([x.point.lng, x.point.lat]).addTo(m));
+      donePins.current.push(addMark(ml, m, `dn:${x.id}`, el, x.point, "center", "done"));
     });
-    return () => { donePins.current.forEach((p) => p.remove()); donePins.current = []; };
+    relayout();
+    return () => { donePins.current.forEach((p) => p.remove()); donePins.current = []; dropMarks("dn:"); };
   }, [done, ready > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // v7: chests and events.
@@ -546,6 +662,17 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     return () => { m.off("zoomend", z); };
   }, [ready > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // v12: pins re-fit on every zoom step (and once the map settles)
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    m.on("zoom", relayout);
+    m.on("moveend", relayout);
+    m.on("resize", relayout);
+    relayout();
+    return () => { m.off("zoom", relayout); m.off("moveend", relayout); m.off("resize", relayout); };
+  }, [ready > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // v7: area flags.
   const flagPins = useRef<MlMarker[]>([]);
   const flagKey = areas.filter((a) => a.flag || a.pixel || a.groupFlag).map((a) => `${a.id}${a.flag}${a.pixel}${a.groupFlag}${a.fallen ? "f" : ""}${a.shape.length}`).join("|");
@@ -569,9 +696,10 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
         el.className = "tm-flag";
         el.innerHTML = renderToStaticMarkup(<Icon name={(FLAG_ICON[a.flag!] ?? "flag") as IconName} size={14} strokeWidth={2.4} />);
       }
-      flagPins.current.push(new ml.Marker({ element: el, anchor: "bottom" }).setLngLat([c.lng, c.lat]).addTo(m));
+      flagPins.current.push(addMark(ml, m, `fl:${a.id}`, el, c, "bottom", a.fallen ? "fallen" : "flag", { mine: a.relation === "mine", box: bboxOf(a.shape) }));
     }
-    return () => { flagPins.current.forEach((p) => p.remove()); flagPins.current = []; };
+    relayout();
+    return () => { flagPins.current.forEach((p) => p.remove()); flagPins.current = []; dropMarks("fl:"); };
   }, [flagKey, ready > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // This week's busiest spot.
@@ -584,8 +712,9 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     el.className = "tm-hot";
     el.innerHTML = `<span class="tm-hot-ring"></span><span class="tm-hot-ring r2"></span><span class="tm-hot-label"></span>`;
     (el.querySelector(".tm-hot-label") as HTMLElement).textContent = hot.label;
-    hotMarker.current = new ml.Marker({ element: el, anchor: "center" }).setLngLat([hot.point.lng, hot.point.lat]).addTo(m);
-    return () => { hotMarker.current?.remove(); hotMarker.current = null; };
+    hotMarker.current = addMark(ml, m, "hot", el, hot.point, "center", "hot");
+    relayout();
+    return () => { hotMarker.current?.remove(); hotMarker.current = null; dropMarks("hot"); };
   }, [hot?.point.lat, hot?.point.lng, hot?.label, ready > 0]);
 
   // A newly taken area fills in, glows, then settles into the areas layer.
