@@ -57,6 +57,8 @@ function ctxFor(db: DB, u: UserProfile, now: number) {
     now, user: { id: u.id, points: u.points, province: u.province }, play: playOf(db, u.id), heat: heatOf(db, now),
     activity: activityOf(u.id, db.territoryCaptures, db.participants, db.submissions), seasonExtra: seasonExtraOf(u.id, db.territoryCaptures, db.submissions, now),
     battle, mahalla: mine, battleTookPart: tookPart(u.id, weekActivity(week, db.territoryCaptures, db.submissions)),
+    flags: db.flags.map((f) => ({ id: f.id, name: f.name, data: f.data })),
+    group: (() => { const g = db.groups.find((x) => x.members.includes(u.id)); return g ? { id: g.id, owner: g.ownerId === u.id } : null; })(),
   };
 }
 
@@ -65,6 +67,13 @@ function applyResult(db: DB, u: UserProfile, r: Result) {
   if (i >= 0) db.play[i] = r.play; else db.play.push(r.play);
   if (r.coins) u.points = Math.max(0, u.points + r.coins);
   if (r.look) u.look = r.look;
+  // v10: the flag registry (and the group's flag)
+  if (r.flag) {
+    const g = r.flag.kind === "group" ? db.groups.find((x) => x.id === r.flag!.ownerId) : null;
+    if (g) g.flag = r.flag.data;
+    db.flags = db.flags.filter((f) => f.id !== r.flag!.id);
+    if (r.flag.data) db.flags.push({ id: r.flag.id, kind: r.flag.kind, ownerId: r.flag.ownerId, name: g ? g.name : u.fullName, data: r.flag.data, updatedAt: new Date().toISOString() });
+  }
 }
 
 export type PlayResult = Omit<Result, "play">;

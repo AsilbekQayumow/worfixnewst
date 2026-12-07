@@ -38,10 +38,13 @@ const beforeLogout = new Set<() => Promise<unknown>>();
 export function onBeforeLogout(fn: () => Promise<unknown>) { beforeLogout.add(fn); return () => void beforeLogout.delete(fn); }
 import {
   bboxOf, centerOf, cleanTrace, contains, decay, decodeShape, encodeShape, overlapM2, seasonOf, shapeArea, subtractShape, TERRITORY, traceToShape, unionShapes,
-  type CaptureError, type Shape, type TracePoint,
+  borderLines, circleShape, isNight, nearShapes, overlapShape, prevSeason, tierOfRun, type CaptureError, type Shape, type TracePoint,
 } from "../domain/territory";
 import { commit, FIREBASE, getDB, hashPassword, nowIso, ready, SESSION_KEY, uid, type DB } from "./db";
 import type { GeoPoint } from "../domain/types";
+import { gameWeek as gameWeekOf } from "../game/core";
+import { runCapture, type CaptureResult } from "../game/capture";
+import type { MotionSample } from "../domain/fairplay";
 
 export class ValidationError extends Error {
   constructor(public fields: Errors) {
@@ -112,6 +115,18 @@ function log(db: DB, a: { id: string; role: Role | "system" }, action: string, r
 
 function notify(db: DB, userId: string, type: Notification["type"], key: string, values: Record<string, unknown>, link: string | null) {
   db.notifications.unshift({ id: uid(), userId, type, title: key, message: JSON.stringify(values), link, read: false, createdAt: nowIso() });
+}
+/** v10: a territory-game notice, unless the person switched that kind off in the settings. */
+type GamePref = "areaTaken" | "flagDown" | "neighbor" | "revenge" | "duo" | "flagLike";
+function notifyGame(db: DB, userId: string, pref: GamePref, key: string, values: Record<string, unknown>, link: string | null) {
+  const to = db.users.find((x) => x.id === userId);
+  if (to?.notifyPrefs?.[pref] === false) return;
+  notify(db, userId, "system", key, values, link);
+}
+/** v10: the flag a person flies — their own pixel flag, else their group's. */
+function flagOf(db: DB, userId: string) {
+  const u = db.users.find((x) => x.id === userId);
+  return u?.look?.pixel ?? groupOf(db, userId)?.flag ?? null;
 }
 
 const orgOf = (db: DB, id: string) => db.organizations.find((o) => o.id === id) ?? null;
@@ -1064,6 +1079,9 @@ export const api = {
         if (decision === "approved") Object.assign(p, { completionStatus: "completed", attendance: true });
         else p.completionStatus = "joined";
       }
+      // v10: approved work plants the volunteer's flag on the spot for a week
+      if (decision === "approved" && !wasApproved && mission.coordinates)
+        db.feed.push({ id: uid(), kind: "mission", by: reviewer.id, userId: volunteer.id, name: volunteer.fullName, areaM2: 0, point: mission.coordinates, flag: flagOf(db, volunteer.id), color: volunteer.mapColor ?? null, at: nowIso() });
       afterReview(db, s, wasApproved);
     });
   },
@@ -1901,9 +1919,21 @@ export const api = {
     await ready();
     const db0 = getDB();
     const me0 = actor(db0);
-    const decayIds = liveTerritories(db0).filter((t) => (!FIREBASE || t.userId === me0.id) && pendingDecay(db0, t)).map((t) => t.id);
+    // v11: in Firebase mode areas only change on the server (the daily decay job and the capture function)
+    const decayIds = FIREBASE ? [] : liveTerritories(db0).filter((t) => pendingDecay(db0, t)).map((t) => t.id);
     if (decayIds.length) {
       await commit((db) => { for (const t of db.territories) if (decayIds.includes(t.id)) applyDecay(db, t); });
+    }
+    // v10: my forts — approved work of mine inside my area in the last 48 hours
+    const myT0 = liveTerritories(db0).find((t) => t.userId === me0.id);
+    if (myT0) {
+      const shape0 = decodeShape(myT0.shape);
+      const want = shape0 ? db0.submissions.filter((x) => x.userId === me0.id && x.verificationStatus === "approved" && x.reviewedAt && Date.now() - Date.parse(x.reviewedAt) < 48 * 3_600_000)
+        .flatMap((x) => { const m = db0.missions.find((y) => y.id === x.missionId); return m?.coordinates && contains(shape0, m.coordinates) ? [{ id: m.id, point: m.coordinates, until: new Date(Date.parse(x.reviewedAt!) + 48 * 3_600_000).toISOString() }] : []; }) : [];
+      const have = (myT0.forts ?? []).filter((f) => Date.parse(f.until) > Date.now());
+      const next = want.map((w) => ({ ...w, hits: Math.max(have.find((f) => f.id === w.id)?.hits ?? 0, myT0.fortHits?.[w.id] ?? 0) })).filter((f) => !(f.hits >= 2));
+      if (JSON.stringify(next.map((f) => f.id).sort()) !== JSON.stringify((myT0.forts ?? []).map((f) => f.id).sort()))
+        await commit((db) => { const t = db.territories.find((x) => x.id === myT0.id); if (t) t.forts = next; });
     }
     const db = getDB();
     const u = actor(db);
@@ -1915,7 +1945,11 @@ export const api = {
       const g = groupOf(db, t.userId);
       const relation: "mine" | "group" | "other" = t.userId === u.id ? "mine" : side.has(t.userId) ? "group" : "other";
       return {
-        id: t.id, userId: t.userId, name: owner?.fullName ?? "—", avatar: owner?.avatar ?? null, mapColor: owner?.mapColor ?? null, pattern: owner?.look?.pattern ?? null, flag: owner?.look?.flag ?? null, areaM2: t.areaM2, shape: decodeShape(t.shape)!,
+        id: t.id, userId: t.userId, name: owner?.fullName ?? "—", avatar: owner?.avatar ?? null, mapColor: owner?.mapColor ?? null, pattern: owner?.look?.pattern ?? null, flag: owner?.look?.flag ?? null, pixel: owner?.look?.pixel ?? null, areaM2: t.areaM2, shape: decodeShape(t.shape)!,
+        // v10: the group's flag, the border tier, a flag knocked down in the last day, standing forts
+        groupFlag: g?.flag ?? null, tier: owner?.seasonRun && owner.seasonRun.last >= prevSeason(seasonOf()) ? tierOfRun(owner.seasonRun.n) : null,
+        fallen: t.fallen && Date.now() - Date.parse(t.fallen.at) < 86_400_000 ? t.fallen : null,
+        forts: (t.forts ?? []).filter((f) => Date.parse(f.until) > Date.now()).map((f) => ({ point: f.point, hits: f.hits, until: f.until })),
         center: t.center, relation, group: g ? { id: g.id, name: g.name, color: g.color } : null, updatedAt: t.updatedAt,
       };
     }).filter((a) => a.shape);
@@ -1938,8 +1972,42 @@ export const api = {
     const since = now - 86_400_000;
     const capturesToday = db.territoryCaptures.filter((c) => c.userId === u.id && Date.parse(c.createdAt) > since).length;
     const ignored = mineT && mineShape ? ignoredMissions(db, mineT, mineShape) : [];
+    // v10: the front lines around my area, the leading group's flag in each mahalla, the live ticker, flags planted on finished work,
+    // spots I can take back for double XP, and friends out walking nearby
+    const borders = mineShape ? areas.filter((a) => a.userId !== u.id && nearShapes(mineShape, a.shape)).map((a) => ({
+      userId: a.userId, name: a.name, pct: Math.round(((mineT?.areaM2 ?? 0) / Math.max(1, a.areaM2) - 1) * 100), lines: [...borderLines(mineShape, a.shape), ...borderLines(a.shape, mineShape)],
+    })).sort((a, b) => Math.abs(a.pct) - Math.abs(b.pct)) : [];
+    const byMahalla = new Map<string, { gid: string; m2: number; pts: { p: GeoPoint; w: number }[] }[]>();
+    for (const t of live) {
+      const g = groupOf(db, t.userId);
+      if (!g || !g.mahalla || !t.center) continue;
+      const list = byMahalla.get(g.mahalla) ?? [];
+      let e = list.find((x) => x.gid === g.id);
+      if (!e) { e = { gid: g.id, m2: 0, pts: [] }; list.push(e); }
+      e.m2 += t.areaM2; e.pts.push({ p: t.center, w: t.areaM2 });
+      byMahalla.set(g.mahalla, list);
+    }
+    const mahallaFlags = [...byMahalla.entries()].flatMap(([mahalla, list]) => {
+      const top = [...list].sort((a, b) => b.m2 - a.m2)[0];
+      const g = db.groups.find((x) => x.id === top.gid);
+      if (!g) return [];
+      const W = top.pts.reduce((a, x) => a + x.w, 0) || 1;
+      return [{ mahalla, groupId: g.id, name: g.name, color: g.color, flag: g.flag ?? null, areaM2: top.m2, point: { lat: top.pts.reduce((a, x) => a + x.p.lat * x.w, 0) / W, lng: top.pts.reduce((a, x) => a + x.p.lng * x.w, 0) / W } }];
+    });
+    const feed = db.feed.filter((e) => e.kind !== "mission" && now - Date.parse(e.at) < 2 * 3_600_000).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12);
+    const missionFlags = db.feed.filter((e) => e.kind === "mission" && e.point && now - Date.parse(e.at) < 7 * 86_400_000).map((e) => ({ id: e.id, point: e.point!, flag: e.flag, color: e.color, name: e.name }));
+    const planted = areas.flatMap((a) => (a.fallen ? [{ id: `${a.id}_p`, point: a.fallen.point, by: a.fallen.byName, flag: flagOf(db, a.fallen.by), color: db.users.find((x) => x.id === a.fallen!.by)?.mapColor ?? null, mine: a.userId === u.id }] : []));
+    const revengeSpots = (mineT?.losses ?? []).filter((l) => now - Date.parse(l.at) < 86_400_000).map((l) => ({ point: l.point, by: l.byName, until: new Date(Date.parse(l.at) + 86_400_000).toISOString(), m2: l.m2 }));
+    const friends = friendIdsOf(db, u.id);
+    const walkers = db.walks.filter((w) => w.userId !== u.id && friends.has(w.userId) && now - Date.parse(w.updatedAt) < 20 * 60_000)
+      .map((w) => ({ id: w.userId, name: w.name, point: w.point, partner: w.partner, startedAt: w.startedAt }));
+    const myWalk = db.walks.find((w) => w.id === u.id && now - Date.parse(w.updatedAt) < 20 * 60_000) ?? null;
     return {
       season: seasonOf(), areas, missions, hot: hotSpot(db, live, now),
+      borders, mahallaFlags, feed, missionFlags, planted, revengeSpots, walkers, myWalk: myWalk ? { partner: myWalk.partner } : null,
+      night: isNight(now),
+      myFlag: u.look?.pixel ?? null, groupFlag: myGroup?.flag ?? null, leader: myGroup ? myGroup.ownerId === u.id : false,
+      tier: u.seasonRun && u.seasonRun.last >= prevSeason(seasonOf()) ? { n: u.seasonRun.n, tier: tierOfRun(u.seasonRun.n) } : null,
       me: {
         areaM2: mineT?.areaM2 ?? 0, lostM2: mineT?.lostM2 ?? 0, captures: mineT?.captures ?? 0,
         rank: mineT && mineT.areaM2 > 0 ? users.findIndex((t) => t.userId === u.id) + 1 : null, of: users.length,
@@ -2023,96 +2091,82 @@ export const api = {
    * Turns a finished walk into area. Returns what was gained and from whom it was taken,
    * or why the walk does not count (without throwing, so the walker can carry on).
    */
-  async captureTerritory(trace: TracePoint[], opts: { forceClose?: boolean; steps?: number | null; mock?: boolean; source?: "app" | "web" } = {}): Promise<
-    | { ok: true; gainedM2: number; areaM2: number; takenFrom: { name: string; areaM2: number }[]; missionsInside: number; shape: Shape; fairplay: "accept" | "delay" | "reject" }
-    | { ok: false; error: CaptureError | "limit" | "fairplay" | "mock"; toStartM?: number }
-  > {
+  async captureTerritory(trace: TracePoint[], opts: { forceClose?: boolean; steps?: number | null; mock?: boolean; source?: "app" | "web"; motion?: MotionSample | null } = {}): Promise<CaptureResult> {
     await ready();
-    const res = traceToShape(trace, opts);
-    if ("error" in res) return { ok: false, error: res.error, toStartM: res.toStartM };
-    const stats = cleanTrace(trace);
-    // v6: fair play (feature 10) — numbers only, the trace itself is not stored
-    const fp = trackStats(trace, { steps: opts.steps, mock: opts.mock, source: opts.source ?? "web" });
-    const sessionUser = readSession(getDB());
-    const fpScore = fairplayScore(fp, { mode: sessionUser?.moveMode ?? "walk", droppedFast: stats.droppedFast, points: trace.length });
-    const fpOut = fairplayOutcome(fp, fpScore.score);
-    const fairplay = {
-      score: fpScore.score, flags: fpScore.flags, verdict: fpOut.verdict, p95Speed: fp.p95Speed, stepsPerKm: fp.stepsPerKm, accuracyMedian: fp.accuracyMedian,
-      source: fp.source, mock: fp.mock, shadow: FAIRPLAY.shadow, countsAfter: fpOut.delayed ? new Date(Date.now() + 86_400_000).toISOString() : null,
-    };
-    if (fpOut.blocked) {
-      await commit((db) => {
-        const u = actor(db);
-        db.territoryCaptures.push({
-          id: uid(), userId: u.id, groupId: groupOf(db, u.id)?.id ?? null, season: seasonOf(), areaM2: 0, gainedM2: 0, distanceM: stats.distanceM, durationS: stats.durationS,
-          maxSpeedKmh: stats.maxSpeedKmh, droppedFast: stats.droppedFast, takenFrom: [], createdAt: nowIso(), fairplay,
-        });
-        log(db, u, "territory.fairplay_block", "territoryCaptures", u.id, fpScore.flags.join(","));
-      });
-      return { ok: false, error: fp.mock ? "mock" : "fairplay" };
+    const input = { trace, forceClose: opts.forceClose, steps: opts.steps, mock: opts.mock, source: opts.source ?? "web", motion: opts.motion ?? null };
+    // v11: in Firebase mode the server runs every rule (fair play, forts, revenge, night, limits) and writes the result
+    if (FIREBASE) {
+      actor(getDB());
+      const r = await cloud.callFunction("territory-capture", input).catch(() => null);
+      if (!r) throw new DomainError("invalid_state", "tm.e.offline");
+      const body = (await r.json().catch(() => ({}))) as CaptureResult & { error?: string };
+      if (!r.ok) throw new DomainError("invalid_state", typeof body.error === "string" ? body.error : "e.generic");
+      return body;
     }
-    let out: { gainedM2: number; areaM2: number; takenFrom: { name: string; areaM2: number }[]; missionsInside: number } | null = null;
-    try {
-      await commit((db) => {
-        const u = actor(db);
-        if (u.role !== "volunteer") throw new DomainError("forbidden", "e.volunteersOnly");
-        const since = Date.now() - 86_400_000;
-        if (db.territoryCaptures.filter((c) => c.userId === u.id && Date.parse(c.createdAt) > since).length >= TERRITORY.capturesPerDay) throw new DomainError("conflict", "limit");
-        const season = seasonOf();
-        const g = groupOf(db, u.id);
-        const side = sideOf(db, u.id);
-        const box = bboxOf(res.shape);
-        const takenFrom: { userId: string; areaM2: number }[] = [];
-        for (const t of liveTerritories(db)) {
-          if (!fpOut.mayTake) break;
-          if (side.has(t.userId) || !boxesMeet(t.bbox, box)) continue;
-          const s = decodeShape(t.shape);
-          if (!s || overlapM2(s, res.shape) < 50) continue;
-          const left = subtractShape(s, res.shape);
-          const area = shapeArea(left);
-          const lost = t.areaM2 - area;
-          if (lost <= 0) continue;
-          setShape(t, left);
-          t.lostM2 += lost;
-          takenFrom.push({ userId: t.userId, areaM2: lost });
-          const recent = t.takenNotice && t.takenNotice.by === u.id && Date.now() - Date.parse(t.takenNotice.at) < 12 * 3_600_000;
-          if (lost >= TERRITORY.notifyLossM2 && !recent) {
-            t.takenNotice = { by: u.id, at: nowIso() };
-            const c = centerOf(res.shape);
-            // v7: the notice opens the map on the lost spot with a "take it back" banner
-            notify(db, t.userId, "system", "n.territoryTaken", { name: u.fullName, area: fmtArea(lost), left: fmtArea(area) }, c ? `/app/map?retake=${c.lat.toFixed(5)},${c.lng.toFixed(5)}&by=${encodeURIComponent(u.fullName)}` : "/app/map");
-          }
-        }
-        const id = `${season}_${u.id}`;
-        let mine = db.territories.find((t) => t.id === id);
-        const before = mine?.areaM2 ?? 0;
-        const merged = unionShapes(decodeShape(mine?.shape), res.shape)!;
-        if (!mine) {
-          mine = { id, userId: u.id, groupId: g?.id ?? null, season, shape: "", areaM2: 0, center: null, bbox: [], captures: 0, lostM2: 0, createdAt: nowIso(), updatedAt: nowIso(), decayCheckedAt: nowIso(), takenNotice: null };
-          db.territories.push(mine);
-        }
-        setShape(mine, merged);
-        mine.captures += 1;
-        mine.groupId = g?.id ?? null;
-        const gained = Math.max(0, mine.areaM2 - before);
-        db.territoryCaptures.push({
-          id: uid(), userId: u.id, groupId: g?.id ?? null, season, areaM2: res.areaM2, gainedM2: gained, distanceM: stats.distanceM, durationS: stats.durationS,
-          maxSpeedKmh: stats.maxSpeedKmh, droppedFast: stats.droppedFast, takenFrom, createdAt: nowIso(), loop: encodeShape(res.shape), fairplay,
-        });
-        const now = Date.now();
-        const inside = db.missions.filter((m) => m.status === "published" && m.source !== "agent" && Date.parse(m.date) > now && contains(res.shape, m.coordinates)).length;
-        if (g) db.groupMessages.push(systemMessage(g.id, u.id, "gm.territory", { name: u.fullName, area: fmtArea(gained) }));
-        log(db, u, "territory.capture", "territories", id, String(gained));
-        out = {
-          gainedM2: gained, areaM2: mine.areaM2, missionsInside: inside,
-          takenFrom: takenFrom.map((x) => ({ name: db.users.find((y) => y.id === x.userId)?.fullName ?? "—", areaM2: x.areaM2 })),
-        };
-      });
-    } catch (e) {
-      if (e instanceof DomainError && e.message === "limit") return { ok: false, error: "limit" };
-      throw e;
-    }
-    return { ok: true, ...out!, shape: res.shape, fairplay: fpOut.verdict };
+    let out: CaptureResult | null = null;
+    await commit((db) => {
+      out = runCapture(db, actor(db).id, input, { now: Date.now(), server: false, device: typeof navigator === "undefined" ? null : navigator.userAgent.slice(0, 120) });
+    });
+    return out!;
+  },
+
+  /* ───────────── v10: walking together, flag likes and the gallery ───────────── */
+  /** Marks me as out on a walk (a friend nearby can then walk with me); called when a loop starts and every minute. */
+  async walkPing(point: GeoPoint) {
+    await ready();
+    await commit((db) => {
+      const u = actor(db);
+      const w = db.walks.find((x) => x.id === u.id);
+      const p = { lat: Math.round(point.lat * 1e4) / 1e4, lng: Math.round(point.lng * 1e4) / 1e4 };
+      if (w) Object.assign(w, { point: p, name: u.fullName, updatedAt: nowIso() });
+      else db.walks.push({ id: u.id, userId: u.id, name: u.fullName, point: p, partner: null, startedAt: nowIso(), updatedAt: nowIso() });
+    });
+  },
+  async walkEnd() {
+    await ready();
+    await commit((db) => { const u = actor(db); db.walks = db.walks.filter((x) => x.id !== u.id); });
+  },
+  /** Chooses (or drops) the friend I walk with. It counts once they choose me too. */
+  async walkWith(partner: string | null) {
+    await ready();
+    await commit((db) => {
+      const u = actor(db);
+      if (partner && !friendIdsOf(db, u.id).has(partner)) throw new DomainError("forbidden", "e.forbidden");
+      const w = db.walks.find((x) => x.id === u.id);
+      if (!w) throw new DomainError("invalid_state", "e.generic");
+      w.partner = partner;
+      w.updatedAt = nowIso();
+      const other = partner ? db.walks.find((x) => x.id === partner) : null;
+      if (partner && other?.partner !== u.id) notifyGame(db, partner, "duo", "n.duoAsk", { name: u.fullName }, "/app/map");
+    });
+  },
+
+  /** Every raised flag, with this week's likes; the week's favourite first. */
+  async flagGallery() {
+    await ready();
+    const db = getDB();
+    const u = actor(db);
+    const week = gameWeekOf(Date.now());
+    const likes = db.flagLikes.filter((l) => l.week === week);
+    return db.flags.map((f) => ({
+      ...f, likes: likes.filter((l) => l.flagId === f.id).length, liked: likes.some((l) => l.flagId === f.id && l.userId === u.id),
+      mine: f.id === `u_${u.id}` || (f.kind === "group" && groupOf(db, u.id)?.id === f.ownerId),
+    })).sort((a, b) => b.likes - a.likes || b.updatedAt.localeCompare(a.updatedAt));
+  },
+  async likeFlag(flagId: string, on: boolean) {
+    await ready();
+    await commit((db) => {
+      const u = actor(db);
+      const week = gameWeekOf(Date.now());
+      const id = `${flagId}_${u.id}_${week}`;
+      if (flagId === `u_${u.id}`) return;
+      db.flagLikes = db.flagLikes.filter((l) => l.id !== id);
+      if (on) {
+        db.flagLikes.push({ id, flagId, userId: u.id, week, createdAt: nowIso() });
+        const f = db.flags.find((x) => x.id === flagId);
+        if (f?.kind === "user") notifyGame(db, f.ownerId, "flagLike", "n.flagLike", { name: u.fullName }, "/app/flags");
+      }
+    });
   },
 
   /* ───────────── v3.2: asking to join a group ───────────── */
@@ -2826,7 +2880,7 @@ function liveTerritories(db: DB) {
   const season = seasonOf();
   return db.territories.filter((t) => t.season === season && t.areaM2 > 0 && t.shape);
 }
-/** Me and everyone in my group: we never take area from each other and share the first look. */
+/** Me and everyone in my group: we share the first look at new missions (area itself can be taken from each other). */
 function sideOf(db: DB, userId: string) {
   const g = groupOf(db, userId);
   return new Set(g ? g.members : [userId]);

@@ -246,12 +246,86 @@ function snowman(k: Kit): Hero {
   };
 }
 
+/** v10: the WORFIX mascot — a big white round head, the green cap with the W, hoodie, backpack and white sneakers. */
+function mascot(k: Kit): Hero {
+  const DK = "#11592a", LIME = "#72c82f", WHITE = "#f6f8f4", PANTS = "#1c6430";
+  const logo = (() => {
+    const c = document.createElement("canvas"); c.width = 128; c.height = 64;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#0e5726"; g.fillRect(0, 0, 128, 64);
+    g.fillStyle = "#ffffff"; g.font = "900 54px Nunito, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("W", 56, 36);
+    g.fillStyle = "#8fe03a"; g.beginPath(); g.ellipse(92, 18, 13, 7, -0.6, 0, Math.PI * 2); g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; k.tex.push(t); return t;
+  })();
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  // legs (they swing) and sneakers
+  const legs = [-1, 1].map((side) => {
+    const leg = new THREE.Group();
+    leg.position.set(side * 0.13, 0.62, 0);
+    k.add(leg, capsule(0.11, 0.32), PANTS, 0, -0.24, 0);
+    k.add(leg, torus(0.11, 0.035), "#3c9e46", 0, -0.42, 0, { r: [Math.PI / 2, 0, 0] });
+    k.add(leg, new THREE.BoxGeometry(0.2, 0.14, 0.34), WHITE, 0, -0.55, 0.05);
+    k.add(leg, new THREE.BoxGeometry(0.205, 0.06, 0.2), "#135a29", 0, -0.5, -0.02);
+    body.add(leg);
+    return leg;
+  });
+  // hoodie, hem, chest logo, backpack and straps
+  k.add(body, capsule(0.27, 0.32), DK, 0, 0.98, 0, { s: [1, 1, 0.78] });
+  k.add(body, torus(0.27, 0.05), LIME, 0, 0.74, 0, { r: [Math.PI / 2, 0, 0], s: [1, 0.78, 1] });
+  k.add(body, new THREE.PlaneGeometry(0.2, 0.1), logo, 0, 1.02, 0.215, {});
+  k.add(body, new THREE.BoxGeometry(0.6, 0.55, 0.26), "#2f9440", 0, 1.0, -0.27);
+  for (const side of [-1, 1]) k.add(body, new THREE.BoxGeometry(0.07, 0.5, 0.04), LIME, side * 0.16, 1.02, 0.2, { r: [0.08, 0, 0] });
+  // arms (white sleeves, lime cuffs, round hands)
+  const arms = [-1, 1].map((side) => {
+    const arm = new THREE.Group();
+    arm.position.set(side * 0.3, 1.2, 0);
+    arm.rotation.z = side * 0.18;
+    k.add(arm, capsule(0.085, 0.36), WHITE, 0, -0.22, 0);
+    k.add(arm, torus(0.085, 0.03), LIME, 0, -0.4, 0, { r: [Math.PI / 2, 0, 0] });
+    k.add(arm, sphere(0.09), WHITE, 0, -0.48, 0);
+    body.add(arm);
+    return arm;
+  });
+  // the head: big and round, big shiny eyes, an open smile, lime cheeks
+  const head = new THREE.Group();
+  head.position.set(0, 1.55, 0);
+  body.add(head);
+  k.add(head, sphere(0.36), WHITE, 0, 0, 0, { s: [1.08, 0.95, 0.95] });
+  for (const side of [-1, 1]) {
+    k.add(head, sphere(0.055), "#0a1710", side * 0.12, 0.02, 0.315, { s: [0.85, 1.25, 0.5], basic: true });
+    k.add(head, sphere(0.018), "#ffffff", side * 0.12 + 0.02, 0.06, 0.34, { basic: true });
+    k.add(head, sphere(0.045), "#9ad84f", side * 0.22, -0.09, 0.26, { s: [1.2, 0.7, 0.4], basic: true });
+  }
+  k.add(head, new THREE.SphereGeometry(0.075, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), "#0d3b1d", 0, -0.08, 0.3, { s: [1.2, 0.9, 0.5], basic: true });
+  // the cap: crown, a lighter side panel, the brim and the W on the front
+  k.add(head, new THREE.SphereGeometry(0.4, 24, 12, 0, Math.PI * 2, 0, 1.45), "#0e5726", 0, 0.03, -0.01, { r: [-0.25, 0, 0], s: [1.02, 0.92, 0.95] });
+  k.add(head, new THREE.SphereGeometry(0.402, 12, 10, Math.PI * 0.62, Math.PI * 0.45, 0.2, 1.2), "#3aa944", 0, 0.03, -0.01, { r: [-0.25, 0, 0], s: [1.02, 0.92, 0.95] });
+  k.add(head, cyl(0.26, 0.26, 0.025, 24), "#1f8a35", 0, 0.12, 0.3, { s: [1, 1, 0.75], r: [0.18, 0, 0] });
+  k.add(head, new THREE.PlaneGeometry(0.2, 0.1), logo, 0, 0.27, 0.32, { r: [-0.55, 0, 0] });
+  return {
+    root,
+    update(t, moving) {
+      const w = moving ? Math.sin(t * 9) : 0;
+      legs[0].rotation.x = w * 0.6;
+      legs[1].rotation.x = -w * 0.6;
+      arms[0].rotation.x = -w * 0.6;
+      arms[1].rotation.x = w * 0.6 + (moving ? 0 : -0.15 + Math.sin(t * 1.8) * 0.06);
+      body.position.y = moving ? Math.abs(Math.sin(t * 9)) * 0.05 : Math.sin(t * 2) * 0.01;
+      head.rotation.z = moving ? Math.sin(t * 4.5) * 0.05 : Math.sin(t * 0.8) * 0.07;
+    },
+    dispose: () => k.dispose(),
+  };
+}
+
 export function buildHero(id: HeroId): Hero {
   const k = new Kit();
   switch (id) {
     case "santa": return person(k, { skin: "#f5cfae", coat: "#d6262f", trim: "#ffffff", pants: "#b71f28", boots: "#1f1f24", gloves: "#1f1f24", belt: "#1f1f24", buckle: "#ffc93c", beard: true, hat: "santa" });
     case "snowmaiden": return person(k, { skin: "#f7dcc4", coat: "#2f7fd6", trim: "#ffffff", pants: "#2f7fd6", boots: "#ffffff", gloves: "#ffffff", long: true, braid: "#e8b04c", hair: "#e8b04c", hat: "kokoshnik", hatColor: "#2f7fd6" });
     case "snowman": return snowman(k);
+    case "worfix": return mascot(k);
     case "elf": return person(k, { skin: "#f5cfae", coat: "#1d9a4a", pants: k.stripes(["#d6262f", "#ffffff"], false), boots: "#6b4423", belt: "#1f1f24", buckle: "#ffc93c", collar: "#d6262f", ears: true, hat: "elf", hatColor: "#1d9a4a", hair: "#9c4a22" });
     case "chopon": {
       const robe = k.stripes(["#1f4fa8", "#2f9e7a", "#7a1f3d", "#e8b04c"]);

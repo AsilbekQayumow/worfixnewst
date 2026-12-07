@@ -1,4 +1,5 @@
 "use client";
+import { Mascot, type MascotPose } from "./mascot";
 import { createPortal } from "react-dom";
 import { HATTED, isPreset, PresetArt } from "./avatar-presets";
 import Link from "next/link";
@@ -193,10 +194,15 @@ export function Progress({ value, label }: { value: number; label?: string }) {
   );
 }
 
-export function Empty({ icon = "compass", title, body, action }: { icon?: IconName; title: ReactNode; body?: ReactNode; action?: ReactNode }) {
+/** v10: empty screens show the mascot in a pose that fits (icon → pose). */
+const POSE_OF: Partial<Record<IconName, MascotPose>> = {
+  alert: "think", xCircle: "think", search: "think", bell: "sleep", clock: "sleep", message: "wave", users: "wave", userPlus: "wave",
+  trophy: "cheer", award: "cheer", star: "cheer", gift: "cheer", compass: "map", map: "map", pin: "map", route: "map", radar: "map", flag: "plant",
+};
+export function Empty({ icon = "compass", title, body, action, pose }: { icon?: IconName; title: ReactNode; body?: ReactNode; action?: ReactNode; pose?: MascotPose }) {
   return (
     <div className="empty">
-      <Icon name={icon} size={28} />
+      <Mascot pose={pose ?? POSE_OF[icon] ?? "plant"} size={96} className="empty-mascot" />
       <p className="t-h3" style={{ color: "var(--text)" }}>{title}</p>
       {body && <p className="t-small" style={{ maxWidth: 360 }}>{body}</p>}
       {action && <div style={{ marginTop: 8 }}>{action}</div>}

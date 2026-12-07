@@ -6,6 +6,7 @@
 import { DAY_MS, gameDay, isBoosted, prevDay, roll, TZ_MS, type Look, type PlayState } from "./core";
 import { findSpawn, inReach, SPAWN, type Chest, type Heat, type LatLng, type MapEvent } from "./spawn";
 import { questById, questDone, questKey, questsFor, statsNow, type ActivityInput } from "./quests";
+import { flagClash, pixelFlagOk, type FlagEntry } from "./pixel-flag";
 import { adventReward, cosmetic, seasonXp, tierOf, tierReward, type LookSlot } from "./season";
 import { battleReward, duelReward, type Battle, type Duel } from "./league";
 import { ask, isRight, pickQuestion, QUIZ, type QuizAsk } from "./quiz";
@@ -50,6 +51,9 @@ export interface Ctx {
   battleTookPart?: boolean;
   duel?: Duel | null;
   bank?: QuizRow[];
+  /** v10: every other raised flag (to keep flags unique) and the person's group, if any */
+  flags?: FlagEntry[];
+  group?: { id: string; owner: boolean } | null;
 }
 export type Action =
   | { t: "daily" } | { t: "save" }
@@ -58,7 +62,8 @@ export type Action =
   | { t: "quest"; id: string } | { t: "tier"; n: number }
   | { t: "buy"; id: string } | { t: "equip"; slot: LookSlot; id: string | null }
   | { t: "battle"; week: string } | { t: "duel"; id: string }
-  | { t: "advent" };
+  | { t: "advent" }
+  | { t: "pixelFlag"; data: string | null; scope?: "me" | "group" };
 
 export interface Result {
   play: PlayState;
@@ -68,6 +73,8 @@ export interface Result {
   xp: number;
   /** the look changed: mirror it on the public profile */
   look?: Look;
+  /** v10: a flag was raised or taken down — mirror it in the flag registry (and on the group) */
+  flag?: { id: string; kind: "user" | "group"; ownerId: string; data: string | null };
   quiz?: QuizAsk;
   right?: boolean;
   /** the right option, shown after answering */
@@ -182,6 +189,22 @@ export function play(ctx: Ctx, a: Action): Result {
       if (!["frame", "title", "pattern", "flag"].includes(a.slot)) throw new GameError("notOwned");
       p.look = { ...p.look, [a.slot]: a.id };
       return { play: p, xp: 0, coins: 0, look: p.look };
+    }
+    case "pixelFlag": {
+      // v10: free for everyone; null takes the drawn flag down. A group flag comes from the group's leader.
+      const group = a.scope === "group";
+      if (group && !ctx.group?.owner) throw new GameError("notLeader");
+      const flagId = group ? `g_${ctx.group!.id}` : `u_${ctx.user.id}`;
+      if (a.data !== null) {
+        if (!pixelFlagOk(a.data)) throw new GameError("badFlag");
+        // v10.1: every flag is its own — nearly the same as another flag (or an untouched starting point) is refused
+        const clash = flagClash(a.data, ctx.flags ?? [], [flagId]);
+        if (clash) throw new GameError(clash.id.startsWith("preset:") ? "flagPreset" : "flagTaken");
+      }
+      const flag = { id: flagId, kind: group ? "group" as const : "user" as const, ownerId: group ? ctx.group!.id : ctx.user.id, data: a.data };
+      if (group) return { play: p, xp: 0, coins: 0, flag };
+      p.look = { ...p.look, pixel: a.data };
+      return { play: p, xp: 0, coins: 0, look: p.look, flag };
     }
     case "battle": {
       const b = ctx.battle;

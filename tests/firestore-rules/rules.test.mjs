@@ -217,20 +217,18 @@ test("v3.2 join requests: ask, a member answers, the asker joins without a code"
   await assertSucceeds(b.commit());
 });
 
-test("v3.2 territories: own area freely; others may only take area away; captures are honest about speed", async () => {
+test("v11 territories: only the server writes areas and walks; the owner may refresh the forts shown", async () => {
   const terr = (id, userId, extra = {}) => ({ id, userId, groupId: null, season: "2026-11", shape: "[]", areaM2: 50000, center: null, bbox: [], captures: 1, lostM2: 0, createdAt: "x", updatedAt: "x", decayCheckedAt: "x", takenNotice: null, ...extra });
-  await assertSucceeds(setDoc(doc(as("alice"), "territories/2026-11_alice"), terr("2026-11_alice", "alice")));
-  await assertFails(setDoc(doc(as("alice"), "territories/2026-11_bob"), terr("2026-11_bob", "bob")));
-  await assertFails(setDoc(doc(as("admin"), "territories/2026-11_admin"), terr("2026-11_admin", "admin")));
-  await assertSucceeds(updateDoc(doc(as("alice"), "territories/2026-11_alice"), { areaM2: 90000, shape: "[[1]]", captures: 2 }));
-  // bob walks over part of it
-  await assertSucceeds(updateDoc(doc(as("bob"), "territories/2026-11_alice"), { areaM2: 70000, lostM2: 20000, shape: "[[2]]", takenNotice: { by: "bob", at: "y" } }));
-  await assertFails(updateDoc(doc(as("bob"), "territories/2026-11_alice"), { areaM2: 95000, lostM2: 25000 }));
-  await assertFails(updateDoc(doc(as("bob"), "territories/2026-11_alice"), { areaM2: 60000, lostM2: 30000, captures: 9 }));
-  await assertFails(updateDoc(doc(as("bob"), "territories/2026-11_alice"), { userId: "bob" }));
+  await assertFails(setDoc(doc(as("alice"), "territories/2026-11_alice"), terr("2026-11_alice", "alice")));
+  await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), "territories/2026-11_alice"), terr("2026-11_alice", "alice")); });
+  await assertFails(updateDoc(doc(as("alice"), "territories/2026-11_alice"), { areaM2: 90000, shape: "[[1]]", captures: 2 }));
+  await assertSucceeds(updateDoc(doc(as("alice"), "territories/2026-11_alice"), { forts: [], updatedAt: "y" }));
+  await assertFails(updateDoc(doc(as("alice"), "territories/2026-11_alice"), { fortHits: { m1: 0 } }));
+  await assertFails(updateDoc(doc(as("bob"), "territories/2026-11_alice"), { areaM2: 70000, lostM2: 20000, shape: "[[2]]" }));
+  await assertFails(updateDoc(doc(as("bob"), "territories/2026-11_alice"), { forts: [], updatedAt: "y" }));
   await assertFails(deleteDoc(doc(as("alice"), "territories/2026-11_alice")));
   const cap = (extra = {}) => ({ id: "c1", userId: "bob", groupId: null, season: "2026-11", areaM2: 1, gainedM2: 1, distanceM: 1, durationS: 1, maxSpeedKmh: 7, droppedFast: 0, takenFrom: [], createdAt: "x", ...extra });
-  await assertSucceeds(setDoc(doc(as("bob"), "territoryCaptures/c1"), cap()));
-  await assertFails(setDoc(doc(as("bob"), "territoryCaptures/c2"), cap({ id: "c2", maxSpeedKmh: 60 })));
-  await assertFails(getDoc(doc(as("carol"), "territoryCaptures/c1")));
+  await assertFails(setDoc(doc(as("bob"), "territoryCaptures/c1"), cap()));
+  await assertFails(setDoc(doc(as("bob"), "feed/f1"), { id: "f1", kind: "capture", by: "bob", userId: "bob", name: "B", areaM2: 1, point: null, flag: null, color: null, at: "x" }));
+  await assertFails(setDoc(doc(as("bob"), "flagBans/x"), { id: "x" }));
 });

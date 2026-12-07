@@ -106,7 +106,9 @@ export interface UserProfile {
   /** v3: Telegram account id when signed in with Telegram */
   telegramId?: string | null;
   /** v6: reminder kinds the person wants (all on when unset) */
-  notifyPrefs?: { nearby?: boolean; deadline?: boolean; mine?: boolean; proof?: boolean; emergency?: boolean } | null;
+  notifyPrefs?: { nearby?: boolean; deadline?: boolean; mine?: boolean; proof?: boolean; emergency?: boolean; areaTaken?: boolean; flagDown?: boolean; neighbor?: boolean; revenge?: boolean; duo?: boolean; flagLike?: boolean } | null;
+  /** v10: consecutive seasons with an area ("last" = the latest season counted) — sets the border tier */
+  seasonRun?: { last: string; n: number } | null;
   /** v6: skills from the taxonomy (domain/skills.ts); `skills` keeps the old free text */
   skillSet?: { id: string; level: "beginner" | "experienced" | "expert"; proof: "self" | "missions" | "document" }[];
   /** v6: organizations may find this volunteer by skill (off by default) */
@@ -117,7 +119,7 @@ export interface UserProfile {
   districtId?: number | null;
   mahallaId?: string | null;
   /** v7: what the person wears from the game (written only by the game engine) */
-  look?: { frame: string | null; title: string | null; pattern: string | null; flag: string | null } | null;
+  look?: { frame: string | null; title: string | null; pattern: string | null; flag: string | null; pixel?: string | null } | null;
   /** v8: the 3D person this user walks the map as */
   hero?: string | null;
 }
@@ -491,6 +493,8 @@ export interface Group {
   color: string;
   ownerId: string;
   members: string[];
+  /** v10: the leader's pixel flag, shown over every member's area */
+  flag?: string | null;
   province: string;
   district: string;
   mahalla: string;
@@ -561,6 +565,14 @@ export interface Territory {
   lostM2: number;
   /** the last "someone is taking your area" notice (one per person per 12 hours) */
   takenNotice?: { by: string; at: string } | null;
+  /** v10: someone walked over this area's centre: its flag fell (shown for a day, cleared by taking the spot back) */
+  fallen?: { by: string; byName: string; at: string; point: GeoPoint } | null;
+  /** v10: where others took part of this area — taking a spot back within a day is a revenge (double XP) */
+  losses?: { by: string; byName: string; at: string; point: GeoPoint; m2: number }[];
+  /** v10: places of approved work inside the area — they hold out against one capture for 48 hours */
+  forts?: Fort[];
+  /** v11: fort id → 1 (held once) or 2 (fallen); written only by the capture (server), so a fort cannot be put back up */
+  fortHits?: Record<string, number>;
   createdAt: string;
   updatedAt: string;
   decayCheckedAt: string;
@@ -583,8 +595,24 @@ export interface TerritoryCapture {
   /** v4: the loop itself (encoded MultiPolygon), for the season replay */
   loop?: string;
   /** v6: fair play numbers (no raw trace) */
-  fairplay?: { score: number; flags: string[]; verdict: "accept" | "delay" | "reject"; p95Speed: number; stepsPerKm: number | null; accuracyMedian: number | null; source: "app" | "web"; mock: boolean; shadow: boolean; countsAfter?: string | null } | null;
+  fairplay?: { score: number; flags: string[]; verdict: "accept" | "delay" | "reject"; p95Speed: number; stepsPerKm: number | null; accuracyMedian: number | null; source: "app" | "web"; mock: boolean; shadow: boolean; countsAfter?: string | null; jumps?: number; stillShare?: number | null } | null;
+  /** v10: took a lost spot back within a day — the area counts double toward season XP */
+  revenge?: boolean;
+  /** v10: walked together with this friend — +50% season XP, and neither takes from the other */
+  duo?: string | null;
 }
+
+/** v10: a fort — approved work in someone's area; the first loop over it bounces off. */
+export interface Fort { id: string; point: GeoPoint; until: string; hits: number }
+
+/** v10: every raised flag (a person's `u_<uid>` or a group's `g_<gid>`): keeps flags unique and fills the gallery. */
+export interface FlagRecord { id: string; kind: "user" | "group"; ownerId: string; name: string; data: string; updatedAt: string }
+/** v10: a like on a flag this week: `${flagId}_${userId}_${week}`. */
+export interface FlagLike { id: string; flagId: string; userId: string; week: string; createdAt: string }
+/** v10: something that just happened on the map (the live ticker) or a flag planted on finished work (7 days). */
+export interface FeedEvent { id: string; kind: "capture" | "flagDown" | "revenge" | "mission" | "duo"; by: string; userId: string; name: string; areaM2: number; point: GeoPoint | null; flag: string | null; color: string | null; at: string }
+/** v10: someone out walking a loop right now (`id` = the user id), so a friend nearby can walk with them. */
+export interface LiveWalk { id: string; userId: string; name: string; point: GeoPoint; partner: string | null; startedAt: string; updatedAt: string }
 
 /** v3.2: someone asks to join a group; any member can let them in. `${groupId}_${userId}` */
 export interface GroupRequest {

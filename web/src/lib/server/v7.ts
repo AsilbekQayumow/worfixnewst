@@ -10,14 +10,14 @@ import { activityOf, battlesFor, districtKeyOf, heatActivity, mahallaKeyOf, seas
 import { buildHeat, type Heat } from "../game/spawn";
 import { duelScore, lastWeek, settleDuel, type Battle, type Duel } from "../game/league";
 import { QUIZ_BANK } from "../game/quiz-bank";
-import type { Mission, MissionParticipant, Notification, Submission, Territory, TerritoryCapture, UserProfile } from "../domain/types";
+import type { FlagRecord, Group, Mission, MissionParticipant, Notification, Submission, Territory, TerritoryCapture, UserProfile } from "../domain/types";
 import { adminDb, adminReady, caller, notConfigured, tooMany } from "./admin";
 import type { Firestore } from "./firestore-rest";
 import { langOf, notificationText, sendToUser } from "./push";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const DAY = 86_400_000;
-const ACTIONS = new Set(["daily", "save", "open", "answer", "quest", "tier", "buy", "equip", "battle", "duel", "advent"]);
+const ACTIONS = new Set(["daily", "save", "open", "answer", "quest", "tier", "buy", "equip", "battle", "duel", "advent", "pixelFlag"]);
 
 function cleanAction(raw: unknown): Action | null {
   const a = (raw ?? {}) as Record<string, unknown>;
@@ -36,6 +36,7 @@ function cleanAction(raw: unknown): Action | null {
     case "equip": return { t: "equip", slot: s(a.slot) as "frame", id: a.id === null ? null : s(a.id) };
     case "battle": return { t: "battle", week: s(a.week, 10) };
     case "duel": return { t: "duel", id: s(a.id) };
+    case "pixelFlag": return { t: "pixelFlag", data: a.data === null ? null : s(a.data, 1000), scope: a.scope === "group" ? "group" : "me" };
     default: return { t: a.t as "daily" | "save" | "advent" };
   }
 }
@@ -62,6 +63,11 @@ export async function handlePlay(req: Request): Promise<Response> {
   const week = lastWeek(now);
   const battle = action.t === "battle" ? ((await db.doc(`battles/${week}_${districtKeyOf(me)}`).get()).data() as Battle | undefined) ?? null : null;
   const duel = action.t === "duel" ? ((await db.doc(`duels/${action.id}`).get()).data() as Duel | undefined) ?? null : null;
+  // v10: raising a flag — every other flag (to keep them unique) and the person's group (a group flag comes from its leader)
+  const flags = action.t === "pixelFlag" ? (await db.collection("flags").get()).docs.map((d) => d.data() as FlagRecord) : [];
+  // v11: flags an admin took down stay blocked (by likeness, like any other flag)
+  if (action.t === "pixelFlag") for (const b of (await db.collection("flagBans").get()).docs.map((d) => d.data() as { id: string; data: string })) flags.push({ id: `ban_${b.id}`, kind: "user", ownerId: "", name: "—", data: b.data, updatedAt: "" });
+  const myGroup = action.t === "pixelFlag" ? (await db.collection("groups").where("members", "array-contains", uid).get()).docs.map((d) => d.data() as Group)[0] ?? null : null;
 
   try {
     const out = await db.runTransaction(async (tx) => {
@@ -73,12 +79,19 @@ export async function handlePlay(req: Request): Promise<Response> {
         activity: activityOf(uid, caps, parts, subs), seasonExtra: seasonExtraOf(uid, caps, subs, now),
         battle, mahalla: mahallaKeyOf(u), battleTookPart: tookPart(uid, weekActivity(week, caps, subs)),
         duel: duel ? settleDuel(duel, now) : null, bank: QUIZ_BANK,
+        flags: flags.map((f) => ({ id: f.id, name: f.name, data: f.data })), group: myGroup ? { id: myGroup.id, owner: myGroup.ownerId === uid } : null,
       }, action);
       tx.set(pRef, r.play);
       const patch: Record<string, unknown> = {};
       if (r.coins) patch.points = Math.max(0, u.points + r.coins);
       if (r.look) patch.look = r.look;
       if (Object.keys(patch).length) tx.update(uRef, { ...patch, updatedAt: new Date(now).toISOString() });
+      if (r.flag) {
+        const fRef = db.doc(`flags/${r.flag.id}`);
+        if (r.flag.kind === "group" && myGroup) tx.update(db.doc(`groups/${myGroup.id}`), { flag: r.flag.data });
+        if (r.flag.data) tx.set(fRef, { id: r.flag.id, kind: r.flag.kind, ownerId: r.flag.ownerId, name: r.flag.kind === "group" ? myGroup?.name ?? "" : u.fullName, data: r.flag.data, updatedAt: new Date(now).toISOString() });
+        else tx.delete(fRef);
+      }
       return { ...r, points: patch.points ?? u.points };
     });
     return json(out);

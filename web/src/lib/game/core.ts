@@ -49,7 +49,7 @@ export const seasonId = (ms: number) => new Date(ms).toISOString().slice(0, 7);
 export interface Counters { chests: number; quizRight: number; quizAsked: number; events: number }
 export const ZERO: Counters = { chests: 0, quizRight: 0, quizAsked: 0, events: 0 };
 
-export interface Look { frame: string | null; title: string | null; pattern: string | null; flag: string | null }
+export interface Look { frame: string | null; title: string | null; pattern: string | null; flag: string | null; /** v10: a hand-drawn pixel flag (see pixel-flag.ts) */ pixel?: string | null }
 export const NO_LOOK: Look = { frame: null, title: null, pattern: null, flag: null };
 
 /** One document per person (`play/{userId}`): written only by the game engine. */

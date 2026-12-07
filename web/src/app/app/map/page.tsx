@@ -5,12 +5,12 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_ICON, Icon } from "@/components/icons";
 import { MissionsBoard } from "@/components/missions-board";
 import { useMe } from "@/components/providers";
-import { TerritoryMap, type MapArea, type MapMission, type MapSpawn } from "@/components/territory-map";
+import { flagPoleHtml, TerritoryMap, type MapArea, type MapMission, type MapOverlay, type MapSpawn } from "@/components/territory-map";
 import { Avatar, Button, Dialog, Segmented, Skeleton, useToast } from "@/components/ui";
 import { GroupMark } from "@/components/group-bits";
 import { buzz, celebrate } from "@/lib/fx";
 import { personColor } from "@/lib/map-colors";
-import { distanceM, overlapShape, TERRITORY, type Shape } from "@/lib/domain/territory";
+import { distanceM, overlapShape, shapeArea, TERRITORY, type Shape } from "@/lib/domain/territory";
 import { SeasonReplay } from "@/components/season-replay";
 import type { GeoPoint } from "@/lib/domain/types";
 import { useTracker } from "@/lib/geo/tracker";
@@ -23,10 +23,19 @@ import { BoostBar, ChestArt, QuizDialog, useAct } from "@/components/game";
 import { HeroPicker } from "@/components/winter/hero-picker";
 import type { QuizAsk } from "@/lib/game/quiz";
 import { SPAWN } from "@/lib/game/spawn";
+import { PixelFlagEditor } from "@/components/pixel-flag";
+import { readFlag } from "@/lib/game/pixel-flag";
+import { Checkbox } from "@/components/ui";
+import { SeasonShare } from "@/components/season-share";
 
 type Data = NonNullable<Awaited<ReturnType<typeof api.territoryMap>>>;
 type Capture = Awaited<ReturnType<typeof api.captureTerritory>>;
 const INTRO_KEY = "worfix.map.intro";
+const LAYERS_KEY = "worfix.map.layers";
+type Layers = { done: boolean; missionFlags: boolean; borders: boolean; feed: boolean };
+const LAYERS0: Layers = { done: true, missionFlags: true, borders: true, feed: true };
+const esc = (x: string) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const hhmm = (ms: number) => { const m = Math.max(0, Math.round(ms / 60_000)); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
 
 /** v3.2: the Map menu — the territory game, with the mission lists one tap away. */
 function MapMenu() {
@@ -69,6 +78,17 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   const [intro, setIntro] = useState(false);
   // v8: choose the 3D person you walk as
   const [heroOpen, setHeroOpen] = useState(false);
+  // v10: draw your own flag
+  const [flagOpen, setFlagOpen] = useState(false);
+  // v10: layers, the tools menu, planning a loop, a result's photos, the season card
+  const [layers, setLayersState] = useState<Layers>(LAYERS0);
+  useEffect(() => { try { const raw = localStorage.getItem(LAYERS_KEY); if (raw) setLayersState({ ...LAYERS0, ...JSON.parse(raw) }); } catch { /* ignore */ } }, []);
+  const setLayer = (k: keyof Layers, v: boolean) => setLayersState((x) => { const n = { ...x, [k]: v }; try { localStorage.setItem(LAYERS_KEY, JSON.stringify(n)); } catch { /* ignore */ } return n; });
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [plan, setPlan] = useState<GeoPoint[] | null>(null);
+  const [doneSel, setDoneSel] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const [flash, setFlash] = useState<Shape | null>(null);
   const [taken, setTaken] = useState<{ shape: Shape; color: string }[] | null>(null);
   const [replay, setReplay] = useState(false);
@@ -114,6 +134,22 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   const capturing = gps.status !== "idle";
 
   useEffect(() => { try { if (!localStorage.getItem(INTRO_KEY)) setIntro(true); } catch { /* ignore */ } }, []);
+  // v10: the map ends exactly at the tab bar, whatever sits above it (a notice, the demo banner), so the dock is never hidden under it
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const fit = () => {
+      const el = rootRef.current;
+      if (!el || document.documentElement.classList.contains("is-native")) return;
+      const tab = document.querySelector(".tabbar");
+      const bottom = tab && getComputedStyle(tab).display !== "none" ? tab.getBoundingClientRect().top : window.innerHeight;
+      const h = Math.round(bottom - el.getBoundingClientRect().top);
+      el.style.height = h > 320 ? `${h}px` : "";
+    };
+    fit();
+    const id = window.setTimeout(fit, 700);
+    window.addEventListener("resize", fit);
+    return () => { window.clearTimeout(id); window.removeEventListener("resize", fit); };
+  }, []);
   useEffect(() => { gps.locate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // App shortcut / widget "Walk a loop" (?walk=1): start right away.
   const params = useSearchParams();
@@ -129,7 +165,8 @@ function TerritoryGame({ onList }: { onList: () => void }) {
 
   const d = q.data;
   const areas: MapArea[] = useMemo(() => (d?.areas ?? []).map((a) => ({
-    id: a.id, shape: a.shape, relation: a.relation, name: a.name, color: personColor(a.userId, a.mapColor), pattern: a.pattern, flag: a.flag,
+    id: a.id, shape: a.shape, relation: a.relation, name: a.name, color: personColor(a.userId, a.mapColor), pattern: a.pattern, flag: a.flag, pixel: a.pixel,
+    groupFlag: a.groupFlag, tier: a.tier, fallen: a.fallen ? { byName: a.fallen.byName } : null,
   })), [d]);
   const missions: MapMission[] = useMemo(() => (d?.missions ?? []).flatMap((m) => m.coordinates ? [{
     id: m.id, title: m.title, category: m.category, coordinates: m.coordinates, inMyArea: m.inMyArea, firstLook: Boolean(m.firstLookUntil), joined: m.joined,
@@ -138,6 +175,43 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   const sorted = useMemo(() => [...(d?.missions ?? [])].sort((a, b) =>
     Number(b.inMyArea) - Number(a.inMyArea) || (here && a.coordinates && b.coordinates ? distanceM(here, a.coordinates) - distanceM(here, b.coordinates) : Date.parse(a.date) - Date.parse(b.date))), [d, here]);
   const sel = d?.missions.find((m) => m.id === selected) ?? null;
+
+  // v10: everything else pinned on the map
+  const results = useApi(() => (layers.done ? api.recentResults(40) : Promise.resolve([])), [layers.done]);
+  const done = useMemo(() => (results.data ?? []).flatMap((r) => (r.point ? [{ id: r.id, point: r.point }] : [])), [results.data]);
+  const doneItem = (results.data ?? []).find((r) => r.id === doneSel) ?? null;
+  const overlays: MapOverlay[] = useMemo(() => {
+    if (!d || capturing) return [];
+    const out: MapOverlay[] = [];
+    const pole = (flag: string | null, cell = 2) => (readFlag(flag) ? flagPoleHtml(flag!, cell) : `<span class="tm-pflag-cloth tm-pflag-plain"></span><span class="tm-pflag-pole"></span>`);
+    for (const p of d.planted) out.push({ id: p.id, point: p.point, className: `tm-pflag is-planted${p.mine ? " is-enemy" : ""}`, html: pole(p.flag), title: p.by });
+    if (layers.missionFlags) for (const f of d.missionFlags) out.push({ id: f.id, point: f.point, className: "tm-pflag is-small", html: pole(f.flag, 1), title: f.name });
+    for (const f of d.mahallaFlags) out.push({ id: `mh_${f.groupId}`, point: f.point, className: "tm-mflag", title: t("tm.mahallaFlag", { mahalla: f.mahalla, group: f.name }),
+      html: `${pole(f.flag, 3)}<span class="tm-mflag-label" style="--c:${esc(f.color)}">${esc(f.mahalla)} · ${esc(f.name)}</span>` });
+    for (const a of d.areas) for (const [i, fo] of (a.forts ?? []).entries()) out.push({ id: `fort_${a.id}_${i}`, point: fo.point, className: `tm-fort${fo.hits ? " is-hit" : ""}`, anchor: "center", title: `${t("tm.fort")} · ${a.name}`,
+      html: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg><b>${fo.hits}/2</b>` });
+    for (const r of d.revengeSpots) out.push({ id: `rv_${r.point.lat},${r.point.lng}`, point: r.point, className: "tm-revenge", anchor: "center", title: t("tm.revengeBody", { by: r.by, time: hhmm(Date.parse(r.until) - Date.now()) }), html: `<i></i><i></i><b>2×</b>` });
+    for (const w of d.walkers) out.push({ id: `wk_${w.id}`, point: w.point, className: "tm-walker", anchor: "center", title: w.name, html: `<b>${esc(w.name.slice(0, 1))}</b>` });
+    return out;
+  }, [d, capturing, layers.missionFlags, t]);
+  const borderLines = useMemo(() => (layers.borders && d && !capturing ? d.borders.flatMap((b) => b.lines) : null), [d, layers.borders, capturing]);
+  const planStat = useMemo(() => {
+    if (!plan || plan.length < 3) return null;
+    const ring = [...plan, plan[0]];
+    let len = 0;
+    for (let i = 1; i < ring.length; i++) len += distanceM(ring[i - 1], ring[i]);
+    return { area: shapeArea([[ring.map((p) => [p.lng, p.lat])]]), len };
+  }, [plan]);
+
+  // v10: while a loop is walked, tell friends (they can walk with me); stop when it ends
+  const pinged = useRef(false);
+  useEffect(() => {
+    if (!capturing) { if (pinged.current) { pinged.current = false; void api.walkEnd().catch(() => undefined); } return; }
+    const ping = () => { const p = gps.me; if (p) { pinged.current = true; void api.walkPing(p).catch(() => undefined); } };
+    ping();
+    const id = window.setInterval(ping, 60_000);
+    return () => window.clearInterval(id);
+  }, [capturing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // v7: chests and events around the person (or their area until the GPS answers); refreshed every ~200 m.
   const anchor = here ?? d?.areas.find((a) => a.relation === "mine")?.center ?? null;
@@ -179,6 +253,7 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   }, [gps.loop.canAutoClose, gps.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startCapture = () => {
+    if (d?.night) { toast(t("tm.e.night"), "error"); return; }
     setSelected(null);
     setSheet(false);
     buzz(18);
@@ -222,13 +297,17 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   const daysLeft = Math.max(1, Math.ceil((monthEnd.getTime() - Date.now()) / 86_400_000));
 
   return (
-    <div className="mapx" data-capturing={capturing || undefined}>
+    <div className="mapx" ref={rootRef} data-capturing={capturing || undefined}>
       <TerritoryMap
         areas={areas} missions={capturing ? [] : missions} me={here} trace={gps.points} flash={flash} taken={taken} myColor={myColor}
         hot={d?.hot && !capturing ? { point: d.hot.point, label: t("tm.hot", { n: d.hot.people }) } : null} focus={focus} selected={selected}
         onMission={(id) => { setSelected(id); setSheet(false); buzz(8); }}
         spawns={spawns} onSpawn={(id) => void openSpawn(id)}
+        borders={borderLines} overlays={overlays} plan={plan} onTap={plan ? (p) => setPlan((x) => [...(x ?? []), p]) : null}
+        done={capturing ? [] : done} onDone={(id) => setDoneSel(id)}
       />
+      {/* v10: the live ticker */}
+      {layers.feed && !capturing && d && d.feed.length > 0 && !plan && !retake && !d.revengeSpots[0] && !gps.problem && <FeedTicker items={d.feed} />}
 
       {/* v7: the nearest chest or event within reach, one big button (also while walking) */}
       {reachable[0] && (
@@ -247,20 +326,39 @@ function TerritoryGame({ onList }: { onList: () => void }) {
           <button type="button" className="mapx-card-x" style={{ position: "static" }} onClick={() => setRetakeOpen(false)} aria-label={t("a.close")}><Icon name="x" size={16} /></button>
         </div>
       )}
+      {!retake && !capturing && !plan && d && d.revengeSpots[0] && (
+        <button type="button" className="mapx-retake mapx-revenge" onClick={() => setFocus({ point: d.revengeSpots[0].point, zoom: 16.5, key: `rv${Date.now()}` })}>
+          <Icon name="zap" size={18} />
+          <span className="stack g4 grow" style={{ textAlign: "left" }}><strong>{t("tm.revengeTitle")}</strong><span className="t-small">{t("tm.revengeBody", { by: d.revengeSpots[0].by, time: hhmm(Date.parse(d.revengeSpots[0].until) - Date.now()) })}</span></span>
+        </button>
+      )}
+      {/* v10: planning a loop */}
+      {plan && !capturing && (
+        <div className="mapx-plan" role="region" aria-label={t("tm.plan")}>
+          <div className="stack g4 grow" style={{ minWidth: 0 }}>
+            <strong>{t("tm.plan")}</strong>
+            <span className="t-small secondary">{planStat ? t("tm.planStat", { area: f.area(planStat.area), d: f.distance(planStat.len) }) : t("tm.planHint")}</span>
+          </div>
+          <div className="row g8">
+            <button type="button" className="mapx-card-x" style={{ position: "static" }} disabled={!plan.length} onClick={() => setPlan((x) => (x ?? []).slice(0, -1))} aria-label={t("tm.planUndo")}><Icon name="arrowLeft" size={16} /></button>
+            <button type="button" className="mapx-card-x" style={{ position: "static" }} onClick={() => setPlan(null)} aria-label={t("tm.planClose")}><Icon name="x" size={16} /></button>
+          </div>
+          {planStat && d?.me.canCapture && <Button variant="primary" block icon="footprints" disabled={d.night || d.me.capturesLeft === 0} onClick={() => { startCapture(); }}>{t("tm.planGo")}</Button>}
+        </div>
+      )}
       <QuizDialog quiz={quiz} onClose={() => setQuiz(null)} />
 
-      {/* top bar over the map */}
-      <div className="mapx-top">
-        <Segmented value="map" onChange={(v) => v === "list" && onList()} label={t("tm.title")} items={[
-          { value: "map", label: <span className="row g8"><Icon name="map" size={16} />{t("tm.viewMap")}</span> },
-          { value: "list", label: <span className="row g8"><Icon name="list" size={16} />{t("tm.viewList")}</span> },
-        ]} />
-        <div className="row g8">
-          <button type="button" className="mapx-fab-sm mapx-hero" onClick={() => setHeroOpen(true)} aria-label={t("hero.title")} title={t("hero.title")}><Icon name="user" size={18} /></button>
-          <button type="button" className="mapx-fab-sm" onClick={() => setIntro(true)} aria-label={t("tm.how")}><Icon name="info" size={18} /></button>
-          <button type="button" className="mapx-fab-sm" aria-label={t("tm.locate")} onClick={() => { gps.locate(); if (here) setFocus({ point: here, zoom: 16, key: `me${Date.now()}` }); }}><Icon name="crosshair" size={18} /></button>
+      {/* v10: the tools — one slim column on the right, so the map keeps the screen */}
+      {!capturing && (
+        <div className="mapx-tools" role="toolbar" aria-label={t("tm.title")}>
+          <button type="button" className="mapx-tool" onClick={onList}><Icon name="list" size={20} /><span>{t("tm.listShort")}</span></button>
+          <button type="button" className="mapx-tool" onClick={() => setFlagOpen(true)}><Icon name="flag" size={20} /><span>{t("tm.flag")}</span></button>
+          <button type="button" className="mapx-tool" aria-pressed={Boolean(plan)} onClick={() => { setPlan((x) => (x ? null : [])); setSelected(null); setSheet(false); }}><Icon name="route" size={20} /><span>{t("tm.plan")}</span></button>
+          <button type="button" className="mapx-tool" onClick={() => setLayersOpen(true)}><Icon name="layers" size={20} /><span>{t("tm.layers")}</span></button>
+          <button type="button" className="mapx-tool" onClick={() => setMoreOpen(true)} aria-label={t("tm.more")}><Icon name="menu" size={20} /><span>{t("tm.more")}</span></button>
         </div>
-      </div>
+      )}
+      <button type="button" className="mapx-locate" aria-label={t("tm.locate")} onClick={() => { gps.locate(); if (here) setFocus({ point: here, zoom: 16, key: `me${Date.now()}` }); }}><Icon name="crosshair" size={20} /></button>
 
       {gps.problem && !capturing && <div className="mapx-alert" role="status"><Icon name="alert" size={16} />{t(`tm.g.${gps.problem}`)}</div>}
 
@@ -270,29 +368,35 @@ function TerritoryGame({ onList }: { onList: () => void }) {
           <button type="button" className="mapx-grip" {...sheetDrag} onClick={() => { if (!dragMoved.current) setSheet((x) => !x); }} aria-label={t("tm.myArea")} aria-expanded={sheet}><span /></button>
           {!d ? <div style={{ padding: 16 }}><Skeleton rows={3} /></div> : (
             <>
-              <div className="mapx-stat">
-                <span className="t-small secondary">{t("tm.season", { month: f.month(), n: daysLeft })}</span>
-                {d.me.areaM2 > 0 ? (
-                  <div className="row between g12" style={{ alignItems: "flex-end" }}>
-                    <span className="stack g4">
-                      <span className="t-small secondary">{t("tm.myArea")}</span>
-                      <strong className="mapx-area num">{f.area(d.me.areaM2)}</strong>
-                    </span>
-                    {d.me.rank && <span className="mapx-rank"><span className="t-meta">{t("tm.rankLabel")}</span><strong className="num">{t("tm.rank", { n: d.me.rank, of: d.me.of })}</strong></span>}
-                  </div>
-                ) : (
-                  <span className="stack g4"><strong className="t-h3">{t("tm.noArea")}</strong><span className="t-small secondary">{t("tm.noAreaBody")}</span></span>
+              {/* v10: the dock — what you hold and the one action, in a single row */}
+              <div className="mapx-dock">
+                <button type="button" className="mapx-dock-stat" onClick={() => setSheet((x) => !x)} aria-expanded={sheet}>
+                  {d.me.areaM2 > 0
+                    ? <strong className="mapx-area num">{f.area(d.me.areaM2)}</strong>
+                    : <strong className="mapx-dock-none">{t("tm.noArea")}</strong>}
+                  <span className="mapx-dock-meta">
+                    {d.night
+                      ? <span className="mapx-dock-night"><Icon name="moon" size={13} />{t("tm.night")}</span>
+                      : d.me.ignored.length > 0
+                      ? <span className="mapx-dock-warn"><Icon name="clock" size={13} />{t("tm.shrinking")}</span>
+                      : <>{d.me.rank ? <span className="num">#{d.me.rank}/{d.me.of}</span> : null}{d.me.canCapture && <span className="num">{t("tm.leftShort", { n: d.me.capturesLeft })}</span>}</>}
+                    {d.tier?.tier && <span className={`mapx-tier is-${d.tier.tier}`} title={`${t(`tm.tier.${d.tier.tier}`)} · ${t("tm.tierBody", { n: d.tier.n })}`} aria-label={t(`tm.tier.${d.tier.tier}`)}>{d.tier.n}×</span>}
+                    {d.borders[0] && <span className="mapx-dock-border num" title={t("tm.border", { name: d.borders[0].name, sign: d.borders[0].pct >= 0 ? "+" : "−", pct: Math.abs(d.borders[0].pct) })}>⚔ {d.borders[0].name.split(" ")[0]} {d.borders[0].pct >= 0 ? "+" : "−"}{Math.abs(d.borders[0].pct)}%</span>}
+                  </span>
+                </button>
+                {d.me.canCapture && (
+                  <Button variant="primary" size="lg" icon={d.night ? "moon" : "footprints"} className="mapx-go btn-shine" disabled={d.me.capturesLeft === 0 || d.night} onClick={startCapture}>{t("tm.go")}</Button>
                 )}
-                {d.me.group && <Link href={`/app/groups/${d.me.group.id}`} className="row g8 t-small secondary mapx-group"><GroupMark name={d.me.group.name} color={d.me.group.color} size={20} />{t("tm.groupArea", { group: d.me.group.name, area: f.area(d.me.group.areaM2) })}{d.me.group.rank ? ` · #${d.me.group.rank}` : ""}</Link>}
               </div>
 
-              {d.me.canCapture && (
-                <div className="stack g8 mapx-cta">
-                  <Button variant="primary" size="lg" block icon="footprints" className="btn-shine" disabled={d.me.capturesLeft === 0} onClick={startCapture}>{t("tm.capture")}</Button>
-                  <span className="t-small muted" style={{ textAlign: "center" }}>{d.me.capturesLeft === 0 ? t("tm.noCapturesLeft") : t("tm.capturesLeft", { n: d.me.capturesLeft })}</span>
-                  {!FIREBASE && d.me.capturesLeft > 0 && <Button variant="ghost" size="sm" icon="play" className="mapx-demo" onClick={startDemo} title={t("tm.c.demoHint")}>{t("tm.c.demo")}</Button>}
-                </div>
-              )}
+              <div className="mapx-more stack g16">
+              <span className="t-small secondary">{t("tm.season", { month: f.month(), n: daysLeft })}</span>
+              {d.me.group && <Link href={`/app/groups/${d.me.group.id}`} className="row g8 t-small secondary mapx-group"><GroupMark name={d.me.group.name} color={d.me.group.color} size={20} />{t("tm.groupArea", { group: d.me.group.name, area: f.area(d.me.group.areaM2) })}{d.me.group.rank ? ` · #${d.me.group.rank}` : ""}</Link>}
+              {d.night && <span className="t-small secondary row g8"><Icon name="moon" size={14} />{t("tm.nightBody")}</span>}
+              {d.tier?.tier && <span className="row g8 t-small"><span className={`mapx-tier is-${d.tier.tier}`}>{t(`tm.tier.${d.tier.tier}`)}</span><span className="secondary">{t("tm.tierBody", { n: d.tier.n })}</span></span>}
+              {d.borders.length > 0 && <span className="stack g4 t-small">{d.borders.slice(0, 3).map((b) => <span key={b.userId} className="mapx-dock-border">⚔ {t("tm.border", { name: b.name, sign: b.pct >= 0 ? "+" : "−", pct: Math.abs(b.pct) })}</span>)}</span>}
+              {d.me.canCapture && d.me.capturesLeft === 0 && <span className="t-small muted">{t("tm.noCapturesLeft")}</span>}
+              {d.me.canCapture && !FIREBASE && d.me.capturesLeft > 0 && <Button variant="ghost" size="sm" icon="play" className="mapx-demo" onClick={startDemo} title={t("tm.c.demoHint")}>{t("tm.c.demo")}</Button>}
 
               {d.me.ignored.length > 0 && (
                 <div className="mapx-warn">
@@ -332,7 +436,10 @@ function TerritoryGame({ onList }: { onList: () => void }) {
                 )
               ) : (
                 <div className="stack g16">
-                  {d.me.captures > 0 && <Button icon="play" onClick={() => setReplay(true)}>{t("tl.open")}</Button>}
+                  <div className="row g8 wrap">
+                    {d.me.captures > 0 && <Button icon="play" onClick={() => setReplay(true)}>{t("tl.open")}</Button>}
+                    <Button icon="share" onClick={() => setShareOpen(true)}>{t("tm.shareSeason")}</Button>
+                  </div>
                   {d.board.people.length === 0 ? <p className="t-small secondary">{t("tm.boardEmpty")}</p> : (
                     <>
                       <BoardList title={t("tm.people")} rows={d.board.people.map((p) => ({ id: p.id, name: p.name, area: p.areaM2, me: p.me, mark: <span className="map-tint" style={{ ["--tint" as string]: personColor(p.id, p.mapColor) }}><Avatar name={p.name} src={p.avatar} size={28} /></span> }))} />
@@ -346,6 +453,7 @@ function TerritoryGame({ onList }: { onList: () => void }) {
                 <span><i style={{ background: myColor }} />{t("tm.legendMine")}</span>
                 {d.me.group && <span><i className="solid" />{t("tm.legendGroup")}</span>}
                 <span><i className="dash" />{t("tm.legendOther")}</span>
+              </div>
               </div>
             </>
           )}
@@ -369,11 +477,41 @@ function TerritoryGame({ onList }: { onList: () => void }) {
 
       {/* while walking */}
       {capturing && (
-        <CaptureHud gps={gps} busy={busy} onFinish={() => finish(true)} onCancel={() => setConfirmCancel(true)} />
+        <CaptureHud gps={gps} busy={busy} onFinish={() => finish(true)} onCancel={() => setConfirmCancel(true)} walkers={d?.walkers ?? []} partner={d?.myWalk?.partner ?? null} reload={q.reload} myId={me?.id ?? ""} />
       )}
 
       <Dialog open={heroOpen} onClose={() => setHeroOpen(false)} title={t("hero.title")}>
         {heroOpen && <HeroPicker onDone={() => setHeroOpen(false)} />}
+      </Dialog>
+      <Dialog open={flagOpen} onClose={() => setFlagOpen(false)} title={t("pf.title")}>
+        {flagOpen && <PixelFlagEditor mine={d?.myFlag ?? me?.look?.pixel ?? null} group={d?.me.group ? { id: d.me.group.id, name: d.me.group.name, flag: d.groupFlag, leader: d.leader } : null} hasArea={(d?.me.areaM2 ?? 0) > 0} onDone={() => setFlagOpen(false)} />}
+      </Dialog>
+      <Dialog open={layersOpen} onClose={() => setLayersOpen(false)} title={t("tm.layers")}>
+        <div className="stack g12">
+          {(["borders", "missionFlags", "done", "feed"] as const).map((k) => <Checkbox key={k} checked={layers[k]} onChange={(v) => setLayer(k, v)}>{t(`tm.layer.${k}`)}</Checkbox>)}
+        </div>
+      </Dialog>
+      <Dialog open={moreOpen} onClose={() => setMoreOpen(false)} title={t("tm.more")}>
+        <div className="mapx-menu">
+          <button type="button" onClick={() => { setMoreOpen(false); setHeroOpen(true); }}><Icon name="user" size={20} />{t("hero.title")}</button>
+          <Link href="/app/flags" onClick={() => setMoreOpen(false)}><Icon name="image" size={20} />{t("pf.galleryTitle")}</Link>
+          <button type="button" onClick={() => { setMoreOpen(false); setShareOpen(true); }}><Icon name="share" size={20} />{t("tm.shareSeason")}</button>
+          <button type="button" onClick={() => { setMoreOpen(false); setIntro(true); }}><Icon name="info" size={20} />{t("tm.how")}</button>
+        </div>
+      </Dialog>
+      <Dialog open={Boolean(doneItem)} onClose={() => setDoneSel(null)} title={doneItem?.title ?? ""}>
+        {doneItem && (
+          <div className="stack g12">
+            <div className="ba-pair">
+              <figure><img src={doneItem.before} alt="" /><figcaption className="t-meta">{t("ba.before")}</figcaption></figure>
+              <figure><img src={doneItem.after} alt="" /><figcaption className="t-meta">{t("ba.after")}</figcaption></figure>
+            </div>
+            <span className="t-small secondary">{doneItem.person.name} · {f.date(doneItem.at)}</span>
+          </div>
+        )}
+      </Dialog>
+      <Dialog open={shareOpen} onClose={() => setShareOpen(false)} title={t("tm.shareSeason")}>
+        {shareOpen && d && <SeasonShare areas={d.areas} name={me?.fullName ?? ""} myAreaM2={d.me.areaM2} rank={d.me.rank} of={d.me.of} color={myColor} />}
       </Dialog>
       <Dialog open={replay} onClose={() => setReplay(false)} title={t("tl.title")} wide>
         {replay && <SeasonReplay color={myColor} />}
@@ -395,6 +533,12 @@ function TerritoryGame({ onList }: { onList: () => void }) {
             <span className="capture-big num">{t("tm.r.gained", { area: f.area(result.gainedM2) })}</span>
             <span className="secondary">{t("tm.r.total", { area: f.area(result.areaM2) })}</span>
             {result.takenFrom.map((x) => <span key={x.name} className="row g8 t-small"><Icon name="zap" size={14} style={{ color: "var(--warn)" }} />{t("tm.r.taken", { name: x.name, area: f.area(x.areaM2) })}</span>)}
+            {result.revenge && <span className="row g8 t-small capture-revenge"><Icon name="zap" size={14} />{t("tm.r.revenge")}</span>}
+            {result.duo && <span className="row g8 t-small"><Icon name="users" size={14} />{t("tm.r.duo", { name: result.duo })}</span>}
+            {result.flagsDown.length > 0 && <span className="row g8 t-small"><Icon name="flag" size={14} style={{ color: "var(--coral, #ef4444)" }} />{t("tm.r.flagsDown", { names: result.flagsDown.join(", ") })}</span>}
+            {result.fortsHeld.length > 0 && <span className="row g8 t-small"><Icon name="shield" size={14} />{t("tm.r.fortHeld", { names: result.fortsHeld.join(", ") })}</span>}
+            {result.fortsTaken.length > 0 && <span className="row g8 t-small"><Icon name="shield" size={14} />{t("tm.r.fortTaken", { names: result.fortsTaken.join(", ") })}</span>}
+            {result.neighbors.slice(0, 2).map((n) => <span key={n.name} className="row g8 t-small">⚔ {t("tm.r.neighbor", { name: n.name, sign: n.pct >= 0 ? "+" : "−", pct: Math.abs(n.pct) })}</span>)}
             <span className="row g8 t-small"><Icon name="flag" size={14} />{result.missionsInside ? t("tm.r.missions", { n: result.missionsInside }) : t("tm.r.noMissions")}</span>
           </div>
         ) : result ? (
@@ -420,11 +564,50 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   );
 }
 
-function CaptureHud({ gps, busy, onFinish, onCancel }: { gps: ReturnType<typeof useTracker>; busy: boolean; onFinish: () => void; onCancel: () => void }) {
+/** v10: what just happened on the map, one line at a time. */
+function FeedTicker({ items }: { items: { id: string; kind: string; name: string; areaM2: number; at: string; color: string | null }[] }) {
   const { t } = useI18n();
   const f = useFmt();
+  const [i, setI] = useState(0);
+  useEffect(() => { const id = window.setInterval(() => setI((n) => n + 1), 4500); return () => window.clearInterval(id); }, []);
+  const e = items[i % items.length];
+  if (!e) return null;
+  const mins = Math.max(1, Math.round((Date.now() - Date.parse(e.at)) / 60_000));
+  return (
+    <div className="mapx-ticker" role="status" aria-live="polite" key={e.id}>
+      <i style={{ background: e.color ?? "var(--accent)" }} />
+      <span className="truncate">{t(`tm.feed.${e.kind}`, { name: e.name.split(" ")[0], area: f.area(e.areaM2) })}</span>
+      <span className="t-meta">{t("tm.ago", { n: mins })}</span>
+    </div>
+  );
+}
+
+function CaptureHud({ gps, busy, onFinish, onCancel, walkers, partner, reload, myId }: {
+  gps: ReturnType<typeof useTracker>; busy: boolean; onFinish: () => void; onCancel: () => void;
+  walkers: { id: string; name: string; point: GeoPoint; partner: string | null }[]; partner: string | null; reload: () => void; myId: string;
+}) {
+  const { t } = useI18n();
+  const f = useFmt();
+  const toast = useToast();
+  const errText = useErrorText();
   const [, tick] = useState(0);
   useEffect(() => { const id = window.setInterval(() => tick((n) => n + 1), 1000); return () => window.clearInterval(id); }, []);
+  // v10: offline notice, power saver, walking together
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const on = () => setOnline(navigator.onLine);
+    on();
+    window.addEventListener("online", on); window.addEventListener("offline", on);
+    return () => { window.removeEventListener("online", on); window.removeEventListener("offline", on); };
+  }, []);
+  const [saver, setSaver] = useState(false);
+  const [duoOpen, setDuoOpen] = useState(false);
+  const nearby = walkers.filter((w) => gps.me && distanceM(gps.me, w.point) < 600);
+  const asking = walkers.find((w) => w.partner === myId && w.id !== partner) ?? null;
+  const mate = partner ? walkers.find((w) => w.id === partner) ?? null : null;
+  const pickDuo = async (id: string | null) => {
+    try { await api.walkWith(id); reload(); setDuoOpen(false); } catch (e) { toast(errText(e), "error"); }
+  };
   const secs = gps.elapsedSec();
   const { loop, stats } = gps;
   const toStart = loop.toStartM;
@@ -447,6 +630,29 @@ function CaptureHud({ gps, busy, onFinish, onCancel }: { gps: ReturnType<typeof 
         </div>
       </div>
       <div className="hud-hint" data-ready={loop.canFinish || undefined} key={phase}>{hint}</div>
+      {!online && <div className="hud-offline" role="status"><Icon name="alert" size={14} />{t("tm.offline")}</div>}
+      <div className="hud-side">
+        <button type="button" className="mapx-tool" onClick={() => setSaver(true)}><Icon name="moon" size={18} /><span>{t("tm.saver")}</span></button>
+        <button type="button" className="mapx-tool" aria-pressed={Boolean(mate)} onClick={() => setDuoOpen(true)}><Icon name="users" size={18} /><span>{t("tm.duo")}</span></button>
+      </div>
+      {mate && <div className="hud-duo t-small">{mate.partner ? t("tm.duoWith", { name: mate.name.split(" ")[0] }) : t("tm.duoWait", { name: mate.name.split(" ")[0] })}</div>}
+      {saver && (
+        <button type="button" className="hud-saver" onClick={() => setSaver(false)} aria-label={t("tm.saverOn")}>
+          <span className="num hud-saver-big">{f.distance(stats.distanceM)}</span>
+          <span className="num">{f.clock(secs)} · {toStart == null ? "—" : f.distance(toStart)}</span>
+          <span className="t-small">{hint}</span>
+          <span className="t-meta">{t("tm.saverOn")}</span>
+        </button>
+      )}
+      <Dialog open={duoOpen} onClose={() => setDuoOpen(false)} title={t("tm.duo")}>
+        <div className="stack g8">
+          {asking && <p className="t-small">{t("tm.duoAsks", { name: asking.name })}</p>}
+          {nearby.length === 0 ? <p className="t-small secondary">{t("tm.duoNone")}</p> : nearby.map((w) => (
+            <Button key={w.id} variant={partner === w.id ? "primary" : "secondary"} icon="users" onClick={() => void pickDuo(w.id)}>{t("tm.duoPick", { name: w.name })}</Button>
+          ))}
+          {partner && <Button variant="ghost" onClick={() => void pickDuo(null)}>{t("tm.duoStop")}</Button>}
+        </div>
+      </Dialog>
       {stats.droppedFast > 2 && <div className="mapx-alert" style={{ top: 168 }}><Icon name="alert" size={16} />{t("tm.c.fast", { n: stats.droppedFast })}</div>}
       <div className="hud-bar">
         <span className="t-small secondary row g8">{gps.awake ? <><Icon name="sun" size={14} />{t("tm.c.awake")}</> : t("tm.c.keepOpen")}</span>

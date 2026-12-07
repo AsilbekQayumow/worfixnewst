@@ -270,7 +270,7 @@ service cloud.firestore {
         && request.resource.data.members == [uid()] && request.resource.data.id == gid;
       allow update: if active() && (
         // the owner: name, description, colour, members (removing people), passing ownership on
-        (resource.data.ownerId == uid() && !touches(['id', 'createdAt'])
+        (resource.data.ownerId == uid() && !touches(['id', 'createdAt', 'flag'])
           && request.resource.data.members.size() <= 30 && request.resource.data.members.toSet().hasAll([request.resource.data.ownerId])
           && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0)
         // a member leaving (ownership passes to the oldest member when the owner leaves)
@@ -336,24 +336,46 @@ service cloud.firestore {
     }
 
     // ── v3.2: territory ──
-    function shapeKeys() { return ['shape', 'areaM2', 'center', 'bbox', 'updatedAt', 'lostM2', 'takenNotice']; }
     match /territories/{id} {
       allow read: if signedIn();
-      // the owner: their own area this month
-      allow create: if active() && me().role == 'volunteer' && request.resource.data.userId == uid()
-        && id == request.resource.data.season + '_' + uid() && request.resource.data.areaM2 >= 0 && request.resource.data.lostM2 == 0;
-      allow update: if active() && (
-        (resource.data.userId == uid() && !touches(['id', 'userId', 'season', 'createdAt'])
-          && request.resource.data.areaM2 >= 0 && request.resource.data.lostM2 >= resource.data.lostM2)
-        // anyone else may only take area away (walking over it), never add, and it counts as lost
-        || (resource.data.userId != uid() && onlyTouches(shapeKeys())
-          && request.resource.data.areaM2 < resource.data.areaM2 && request.resource.data.areaM2 >= 0
-          && request.resource.data.lostM2 > resource.data.lostM2));
+      // v11: areas change only on the server (functions/territory-capture and the daily decay job), so fair play,
+      // forts and revenge cannot be skipped. The owner may only refresh the forts shown on their own area;
+      // whether a fort holds is decided from approved work and `fortHits`, which the app cannot touch.
+      allow create: if false;
+      allow update: if active() && resource.data.userId == uid() && onlyTouches(['forts', 'updatedAt']);
       allow delete: if false;
     }
+    // ── v10: flags, likes, the live map feed, walks in progress ──
+    // flags are raised by the server only (it checks that each flag is unique and that a group flag comes from the leader);
+    // v11: an admin takes a reported flag down through the server too (functions/flag-remove; flagBans is server-only)
+    match /flags/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /flagLikes/{id} {
+      allow read: if signedIn();
+      allow create: if active() && request.resource.data.userId == uid()
+        && id == request.resource.data.flagId + '_' + uid() + '_' + request.resource.data.week
+        && request.resource.data.flagId != 'u_' + uid();
+      allow delete: if signedIn() && resource.data.userId == uid();
+      allow update: if false;
+    }
+    match /feed/{id} {
+      allow read: if signedIn();
+      // v11: captures, flag falls and revenges are written by the server; a reviewer plants a mission flag
+      allow create: if active() && request.resource.data.by == uid() && request.resource.data.kind == 'mission' && isReviewer();
+      allow update, delete: if false;
+    }
+    match /walks/{id} {
+      allow read: if signedIn();
+      allow create, update: if active() && id == uid() && request.resource.data.userId == uid();
+      allow delete: if signedIn() && id == uid();
+    }
+
     match /territoryCaptures/{id} {
       allow read: if signedIn() && (resource.data.userId == uid() || isAdmin());
-      allow create: if active() && request.resource.data.userId == uid() && request.resource.data.maxSpeedKmh <= 18;
+      // v11: only the server records a walk (functions/territory-capture: fair play and the night ban run there)
+      allow create: if false;
       allow update, delete: if false;
     }
 
@@ -384,7 +406,6 @@ service cloud.firestore {
                 || request.resource.data.responders.toSet() == resource.data.responders.toSet().difference([uid()].toSet()))));
       allow delete: if false;
     }
-  }
 
     // ── v6 (2026-11 plan) ──
     // 8 · reports: the reporter writes and reads only their own; admins read and decide; the reported side never sees them.

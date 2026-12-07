@@ -12,6 +12,7 @@ import { handleEmergencyBroadcast } from "./v6";
 import { handlePlay } from "./v7";
 import { handleLoginName, handleUsernameCheck } from "./v8";
 import { handleContact, handleMailReset, handleMailVerify } from "./v9";
+import { handleFlagRemove, handleTerritoryCapture } from "./v11";
 
 export const FUNCTIONS: Record<string, { method: "GET" | "POST"; run: (req: Request) => Promise<Response> }> = {
   "ai-missions": { method: "POST", run: handleMissions },
@@ -37,4 +38,7 @@ export const FUNCTIONS: Record<string, { method: "GET" | "POST"; run: (req: Requ
   "contact": { method: "POST", run: handleContact },
   "mail-verify": { method: "POST", run: handleMailVerify },
   "mail-reset": { method: "POST", run: handleMailReset },
+  // v11: a walk becomes area on the server (fair play, forts, revenge); an admin takes down a reported flag
+  "territory-capture": { method: "POST", run: handleTerritoryCapture },
+  "flag-remove": { method: "POST", run: handleFlagRemove },
 };

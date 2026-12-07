@@ -75,11 +75,12 @@ export function NotifySettings() {
   const toast = useToast();
   const errText = useErrorText();
   if (!me) return null;
-  const prefs = { nearby: true, deadline: true, mine: true, proof: true, emergency: true, ...(me.notifyPrefs ?? {}) };
+  // v10: the territory game's notices can be switched off one by one too
+  const prefs = { nearby: true, deadline: true, mine: true, proof: true, emergency: true, areaTaken: true, flagDown: true, neighbor: true, revenge: true, duo: true, flagLike: true, ...(me.notifyPrefs ?? {}) } as Record<string, boolean>;
   const set = async (k: keyof typeof prefs, v: boolean) => {
     try { await api6.setNotifyPrefs({ [k]: v }); reload(); } catch (e) { toast(errText(e), "error"); }
   };
-  const keys = (me.role === "volunteer" ? ["mine", "proof", "nearby", "deadline", "emergency"] : ["emergency"]) as (keyof typeof prefs)[];
+  const keys = me.role === "volunteer" ? ["mine", "proof", "nearby", "deadline", "emergency", "areaTaken", "flagDown", "neighbor", "revenge", "duo", "flagLike"] : ["emergency"];
   return (
     <div className="stack g12">
       {keys.map((k) => (

@@ -1,10 +1,10 @@
 /**
  * v6 · Feature 8: reports ("Shikoyat qilish").
- * A person flags a user, mission, organization, message, post, group or help signal; admins work a queue.
+ * A person flags a user, mission, organization, message, post, group, help signal or (v11) a pixel flag; admins work a queue.
  * The reporter is never shown to the reported side. Pure rules here, storage in store/api6.ts.
  */
 
-export const REPORT_TARGETS = ["user", "mission", "organization", "message", "post", "group", "signal"] as const;
+export const REPORT_TARGETS = ["user", "mission", "organization", "message", "post", "group", "signal", "flag"] as const;
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
 
 /** In queue order: safety first. */

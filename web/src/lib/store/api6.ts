@@ -42,6 +42,13 @@ function describeTarget(db: DB, type: ReportTarget, id: string): { owner: string
     case "post": { const s = db.submissions.find((x) => x.id === id); if (!s) return null; const m = db.missions.find((x) => x.id === s.missionId); return { owner: s.userId, snapshot: `${m?.title ?? ""}\n${s.notes}`.slice(0, 500), minor: minorOf(s.userId), link: `/app/explore`, label: m?.title ?? "—" }; }
     case "group": { const g = db.groups.find((x) => x.id === id); return g ? { owner: g.ownerId, snapshot: `${g.name}\n${g.description}`.slice(0, 500), minor: minorOf(g.ownerId), link: `/app/groups/${g.id}`, label: g.name } : null; }
     case "signal": { const s = db.helpSignals.find((x) => x.id === id); return s ? { owner: s.userId, snapshot: `${s.title}\n${s.note}`.slice(0, 500), minor: minorOf(s.userId), link: `/app/signals/${s.id}`, label: s.title } : null; }
+    // v11: a pixel flag — the picture itself is kept as evidence (it may be redrawn before an admin looks)
+    case "flag": {
+      const f = db.flags.find((x) => x.id === id);
+      if (!f) return null;
+      const owner = f.kind === "user" ? f.ownerId : db.groups.find((g) => g.id === f.ownerId)?.ownerId ?? null;
+      return { owner, snapshot: `${f.name.slice(0, 80)}\n${f.data}`, minor: minorOf(owner), link: "/app/flags", label: f.name };
+    }
   }
 }
 
@@ -58,6 +65,21 @@ function hideTarget(db: DB, type: ReportTarget, id: string, at = nowIso()) {
   } else if (type === "signal") {
     const s = db.helpSignals.find((x) => x.id === id);
     if (s) s.status = "closed";
+  } else if (type === "flag" && !FIREBASE) {
+    // v11: in Firebase mode the server takes the flag down (functions/flag-remove: flags are server-only)
+    const f = db.flags.find((x) => x.id === id);
+    if (!f) return;
+    db.flags = db.flags.filter((x) => x.id !== id);
+    let to: string | null = null;
+    if (f.kind === "user") {
+      const u = db.users.find((x) => x.id === f.ownerId);
+      if (u?.look?.pixel) { u.look = { ...u.look, pixel: null }; u.updatedAt = at; }
+      to = f.ownerId;
+    } else {
+      const g = db.groups.find((x) => x.id === f.ownerId);
+      if (g) { g.flag = null; to = g.ownerId; }
+    }
+    if (to) notify(db, to, "system", "n.flagRemoved", { name: f.name }, "/app/flags");
   }
 }
 
@@ -100,13 +122,21 @@ export const api6 = {
     return reportQueue(db.reports).map((q) => {
       const t = describeTarget(db, q.targetType, q.targetId);
       const owner = q.targetOwnerId ? db.users.find((x) => x.id === q.targetOwnerId) : null;
-      return { ...q, label: t?.label ?? "—", link: t?.link ?? null, owner: owner ? { id: owner.id, name: owner.fullName, status: owner.status } : null,
+      // v11: a reported flag shows as a picture (as reported, and as it flies now)
+      const flag = q.targetType === "flag" ? { reported: q.snapshot.split("\n")[1] ?? null, now: db.flags.find((x) => x.id === q.targetId)?.data ?? null } : null;
+      return { ...q, flag, label: t?.label ?? "—", link: t?.link ?? null, owner: owner ? { id: owner.id, name: owner.fullName, status: owner.status } : null,
         notes: q.reports.map((r) => r.note).filter(Boolean), reasons: [...new Set(q.reports.map((r) => r.reason))] };
     });
   },
 
   async decideReport(type: ReportTarget, id: string, action: ReportAction, note = "") {
     await ready();
+    // v11: taking a flag down is the server's job in Firebase mode; reports are marked once it is gone
+    if (type === "flag" && action === "hide" && FIREBASE) {
+      requireAdmin(getDB());
+      const r = await cloud.callFunction("flag-remove", { id, note }).catch(() => null);
+      if (!r || (!r.ok && r.status !== 404)) throw new DomainError("invalid_state", "e.saveFailed");
+    }
     await commit((db) => {
       const a = requireAdmin(db);
       const open = db.reports.filter((r) => r.targetType === type && r.targetId === id && (r.status === "open" || r.status === "reviewing"));

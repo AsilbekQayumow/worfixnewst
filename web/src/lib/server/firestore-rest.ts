@@ -231,6 +231,7 @@ export class Transaction {
   }
   set(ref: DocRef, data: object) { this.writes.push(setWrite(ref, data)); return this; }
   update(ref: DocRef, data: object) { this.writes.push(updateWrite(ref, data)); return this; }
+  delete(ref: DocRef) { this.writes.push({ delete: ref.name }); return this; }
 }
 
 class FirestoreError extends Error {

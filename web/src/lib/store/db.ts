@@ -13,6 +13,7 @@ import { track } from "./outbox";
 import type {
   Announcement, AuditLog, Certificate, Cheer, Friendship, Group, GroupMessage, HelpSignal, Message, Mission, MissionParticipant, NewsPost, Notification,
   Order, Organization, PromoCode, ShopItem, Submission, UserProfile, VerificationRecord, Territory, TerritoryCapture, GroupRequest, PlaceRequest, CustomPlace,
+  FlagRecord, FlagLike, FeedEvent, LiveWalk,
 } from "../domain/types";
 import { makeGroupCode } from "../domain/community";
 import type { Report } from "../domain/reports";
@@ -27,7 +28,9 @@ import type { Heat } from "../game/spawn";
 export interface OrgFollow { id: string; userId: string; orgId: string; notify: boolean; createdAt: string }
 /** v6: a private note on a diary entry (id = the submission id). */
 export interface DiaryNote { id: string; userId: string; text: string; updatedAt: string }
-import { bboxOf, centerOf, encodeShape, loopAround, seasonOf, traceToShape } from "../domain/territory";
+import { bboxOf, centerOf, encodeShape, loopAround, prevSeason, seasonOf, traceToShape } from "../domain/territory";
+import { FLAG_H, FLAG_PRESETS, FLAG_W, stamp } from "../game/pixel-flag";
+import { gameWeek } from "../game/core";
 
 /** v3: invite code → group (the code is the document id, so it cannot be listed, only looked up). */
 export interface GroupCode { id: string; groupId: string; createdAt: string }
@@ -80,6 +83,11 @@ export interface DB {
   heat: (Heat & { id: string })[];
   placeRequests: PlaceRequest[];
   places: CustomPlace[];
+  /** v10 */
+  flags: FlagRecord[];
+  flagLikes: FlagLike[];
+  feed: FeedEvent[];
+  walks: LiveWalk[];
   credentials: Credential[];
   tokens: Token[];
   loginAttempts: Record<string, { count: number; first: number }>;
@@ -121,7 +129,7 @@ function empty(): DB {
   return {
     version: 2, users: [], organizations: [], missions: [], participants: [], submissions: [], records: [], certificates: [], notifications: [],
     audits: [], friendships: [], cheers: [], shopItems: [], orders: [], messages: [], announcements: [],
-    news: [], groups: [], groupCodes: [], groupJoins: [], groupMessages: [], helpSignals: [], territories: [], territoryCaptures: [], groupRequests: [], promoCodes: [], reports: [], challenges: [], challengeProgress: [], ratings: [], orgFollows: [], diaryNotes: [], reminderLog: [], play: [], duels: [], battles: [], heat: [], placeRequests: [], places: [], credentials: [], tokens: [], loginAttempts: {},
+    news: [], groups: [], groupCodes: [], groupJoins: [], groupMessages: [], helpSignals: [], territories: [], territoryCaptures: [], groupRequests: [], promoCodes: [], reports: [], challenges: [], challengeProgress: [], ratings: [], orgFollows: [], diaryNotes: [], reminderLog: [], play: [], duels: [], battles: [], heat: [], placeRequests: [], places: [], flags: [], flagLikes: [], feed: [], walks: [], credentials: [], tokens: [], loginAttempts: {},
   };
 }
 
@@ -417,9 +425,47 @@ async function seed(db: DB) {
     });
   };
   area(timur.id, groupId, 39.6626, 66.9851, 260, 6);
-  area(aziza.id, groupId, 39.6712, 66.9446, 190, 4);
+  area(aziza.id, groupId, 39.6478, 66.9748, 170, 4);
   area(jasur.id, null, 39.6542, 66.9597, 230, 3);
   area(vol.id, groupId, 39.6478, 66.9712, 150, 2);
+  // v10: flags (a person's own, the group's), a knocked-down flag, a fort, a spot Dilnoza can take back, the live ticker, likes, tiers
+  {
+    const frame = (base: string, c: string) => { let f = base; for (let x = 0; x < FLAG_W; x++) { f = stamp(f, x, 0, c); f = stamp(f, x, FLAG_H - 1, c); } for (let y = 0; y < FLAG_H; y++) { f = stamp(f, 0, y, c); f = stamp(f, FLAG_W - 1, y, c); } return f; };
+    const band = (base: string, c: string, y0: number) => { let f = base; for (let y = y0; y < y0 + 3; y++) for (let x = 0; x < FLAG_W; x++) f = stamp(f, x, y, c); return f; };
+    const jasurFlag = band(frame(FLAG_PRESETS[5].data, "1"), "0", 14);
+    const timurFlag = band(frame(FLAG_PRESETS[3].data, "7"), "6", 1);
+    const groupFlag = band(frame(FLAG_PRESETS[0].data, "6"), "5", 16);
+    jasur.look = { frame: null, title: null, pattern: null, flag: null, ...(jasur.look ?? {}), pixel: jasurFlag };
+    timur.look = { frame: null, title: null, pattern: null, flag: null, ...(timur.look ?? {}), pixel: timurFlag };
+    const grp = db.groups.find((x) => x.id === groupId);
+    if (grp) grp.flag = groupFlag;
+    db.flags.push(
+      { id: `u_${jasur.id}`, kind: "user", ownerId: jasur.id, name: jasur.fullName, data: jasurFlag, updatedAt: ago(2) },
+      { id: `u_${timur.id}`, kind: "user", ownerId: timur.id, name: timur.fullName, data: timurFlag, updatedAt: ago(3) },
+      ...(grp ? [{ id: `g_${grp.id}`, kind: "group" as const, ownerId: grp.id, name: grp.name, data: groupFlag, updatedAt: ago(4) }] : []),
+    );
+    const week = gameWeek(Date.now());
+    for (const who of [timur, aziza]) db.flagLikes.push({ id: `u_${jasur.id}_${who.id}_${week}`, flagId: `u_${jasur.id}`, userId: who.id, week, createdAt: ago(1) });
+    db.flagLikes.push({ id: `u_${timur.id}_${aziza.id}_${week}`, flagId: `u_${timur.id}`, userId: aziza.id, week, createdAt: ago(1) });
+    const T = (uid0: string) => db.territories.find((x) => x.userId === uid0);
+    const tim = T(timur.id), mine = T(vol.id);
+    const minsAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+    if (tim?.center) {
+      tim.fallen = { by: jasur.id, byName: jasur.fullName, at: minsAgo(150), point: tim.center };
+      tim.forts = [{ id: "demo-fort", point: { lat: tim.center.lat + 0.0012, lng: tim.center.lng - 0.0016 }, until: new Date(Date.now() + 30 * 3_600_000).toISOString(), hits: 1 }];
+    }
+    if (mine?.center) mine.losses = [{ by: jasur.id, byName: jasur.fullName, at: minsAgo(300), point: { lat: mine.center.lat - 0.0009, lng: mine.center.lng - 0.0008 }, m2: 3400 }];
+    vol.seasonRun = { last: prevSeason(seasonOf()), n: 2 };
+    timur.seasonRun = { last: seasonOf(), n: 5 };
+    jasur.seasonRun = { last: seasonOf(), n: 3 };
+    const ev = (kind: FeedEvent["kind"], who: UserProfile, areaM2: number, m: number, point: { lat: number; lng: number } | null) =>
+      db.feed.push({ id: uid(), kind, by: who.id, userId: who.id, name: who.fullName, areaM2, point, flag: who.look?.pixel ?? null, color: who.mapColor ?? null, at: minsAgo(m) });
+    ev("capture", jasur, 2400, 12, { lat: 39.6542, lng: 66.9597 });
+    ev("flagDown", jasur, 1800, 150, tim?.center ?? null);
+    ev("revenge", aziza, 900, 40, { lat: 39.6478, lng: 66.9748 });
+    ev("capture", timur, 5200, 75, { lat: 39.6626, lng: 66.9851 });
+    db.feed.push({ id: uid(), kind: "mission", by: admin.id, userId: timur.id, name: timur.fullName, areaM2: 0, point: { lat: 39.6602, lng: 66.9790 }, flag: timurFlag, color: timur.mapColor ?? null, at: ago(2) });
+  }
   const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
   const fresh = mission({ title: "Bog‘ishamol ko‘chasida gul ekish", category: "environment", difficulty: "easy", duration: 90, location: "Bog‘ishamol ko‘chasi, Siyob yonida", lat: 39.6640, lng: 66.9832, date: at(3, 10), deadline: at(2, 18), capacity: 12, description: "Ko‘cha bo‘yidagi gulzorga ko‘chat ekamiz va sug‘oramiz. Asboblar beriladi.", impact: ["ko‘chat ekildi", 4] });
   fresh.publishedAt = hoursAgo(1);

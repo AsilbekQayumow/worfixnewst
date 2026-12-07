@@ -12,10 +12,22 @@ import { ChestArt, GiftArt } from "./game";
 import { SleighArt } from "./winter/sleigh";
 import { FLAG_ICON } from "@/lib/game/season";
 import { centerOf } from "@/lib/domain/territory";
+import { isPixelFlag, pixelFlagSvg, readFlag } from "@/lib/game/pixel-flag";
 import { savedHero, type HeroId } from "@/lib/season/winter";
 import type { HeroLayer } from "./winter/hero-layer";
 
-export interface MapArea { id: string; shape: Shape; relation: "mine" | "group" | "other"; color: string; name: string; pattern?: string | null; flag?: string | null }
+export interface MapArea {
+  id: string; shape: Shape; relation: "mine" | "group" | "other"; color: string; name: string; pattern?: string | null; flag?: string | null; pixel?: string | null;
+  /** v10: the group's flag (a pennant under the person's own, or the flag itself), the border tier, a flag knocked down */
+  groupFlag?: string | null; tier?: "gold" | "silver" | "bronze" | null; fallen?: { byName: string } | null;
+}
+/** v10: anything else pinned on the map as HTML (planted flags, forts, mahalla flags, friends walking, revenge spots). */
+export interface MapOverlay { id: string; point: GeoPoint; html: string; className: string; anchor?: "bottom" | "center"; title?: string; onClick?: () => void }
+/** One pixel flag on a pole, as HTML. */
+export function flagPoleHtml(data: string, cell = 2, pennant?: string | null) {
+  const p = pennant && isPixelFlag(readFlag(pennant) ?? "") ? `<span class="tm-pflag-pennant">${pixelFlagSvg(pennant, 1)}</span>` : "";
+  return `<span class="tm-pflag-cloth">${pixelFlagSvg(data, cell)}</span>${p}<span class="tm-pflag-pole"></span>`;
+}
 /** v7: chests and events on the map. */
 export interface MapSpawn { id: string; kind: string; at: GeoPoint; opened: boolean; event?: boolean }
 export interface MapMission { id: string; title: string; category: Category; coordinates: GeoPoint; inMyArea: boolean; firstLook: boolean; joined: boolean }
@@ -42,7 +54,7 @@ const css = (name: string, fallback: string) => (typeof document === "undefined"
 
 const fc = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features });
 const areaFeature = (a: MapArea): GeoJSON.Feature => ({
-  type: "Feature", id: a.id, properties: { id: a.id, relation: a.relation, name: a.name, color: a.color, line: shade(a.color), pattern: a.pattern ?? "" },
+  type: "Feature", id: a.id, properties: { id: a.id, relation: a.relation, name: a.name, color: a.color, line: shade(a.color), pattern: a.pattern ?? "", tier: a.tier ?? "" },
   geometry: { type: "MultiPolygon", coordinates: a.shape },
 });
 
@@ -65,7 +77,12 @@ function missionEl(m: MapMission) {
  * The game map: this month's areas, the missions on it, where I am and — while capturing — the loop being walked.
  * `flash` briefly fills a newly taken area. Liberty/dark vector tiles, raster OpenStreetMap as a fallback.
  */
-export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, done, onDone, spawns, onSpawn, focus, onMission, selected, myColor, height = "100%" }: {
+export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, done, onDone, spawns, onSpawn, focus, onMission, selected, myColor, height = "100%", borders, overlays, plan, onTap }: {
+  /** v10: front lines with neighbours (red), extra pins, the loop being planned, and taps on the map (for planning) */
+  borders?: number[][][] | null;
+  overlays?: MapOverlay[];
+  plan?: GeoPoint[] | null;
+  onTap?: ((p: GeoPoint) => void) | null;
   areas: MapArea[];
   missions: MapMission[];
   me: (GeoPoint & { accuracy?: number | null }) | null;
@@ -100,6 +117,8 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
   const [failed, setFailed] = useState(false);
   const pick = useRef(onMission);
   pick.current = onMission;
+  const tapRef = useRef(onTap);
+  tapRef.current = onTap;
   const latest = useRef({ areas, me, myColor });
   latest.current = { areas, me, myColor };
 
@@ -124,6 +143,7 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
         if (!raster && /style|Failed to fetch|NetworkError|404|AJAXError/i.test(msg) && !m.isStyleLoaded()) { raster = true; m.setStyle(RASTER); }
       });
       m.on("style.load", () => setReady((n) => n + 1));
+      m.on("click", (e) => tapRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
       m.once("load", () => box.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
       map.current = m;
       let current = styleNow();
@@ -170,6 +190,12 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     m.addSource("flash", { type: "geojson", data: fc([]) });
     m.addSource("trace", { type: "geojson", data: fc([]) });
     m.addSource("taken", { type: "geojson", data: fc([]) });
+    m.addSource("borders", { type: "geojson", data: fc([]) });
+    m.addSource("plan", { type: "geojson", data: fc([]) });
+    // v10: a tier border (bronze / silver / gold) glows under the area's own line
+    add({ id: "areas-tier", type: "line", source: "areas", filter: ["!=", ["get", "tier"], ""], layout: { "line-join": "round" }, paint: {
+      "line-color": ["match", ["get", "tier"], "gold", "#f5b301", "silver", "#b9c3cc", "#c87533"], "line-width": ["match", ["get", "tier"], "gold", 9, "silver", 8, 7], "line-opacity": 0.7, "line-blur": 1.5,
+    } });
     add({ id: "areas-fill", type: "fill", source: "areas", paint: {
       "fill-color": ["get", "color"],
       "fill-opacity": ["match", ["get", "relation"], "mine", 0.26, "group", 0.2, 0.13],
@@ -190,6 +216,12 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     add({ id: "areas-pa_garland", type: "line", source: "areas", filter: ["==", ["get", "pattern"], "pa_garland"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ff4d5a", "line-width": 6, "line-dasharray": [0.1, 2.4], "line-offset": -2 } });
     add({ id: "areas-pa_garland2", type: "line", source: "areas", filter: ["==", ["get", "pattern"], "pa_garland"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffc93c", "line-width": 6, "line-dasharray": [0.1, 2.4], "line-offset": 3 } });
     add({ id: "areas-pa_garland3", type: "line", source: "areas", filter: ["==", ["get", "pattern"], "pa_garland"], paint: { "line-color": ["get", "line"], "line-width": 1.2, "line-opacity": 0.8 } });
+    // v10: the front line with a neighbour, and the loop being planned
+    add({ id: "borders-glow", type: "line", source: "borders", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ff3b30", "line-width": 12, "line-opacity": 0.35, "line-blur": 6 } });
+    add({ id: "borders-line", type: "line", source: "borders", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ff3b30", "line-width": 3, "line-dasharray": [1.2, 1] } });
+    add({ id: "plan-fill", type: "fill", source: "plan", filter: ["==", ["get", "k"], "poly"], paint: { "fill-color": accent, "fill-opacity": 0.18 } });
+    add({ id: "plan-line", type: "line", source: "plan", filter: ["==", ["get", "k"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": accent, "line-width": 3.5, "line-dasharray": [1.4, 1] } });
+    add({ id: "plan-dots", type: "circle", source: "plan", filter: ["==", ["get", "k"], "dot"], paint: { "circle-radius": 6, "circle-color": "#ffffff", "circle-stroke-color": accent, "circle-stroke-width": 3 } });
     add({ id: "taken-fill", type: "fill", source: "taken", paint: { "fill-color": ["get", "color"], "fill-opacity": 0 } });
     add({ id: "taken-line", type: "line", source: "taken", paint: { "line-color": ["get", "color"], "line-width": 3, "line-opacity": 0, "line-dasharray": [1.5, 1] } });
     add({ id: "flash-fill", type: "fill", source: "flash", paint: { "fill-color": accent, "fill-opacity": 0 } });
@@ -306,6 +338,51 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [taken, ready]);
+
+  // v10: front lines (they breathe) and the planned loop
+  useEffect(() => {
+    const src = map.current?.getSource("borders") as GeoJSONSource | undefined;
+    if (!src) return;
+    src.setData(fc((borders ?? []).map((line) => ({ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: line } }))));
+  }, [borders, ready]);
+  const hasBorders = Boolean(borders?.length);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || !hasBorders || reduced() || !m.getLayer("borders-glow")) return;
+    let raf = 0;
+    const step = (now: number) => { m.setPaintProperty("borders-glow", "line-opacity", 0.2 + 0.3 * ((Math.sin(now / 500) + 1) / 2)); raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [hasBorders, ready]);
+  useEffect(() => {
+    const src = map.current?.getSource("plan") as GeoJSONSource | undefined;
+    if (!src) return;
+    const pts = (plan ?? []).map((p) => [p.lng, p.lat]);
+    src.setData(fc([
+      ...pts.map((c) => ({ type: "Feature" as const, properties: { k: "dot" }, geometry: { type: "Point" as const, coordinates: c } })),
+      ...(pts.length > 1 ? [{ type: "Feature" as const, properties: { k: "line" }, geometry: { type: "LineString" as const, coordinates: pts.length > 2 ? [...pts, pts[0]] : pts } }] : []),
+      ...(pts.length > 2 ? [{ type: "Feature" as const, properties: { k: "poly" }, geometry: { type: "Polygon" as const, coordinates: [[...pts, pts[0]]] } }] : []),
+    ]));
+  }, [plan, ready]);
+  const overlayPins = useRef<MlMarker[]>([]);
+  const overlayKey = (overlays ?? []).map((o) => `${o.id}:${o.className}:${o.html.length}:${o.point.lat},${o.point.lng}`).join("|");
+  const overlayRef = useRef(overlays);
+  overlayRef.current = overlays;
+  useEffect(() => {
+    const m = map.current, ml = lib.current;
+    overlayPins.current.forEach((p) => p.remove());
+    overlayPins.current = [];
+    if (!m || !ml) return;
+    for (const o of overlayRef.current ?? []) {
+      const el = document.createElement(o.onClick ? "button" : "span");
+      el.className = o.className;
+      if (o.title) { el.title = o.title; el.setAttribute("aria-label", o.title); }
+      if (o.onClick) { (el as HTMLButtonElement).type = "button"; el.addEventListener("click", (e) => { e.stopPropagation(); o.onClick?.(); }); }
+      el.innerHTML = o.html;
+      overlayPins.current.push(new ml.Marker({ element: el, anchor: o.anchor ?? "bottom" }).setLngLat([o.point.lng, o.point.lat]).addTo(m));
+    }
+    return () => { overlayPins.current.forEach((p) => p.remove()); overlayPins.current = []; };
+  }, [overlayKey, ready > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Work already done.
   const donePins = useRef<MlMarker[]>([]);
@@ -471,19 +548,27 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
 
   // v7: area flags.
   const flagPins = useRef<MlMarker[]>([]);
-  const flagKey = areas.filter((a) => a.flag).map((a) => `${a.id}${a.flag}${a.shape.length}`).join("|");
+  const flagKey = areas.filter((a) => a.flag || a.pixel || a.groupFlag).map((a) => `${a.id}${a.flag}${a.pixel}${a.groupFlag}${a.fallen ? "f" : ""}${a.shape.length}`).join("|");
   useEffect(() => {
     const m = map.current, ml = lib.current;
     flagPins.current.forEach((p) => p.remove());
     flagPins.current = [];
     if (!m || !ml) return;
     for (const a of areas) {
-      if (!a.flag || !a.shape.length) continue;
+      const own = readFlag(a.pixel), grp = readFlag(a.groupFlag);
+      if ((!a.flag && !own && !grp) || !a.shape.length) continue;
       const c = centerOf(a.shape);
       const el = document.createElement("span");
-      el.className = "tm-flag";
       el.style.setProperty("--c", a.color);
-      el.innerHTML = renderToStaticMarkup(<Icon name={(FLAG_ICON[a.flag] ?? "flag") as IconName} size={14} strokeWidth={2.4} />);
+      if (own || grp) {
+        // v10: the owner's own pixel flag on a pole (the group's as a pennant under it), or the group's flag; knocked over when someone took the centre
+        el.className = `tm-pflag${a.relation === "mine" ? " is-mine" : ""}${a.fallen ? " is-fallen" : ""}`;
+        el.title = a.fallen ? `${a.name} · ${a.fallen.byName}` : a.name;
+        el.innerHTML = flagPoleHtml((own ?? grp)!, 2, own ? grp : null);
+      } else {
+        el.className = "tm-flag";
+        el.innerHTML = renderToStaticMarkup(<Icon name={(FLAG_ICON[a.flag!] ?? "flag") as IconName} size={14} strokeWidth={2.4} />);
+      }
       flagPins.current.push(new ml.Marker({ element: el, anchor: "bottom" }).setLngLat([c.lng, c.lat]).addTo(m));
     }
     return () => { flagPins.current.forEach((p) => p.remove()); flagPins.current = []; };

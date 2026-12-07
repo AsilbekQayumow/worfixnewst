@@ -13,6 +13,7 @@ import { api6 } from "@/lib/store/api6";
 import { useApi } from "@/lib/store/hooks";
 import { getPosition } from "@/lib/store/media";
 import { Icon } from "./icons";
+import { PixelFlagArt } from "./pixel-flag";
 import { Button, Checkbox, Dialog, Empty, Notice, Select, Skeleton, Status, TextArea, TextInput, useToast } from "./ui";
 
 function useRun() {
@@ -49,14 +50,20 @@ export function AdminReports() {
             <span className="t-meta">{t("rpt.ad.reporters", { n: r.reporters })} · {f.relative(r.firstAt)}</span>
           </div>
           <strong>{r.link ? <Link className="link" href={r.link}>{r.label}</Link> : r.label}</strong>
-          {r.snapshot && <blockquote className="inset t-small" style={{ padding: 12, whiteSpace: "pre-wrap" }}>{r.snapshot}</blockquote>}
+          {r.flag ? (
+            <div className="rpt-flag">
+              {r.flag.reported && <figure><PixelFlagArt data={r.flag.reported} cell={5} /><figcaption className="t-meta">{t("rpt.ad.flagReported")}</figcaption></figure>}
+              {r.flag.now && r.flag.now !== r.flag.reported && <figure><PixelFlagArt data={r.flag.now} cell={5} /><figcaption className="t-meta">{t("rpt.ad.flagNow")}</figcaption></figure>}
+              {!r.flag.now && <span className="t-small muted">{t("rpt.ad.flagGone")}</span>}
+            </div>
+          ) : r.snapshot && <blockquote className="inset t-small" style={{ padding: 12, whiteSpace: "pre-wrap" }}>{r.snapshot}</blockquote>}
           {r.notes.length > 0 && <ul className="t-small secondary stack g4">{r.notes.map((n, i) => <li key={i}>“{n}”</li>)}</ul>}
           {r.owner && <span className="t-small muted">{t("rpt.ad.owner")}: {r.owner.name}{r.owner.status !== "active" ? ` (${r.owner.status})` : ""}</span>}
           <TextInput aria-label={t("rpt.ad.note")} placeholder={t("rpt.ad.note")} value={note[r.key] ?? ""} onChange={(e) => setNote((x) => ({ ...x, [r.key]: e.target.value }))} />
           <div className="row g8 wrap">
-            {REPORT_ACTIONS.filter((a) => a !== "suspend" || r.owner).filter((a) => a !== "hide" || ["message", "post", "mission", "signal"].includes(r.targetType)).map((a: ReportAction) => (
+            {REPORT_ACTIONS.filter((a) => a !== "suspend" || r.owner).filter((a) => a !== "hide" || ["message", "post", "mission", "signal", "flag"].includes(r.targetType)).map((a: ReportAction) => (
               <Button key={a} size="sm" variant={a === "dismiss" ? "ghost" : a === "suspend" ? "danger" : "secondary"} loading={busy === `${r.key}${a}`}
-                onClick={() => run(`${r.key}${a}`, () => api6.decideReport(r.targetType, r.targetId, a, note[r.key] ?? ""), t("rpt.ad.done"))}>{t(`rpt.a.${a}`)}</Button>
+                onClick={() => run(`${r.key}${a}`, () => api6.decideReport(r.targetType, r.targetId, a, note[r.key] ?? ""), t("rpt.ad.done"))}>{t(r.targetType === "flag" && a === "hide" ? "rpt.a.flagRemove" : `rpt.a.${a}`)}</Button>
             ))}
           </div>
         </article>

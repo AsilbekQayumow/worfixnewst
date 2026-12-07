@@ -120,6 +120,36 @@ export function useTracker(native?: { color: string; labels: Record<string, stri
     } catch { /* private mode */ }
   }, [points, status, startedAt, pausedMs, pausedAt]);
 
+  // v11: the accelerometer, in one-second windows — a walk whose dot moved while the phone lay still is not a walk
+  const motionRef = useRef<{ windows: number; still: number }>({ windows: 0, still: 0 });
+  const motionBuf = useRef<{ start: number; sum: number; sq: number; n: number }>({ start: 0, sum: 0, sq: 0, n: 0 });
+  const motionOn = useRef(false);
+  const onMotion = useCallback((e: DeviceMotionEvent) => {
+    const a = e.accelerationIncludingGravity;
+    if (!a || a.x == null || a.y == null || a.z == null) return;
+    const g = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    const b = motionBuf.current, now = Date.now();
+    if (!b.start) b.start = now;
+    b.sum += g; b.sq += g * g; b.n += 1;
+    if (now - b.start >= 1000) {
+      if (b.n >= 5) {
+        const mean = b.sum / b.n;
+        const sd = Math.sqrt(Math.max(0, b.sq / b.n - mean * mean));
+        motionRef.current.windows += 1;
+        if (sd < 0.12) motionRef.current.still += 1;
+      }
+      motionBuf.current = { start: now, sum: 0, sq: 0, n: 0 };
+    }
+  }, []);
+  const startMotion = useCallback(() => {
+    if (typeof window === "undefined" || !("DeviceMotionEvent" in window) || motionOn.current) return;
+    const listen = () => { window.addEventListener("devicemotion", onMotion); motionOn.current = true; };
+    const req = (DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
+    if (typeof req === "function") void req().then((r) => { if (r === "granted") listen(); }).catch(() => undefined);
+    else listen();
+  }, [onMotion]);
+  const stopMotion = useCallback(() => { if (motionOn.current) window.removeEventListener("devicemotion", onMotion); motionOn.current = false; }, [onMotion]);
+
   const stopWatch = () => { if (watch.current != null) navigator.geolocation.clearWatch(watch.current); watch.current = null; };
   const stopSim = () => { if (sim.current != null) window.clearInterval(sim.current); sim.current = null; };
   const releaseLock = () => { void lock.current?.release().catch(() => {}); lock.current = null; setAwake(false); };
@@ -152,6 +182,9 @@ export function useTracker(native?: { color: string; labels: Record<string, stri
     stopSim();
     setPoints([]);
     nativeSignals.current = { steps: null, mock: false };
+    motionRef.current = { windows: 0, still: 0 };
+    motionBuf.current = { start: 0, sum: 0, sq: 0, n: 0 };
+    startMotion();
     setStartedAt(Date.now());
     setPausedMs(0);
     setPausedAt(0);
@@ -159,11 +192,11 @@ export function useTracker(native?: { color: string; labels: Record<string, stri
     void keepAwake();
     follow();
     void startNative(false);
-  }, [follow, startNative]);
+  }, [follow, startNative, startMotion]);
 
-  const pause = useCallback(() => { setPausedAt(Date.now()); setStatus("paused"); releaseLock(); stopNative(false); }, [stopNative]);
-  const resume = useCallback(() => { if (pausedAt) setPausedMs((m) => m + Math.max(0, Date.now() - pausedAt)); setPausedAt(0); setStatus("tracking"); void keepAwake(); follow(); void startNative(true); }, [follow, startNative, pausedAt]);
-  const reset = useCallback(() => { stopSim(); setPoints([]); setPausedMs(0); setPausedAt(0); setStatus("idle"); releaseLock(); stopNative(true); }, [stopNative]);
+  const pause = useCallback(() => { setPausedAt(Date.now()); setStatus("paused"); releaseLock(); stopNative(false); stopMotion(); }, [stopNative, stopMotion]);
+  const resume = useCallback(() => { if (pausedAt) setPausedMs((m) => m + Math.max(0, Date.now() - pausedAt)); setPausedAt(0); setStatus("tracking"); void keepAwake(); follow(); void startNative(true); startMotion(); }, [follow, startNative, pausedAt, startMotion]);
+  const reset = useCallback(() => { stopSim(); setPoints([]); setPausedMs(0); setPausedAt(0); setStatus("idle"); releaseLock(); stopNative(true); stopMotion(); motionRef.current = { windows: 0, still: 0 }; }, [stopNative, stopMotion]);
 
   /** Demo: walks a loop of `radiusM` around `center` in about 9 seconds (timestamps at walking pace). */
   const simulate = useCallback((center: GeoPoint, radiusM = 160) => {
@@ -186,7 +219,7 @@ export function useTracker(native?: { color: string; labels: Record<string, stri
   }, []);
 
   // Leaving the map page does not stop a walk the phone is recording (it goes on in the background).
-  useEffect(() => () => { stopWatch(); stopSim(); releaseLock(); stopPoll(); }, []);
+  useEffect(() => () => { stopWatch(); stopSim(); releaseLock(); stopPoll(); stopMotion(); }, [stopMotion]);
 
   // Re-take the wake lock when the tab comes back; in the app, catch up on the points recorded meanwhile.
   useEffect(() => {
@@ -204,6 +237,10 @@ export function useTracker(native?: { color: string; labels: Record<string, stri
   /** active walking time in seconds (pauses excluded) */
   const elapsedSec = (now = Date.now()) => (startedAt ? Math.max(0, (now - startedAt - pausedMs - (status === "paused" && pausedAt ? now - pausedAt : 0)) / 1000) : 0);
   /** v6: what the fair-play check gets with the finished walk */
-  const fairplay = () => (nativeOn.current || nativeSignals.current.steps != null ? { source: "app" as const, ...nativeSignals.current } : { source: "web" as const, steps: null, mock: false });
+  const fairplay = () => {
+    // v11: motion only counts when the sensor really reported (a desktop browser has none)
+    const motion = motionRef.current.windows > 0 ? { ...motionRef.current } : null;
+    return nativeOn.current || nativeSignals.current.steps != null ? { source: "app" as const, ...nativeSignals.current, motion } : { source: "web" as const, steps: null, mock: false, motion };
+  };
   return { points, status, startedAt, elapsedSec, fairplay, me, problem, awake, stats, loop, locate, start, pause, resume, reset, simulate, simulating: () => sim.current != null, background: () => nativeOn.current };
 }

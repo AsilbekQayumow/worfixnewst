@@ -222,3 +222,56 @@ export function loopAround(center: GeoPoint, r: number, steps = 36, start = Date
   }
   return out;
 }
+
+/* ── v10 ── */
+
+/** A circle of radius r metres around p, as a Shape (a fort's protected ground). */
+export function circleShape(p: GeoPoint, r = 60, n = 24): Shape {
+  const dLat = r / 111_320, dLng = r / (111_320 * Math.cos((p.lat * Math.PI) / 180));
+  const ring: Position[] = [];
+  for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; ring.push([Math.round((p.lng + Math.sin(a) * dLng) * 1e6) / 1e6, Math.round((p.lat + Math.cos(a) * dLat) * 1e6) / 1e6]); }
+  ring[n] = ring[0];
+  return [[ring]];
+}
+
+const ptOf = ([lng, lat]: Position): GeoPoint => ({ lat, lng });
+const verts = (s: Shape) => s.flatMap((poly) => poly[0] ?? []);
+
+/** Two areas whose edges come within `maxM` metres of each other (but do not overlap much): neighbours. */
+export function nearShapes(a: Shape, b: Shape, maxM = 40) {
+  const [aw, as, ae, an] = bboxOf(a), [bw, bs, be, bn] = bboxOf(b);
+  const pad = maxM / 90_000;
+  if (aw > be + pad || bw > ae + pad || as > bn + pad || bs > an + pad) return false;
+  const vb = verts(b);
+  for (const p of verts(a)) for (const q of vb) if (distanceM(ptOf(p), ptOf(q)) <= maxM) return true;
+  return false;
+}
+
+/** The stretches of a's outline that run within `maxM` metres of b: the front line between two neighbours. */
+export function borderLines(a: Shape, b: Shape, maxM = 45): Position[][] {
+  const vb = verts(b), out: Position[][] = [];
+  for (const poly of a) {
+    const ring = poly[0] ?? [];
+    let cur: Position[] = [];
+    for (const p of ring) {
+      const near = vb.some((q) => distanceM(ptOf(p), ptOf(q)) <= maxM);
+      if (near) cur.push(p);
+      else { if (cur.length > 1) out.push(cur); cur = []; }
+    }
+    if (cur.length > 1) out.push(cur);
+  }
+  return out;
+}
+
+/** Hour of the day in Uzbekistan (UTC+5, no daylight saving). */
+export const uzHour = (t: number = Date.now()) => new Date(t + 5 * 3_600_000).getUTCHours();
+/** v10: no captures between 22:00 and 06:00 — the walk's start time decides. */
+export const isNight = (t: number = Date.now()) => { const h = uzHour(t); return h >= 22 || h < 6; };
+
+/** The previous season ("2026-12" → "2026-11"). */
+export function prevSeason(season: string) {
+  const [y, m] = season.split("-").map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+}
+/** Border tier from consecutive seasons with an area. */
+export const tierOfRun = (n: number): "gold" | "silver" | "bronze" | null => (n >= 4 ? "gold" : n === 3 ? "silver" : n === 2 ? "bronze" : null);

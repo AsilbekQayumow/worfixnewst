@@ -22,7 +22,8 @@ export function seasonExtraOf(uid: string, captures: TerritoryCapture[], submiss
   const season = seasonId(now);
   return {
     missionXp: submissions.filter((s) => s.userId === uid && approved(s) && s.reviewedAt?.slice(0, 7) === season).reduce((a, s) => a + (s.grant?.xp ?? 0), 0),
-    areaM2: captures.filter((c) => c.userId === uid && !rejected(c) && c.createdAt.slice(0, 7) === season).reduce((a, c) => a + c.gainedM2, 0),
+    // v10: a revenge counts double, a walk together half as much again
+    areaM2: captures.filter((c) => c.userId === uid && !rejected(c) && c.createdAt.slice(0, 7) === season).reduce((a, c) => a + c.gainedM2 * (c.revenge ? 2 : 1) * (c.duo ? 1.5 : 1), 0),
   };
 }
 

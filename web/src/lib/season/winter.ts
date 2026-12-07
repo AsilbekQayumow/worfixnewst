@@ -43,13 +43,13 @@ export function adventDay(now = Date.now()) {
 export const seasonDay = (now = Date.now()) => Math.floor((now + TZ_MS) / DAY);
 
 /* ── heroes: the person you walk the map as ── */
-export const HEROES = ["santa", "snowmaiden", "snowman", "elf", "chopon", "volunteer"] as const;
+export const HEROES = ["worfix", "santa", "snowmaiden", "snowman", "elf", "chopon", "volunteer"] as const;
 export type HeroId = (typeof HEROES)[number];
 export const isHero = (v: unknown): v is HeroId => typeof v === "string" && (HEROES as readonly string[]).includes(v);
 const HERO_KEY = "worfix.hero";
 export function savedHero(): HeroId {
   try { const v = localStorage.getItem(HERO_KEY); if (isHero(v)) return v; } catch { /* private mode */ }
-  return isWinter() ? "santa" : "volunteer";
+  return isWinter() ? "santa" : "worfix";
 }
 export function saveHero(h: HeroId) {
   try { localStorage.setItem(HERO_KEY, h); } catch { /* private mode */ }

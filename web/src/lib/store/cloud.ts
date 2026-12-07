@@ -37,6 +37,8 @@ const PRIVATE = [
   "reports", "challengeProgress", "ratings", "orgFollows", "diaryNotes", "reminderLog",
   // v7
   "play", "duels", "placeRequests",
+  // v10
+  "flags", "flagLikes", "feed", "walks",
 ] as const;
 /** v3: read per group the signed-in user belongs to (see followGroups). */
 const PER_GROUP = ["groupMessages", "groupCodes"] as const;
@@ -93,6 +95,10 @@ function refsFor(name: SyncedName, uid?: string): Query[] {
   if (name === "orders" || name === "promoCodes" || name === "territoryCaptures") return [c, query(c, where("userId", "==", uid))];
   // v3.2: only this month's areas
   if (name === "territories") return [query(c, where("season", "==", new Date().toISOString().slice(0, 7)))];
+  // v10: the last 7 days of map events, this week's flag likes, walks still going (updated in the last 20 minutes)
+  if (name === "feed") return [query(c, where("at", ">=", new Date(Date.now() - 7 * 86_400_000).toISOString()))];
+  if (name === "flagLikes") return [query(c, where("week", "==", gameWeek(Date.now())))];
+  if (name === "walks") return [query(c, where("updatedAt", ">=", new Date(Date.now() - 20 * 60_000).toISOString()))];
   if (name === "news") return [c, query(c, where("status", "==", "published"))];
   if (name === "messages") return [query(c, where("participants", "array-contains", uid))];
   return [c];

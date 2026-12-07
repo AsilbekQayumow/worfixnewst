@@ -1,0 +1,175 @@
+/**
+ * v11 server work (Admin SDK over REST):
+ *  • handleTerritoryCapture (POST /.netlify/functions/territory-capture) — a finished walk becomes area here, not in
+ *    the app: fair play (fake GPS), the night ban, the daily limit, forts, revenge and flag falls run in one
+ *    transaction, and only this function may write areas, walks' results and the map ticker (firestore.rules);
+ *  • handleFlagRemove (POST /.netlify/functions/flag-remove) — an admin takes down a reported flag.
+ */
+import { runCapture, type CaptureDB, type CaptureInput } from "../game/capture";
+import { DomainError } from "../domain/permissions";
+import { seasonOf, type TracePoint } from "../domain/territory";
+import type { FlagRecord, Group, LiveWalk, Mission, Notification, Submission, Territory, TerritoryCapture, UserProfile } from "../domain/types";
+import { adminDb, adminReady, caller, notConfigured, tooMany } from "./admin";
+import type { Firestore, Transaction } from "./firestore-rest";
+import { pushNotification } from "./push";
+
+const json = (body: unknown, status = 200) => Response.json(body, { status });
+const DAY = 86_400_000;
+const MAX_POINTS = 6000;
+
+/** Only well-formed numbers get through; anything else makes the walk invalid. */
+export function cleanCaptureInput(raw: unknown): CaptureInput | null {
+  const a = (raw ?? {}) as Record<string, unknown>;
+  if (!Array.isArray(a.trace) || a.trace.length > MAX_POINTS) return null;
+  const fin = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+  const trace: TracePoint[] = [];
+  for (const p of a.trace as Record<string, unknown>[]) {
+    if (!p || !fin(p.lat) || !fin(p.lng) || !fin(p.t)) return null;
+    const lat = p.lat as number, lng = p.lng as number;
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    trace.push({ lat, lng, t: p.t as number, acc: fin(p.acc) ? (p.acc as number) : null });
+  }
+  const m = (a.motion ?? null) as Record<string, unknown> | null;
+  const motion = m && fin(m.windows) && fin(m.still) && (m.windows as number) >= 0 && (m.still as number) >= 0 && (m.still as number) <= (m.windows as number)
+    ? { windows: Math.min(100_000, m.windows as number), still: m.still as number } : null;
+  return {
+    trace, forceClose: a.forceClose === true, steps: fin(a.steps) && (a.steps as number) >= 0 ? (a.steps as number) : null,
+    mock: a.mock === true, source: a.source === "app" ? "app" : "web", motion,
+  };
+}
+
+const boxOf = (trace: TracePoint[]) => {
+  let w = 180, s = 90, e = -180, n = -90;
+  for (const p of trace) { w = Math.min(w, p.lng); e = Math.max(e, p.lng); s = Math.min(s, p.lat); n = Math.max(n, p.lat); }
+  return [w, s, e, n];
+};
+/** ~110 m around the walk: areas this close can be taken from or become neighbours. */
+const nearBox = (a: number[], b: number[], pad = 0.0012) => a.length === 4 && b.length === 4 && a[0] <= b[2] + pad && b[0] <= a[2] + pad && a[1] <= b[3] + pad && b[1] <= a[3] + pad;
+const plain = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+/** Writes every document that is new or changed between two copies of a collection. */
+function writeChanges(db: Firestore, tx: Transaction, name: string, before: { id: string }[], after: { id: string }[]) {
+  const prev = new Map(before.map((d) => [d.id, JSON.stringify(d)]));
+  const out: { id: string }[] = [];
+  for (const d of after) {
+    const cur = JSON.stringify(d);
+    if (prev.get(d.id) === cur) continue;
+    tx.set(db.doc(`${name}/${d.id}`), JSON.parse(cur) as object);
+    out.push(d);
+  }
+  return out;
+}
+
+export async function handleTerritoryCapture(req: Request): Promise<Response> {
+  if (!adminReady()) return notConfigured();
+  const uid = await caller(req);
+  if (!uid) return json({ error: "e.signIn" }, 401);
+  if (tooMany(`capture:${uid}`, 6)) return json({ error: "g.e.slow" }, 429);
+  const input = cleanCaptureInput(await req.json().catch(() => null));
+  if (!input) return json({ error: "e.generic" }, 400);
+  const db = adminDb();
+  const now = Date.now();
+  const season = seasonOf(now);
+  const box = boxOf(input.trace);
+
+  // Read-only inputs (outside the transaction)
+  const [missions, myGroups, myCaps] = await Promise.all([
+    db.collection("missions").where("status", "==", "published").get().then((s) => s.docs.map((d) => d.data() as Mission)),
+    db.collection("groups").where("members", "array-contains", uid).get().then((s) => s.docs.map((d) => d.data() as Group)),
+    db.collection("territoryCaptures").where("userId", "==", uid).get().then((s) => s.docs.map((d) => d.data() as TerritoryCapture).filter((c) => now - Date.parse(c.createdAt) < DAY)),
+  ]);
+
+  try {
+    const { result, notes } = await db.runTransaction(async (tx) => {
+      const me = (await tx.get(db.doc(`users/${uid}`))).data() as UserProfile | undefined;
+      if (!me) throw new DomainError("forbidden", "e.signIn");
+      const territories = (await tx.get(db.collection("territories").where("season", "==", season))).docs.map((d) => d.data() as Territory);
+      const myWalk = (await tx.get(db.doc(`walks/${uid}`))).data() as LiveWalk | undefined;
+      const partnerWalk = myWalk?.partner ? ((await tx.get(db.doc(`walks/${myWalk.partner}`))).data() as LiveWalk | undefined) : undefined;
+      // the people whose areas this walk can touch: their names, notice settings and approved work (forts)
+      const near = territories.filter((t) => t.userId !== uid && t.areaM2 > 0 && nearBox(t.bbox, box));
+      const owners = [...new Set(near.map((t) => t.userId))];
+      const [others, subs] = await Promise.all([
+        Promise.all(owners.map((id) => db.doc(`users/${id}`).get().then((s) => s.data() as UserProfile | undefined))),
+        Promise.all(owners.map((id) => db.collection("submissions").where("userId", "==", id).get()
+          .then((s) => s.docs.map((d) => d.data() as Submission).filter((x) => x.verificationStatus === "approved" && x.reviewedAt && now - Date.parse(x.reviewedAt) < 2 * DAY)))),
+      ]);
+      const cdb: CaptureDB = {
+        users: plain([me, ...others.filter((x): x is UserProfile => Boolean(x))]),
+        territories: plain(territories),
+        territoryCaptures: plain(myCaps),
+        walks: plain([myWalk, partnerWalk].filter((x): x is LiveWalk => Boolean(x))),
+        feed: [], missions, groups: plain(myGroups), groupMessages: [], notifications: [], audits: [],
+        submissions: subs.flat(),
+      };
+      const before = { users: plain(cdb.users), territories: plain(cdb.territories), territoryCaptures: plain(cdb.territoryCaptures) };
+      const result = runCapture(cdb, uid, input, { now, server: true, device: req.headers.get("user-agent")?.slice(0, 120) ?? null });
+      writeChanges(db, tx, "territories", before.territories, cdb.territories);
+      writeChanges(db, tx, "territoryCaptures", before.territoryCaptures, cdb.territoryCaptures);
+      // only my own profile can change (the season run); nobody else's
+      writeChanges(db, tx, "users", before.users.filter((x) => x.id === uid), cdb.users.filter((x) => x.id === uid));
+      writeChanges(db, tx, "feed", [], cdb.feed);
+      writeChanges(db, tx, "groupMessages", [], cdb.groupMessages);
+      writeChanges(db, tx, "audits", [], cdb.audits);
+      const notes = writeChanges(db, tx, "notifications", [], cdb.notifications) as Notification[];
+      return { result, notes };
+    });
+    // phone pushes (and the email for the few that need one) for the notices this walk caused
+    await Promise.all(notes.map((n) => pushNotification(db, n)));
+    return json(result);
+  } catch (e) {
+    if (e instanceof DomainError) return json({ error: e.message }, 403);
+    console.error("[territory-capture]", (e as Error).message);
+    return json({ error: "e.saveFailed" }, 500);
+  }
+}
+
+/* ───────────── 13 · flag moderation ───────────── */
+
+/** An admin takes a reported flag down: the gallery entry goes, the owner (or group) flies no flag until they draw a new one. */
+export async function handleFlagRemove(req: Request): Promise<Response> {
+  if (!adminReady()) return notConfigured();
+  const uid = await caller(req);
+  if (!uid) return json({ error: "e.signIn" }, 401);
+  const body = (await req.json().catch(() => ({}))) as { id?: unknown; note?: unknown };
+  const id = typeof body.id === "string" ? body.id.slice(0, 120) : "";
+  const note = typeof body.note === "string" ? body.note.slice(0, 300) : "";
+  if (!/^[ug]_[\w-]+$/.test(id)) return json({ error: "e.generic" }, 400);
+  const db = adminDb();
+  const admin = (await db.doc(`users/${uid}`).get()).data() as UserProfile | undefined;
+  if (!admin || admin.status !== "active" || (admin.role !== "admin" && admin.role !== "super_admin")) return json({ error: "e.adminOnly" }, 403);
+  const at = new Date().toISOString();
+  try {
+    const note2 = await db.runTransaction(async (tx) => {
+      const f = (await tx.get(db.doc(`flags/${id}`))).data() as FlagRecord | undefined;
+      if (!f) throw new DomainError("not_found", "e.notFound");
+      let to: string | null = null;
+      if (f.kind === "user") {
+        const u = (await tx.get(db.doc(`users/${f.ownerId}`))).data() as UserProfile | undefined;
+        if (u?.look?.pixel) tx.update(db.doc(`users/${u.id}`), { look: { ...u.look, pixel: null }, updatedAt: at });
+        to = f.ownerId;
+      } else {
+        const g = (await tx.get(db.doc(`groups/${f.ownerId}`))).data() as Group | undefined;
+        if (g) { tx.update(db.doc(`groups/${g.id}`), { flag: null }); to = g.ownerId; }
+      }
+      tx.delete(db.doc(`flags/${id}`));
+      // the same picture (or one ≥90% like it) cannot be raised again by anyone
+      const banId = `${id}_${Date.parse(at)}`;
+      tx.set(db.doc(`flagBans/${banId}`), { id: banId, flagId: id, data: f.data, at, by: uid });
+      const auditId = globalThis.crypto.randomUUID();
+      tx.set(db.doc(`audits/${auditId}`), {
+        id: auditId, actor: uid, actorRole: admin.role, action: "flag.remove", resource: "flags", resourceId: id, timestamp: at, detail: note, ipAddress: null, device: null,
+      });
+      if (!to) return null;
+      const n: Notification = { id: globalThis.crypto.randomUUID(), userId: to, type: "system", title: "n.flagRemoved", message: JSON.stringify({ name: f.name }), link: "/app/flags", read: false, createdAt: at };
+      tx.set(db.doc(`notifications/${n.id}`), n);
+      return n;
+    });
+    if (note2) await pushNotification(db, note2);
+    return json({ ok: true });
+  } catch (e) {
+    if (e instanceof DomainError) return json({ error: e.message }, 404);
+    console.error("[flag-remove]", (e as Error).message);
+    return json({ error: "e.saveFailed" }, 500);
+  }
+}
