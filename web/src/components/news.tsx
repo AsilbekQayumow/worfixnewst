@@ -35,7 +35,7 @@ export function NewsStrip({ limit = 4 }: { limit?: number }) {
               <Link key={n.id} href={`/news/${n.id}`} className="row-item">
                 <span className="news-thumb">{n.cover ? <img src={n.cover} alt="" /> : <Icon name={CAT_ICON[n.category]} size={18} />}</span>
                 <span className="stack grow" style={{ minWidth: 0 }}>
-                  <span className="truncate" style={{ fontWeight: 500 }}>{n.title}</span>
+                  <span className="clamp2" style={{ fontWeight: 500 }}>{n.title}</span>
                   <span className="t-small secondary truncate">{t(`nw.cat.${n.category}`)} · {f.relative(n.publishAt)}</span>
                 </span>
                 <Icon name="chevronRight" size={16} className="muted" />

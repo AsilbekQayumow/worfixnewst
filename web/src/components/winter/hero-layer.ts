@@ -77,7 +77,8 @@ export function makeHeroLayer(ml: MapLib, id: HeroId): HeroLayer {
       hero.update(now - t0, moving);
 
       const worldSize = 512 * Math.pow(2, map.getZoom());
-      const s = PX_HEIGHT / worldSize / MODEL_HEIGHT;
+      // v12: a steady size on screen, a little smaller when the whole city is in view
+      const s = (PX_HEIGHT * Math.min(1, Math.max(0.55, (map.getZoom() - 9.5) / 5.5))) / worldSize / MODEL_HEIGHT;
       const model = new THREE.Matrix4()
         .makeTranslation(cur.x, cur.y, 0)
         .scale(new THREE.Vector3(s, -s, s))

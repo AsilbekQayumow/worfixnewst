@@ -80,7 +80,7 @@ function missionEl(m: MapMission) {
  */
 /* ───────────── v12: pin sizes and overlaps ───────────── */
 type MarkKind = "flag" | "fallen" | "mflag" | "planted" | "mission" | "fort" | "revenge" | "walker" | "done" | "hot" | "other";
-interface Mark { outer: HTMLElement; inner: HTMLElement; point: GeoPoint; kind: MarkKind; anchor: "bottom" | "center"; mine?: boolean; box?: number[]; w: number; h: number }
+interface Mark { s?: number; dx?: number; outer: HTMLElement; scaler: HTMLElement; inner: HTMLElement; point: GeoPoint; kind: MarkKind; anchor: "bottom" | "center"; mine?: boolean; box?: number[]; w: number; h: number }
 function overlayKind(cls: string): MarkKind {
   if (cls.includes("tm-mflag")) return "mflag";
   if (cls.includes("is-planted")) return "planted";
@@ -105,6 +105,9 @@ export function layoutMarks(m: MlMap | null, marks: Map<string, Mark>, me: GeoPo
   m.getContainer().classList.toggle("tm-zfar", z < 13);
   type Box = { r: [number, number, number, number]; prio: number; mark: Mark | null };
   const boxes: Box[] = [];
+  // v12: flags that step aside are counted, not lost — they gather into a "+N" badge you can tap to zoom in
+  const hidden: { x: number; y: number }[] = [];
+  const isFlag = (k: Mark) => (k.kind === "flag" || k.kind === "fallen") && !k.mine;
   for (const k of marks.values()) {
     let s = 1, show = true, prio = 20;
     switch (k.kind) {
@@ -114,7 +117,7 @@ export function layoutMarks(m: MlMap | null, marks: Map<string, Mark>, me: GeoPo
           const a = m.project([k.box[0], k.box[1]]), b = m.project([k.box[2], k.box[3]]);
           px = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
         }
-        s = clamp(px / 120, k.mine ? 0.4 : 0.3, 1);
+        s = clamp(px / 150, k.mine ? 0.28 : 0.3, 1);
         show = k.mine || px >= (k.kind === "fallen" ? 44 : 28);
         prio = (k.mine ? 80 : k.kind === "fallen" ? 40 : 50) + Math.min(9, px / 40);
         break;
@@ -129,10 +132,18 @@ export function layoutMarks(m: MlMap | null, marks: Map<string, Mark>, me: GeoPo
       case "hot": s = z >= 15 ? 1 : z >= 13 ? 0.75 : 0.55; prio = 0; break;
       default: s = z >= 14 ? 1 : 0.75;
     }
-    k.inner.style.setProperty("scale", String(Math.round(s * 100) / 100));
+    // never larger than the zoom allows either (a city-wide view gets small pins whatever the area)
+    s = Math.min(s, clamp((z - 10) / 7, 0.22, 1));
+    k.s = Math.round(s * 100) / 100;
+    k.dx = 0;
+    k.scaler.style.transform = `scale(${k.s})`;
     // the busiest spot's long label only reads when zoomed in; its glow never hides anything
     if (k.kind === "hot") { k.outer.dataset.lite = z < 14.5 ? "1" : ""; k.outer.style.visibility = ""; continue; }
-    if (!show) { k.outer.style.visibility = "hidden"; continue; }
+    if (!show) {
+      k.outer.style.visibility = "hidden";
+      if (isFlag(k)) { const q = m.project([k.point.lng, k.point.lat]); if (q.x > -20 && q.x < cw + 20 && q.y > -20 && q.y < ch + 20) hidden.push({ x: q.x, y: q.y }); }
+      continue;
+    }
     if (!k.w) { k.w = k.inner.offsetWidth; k.h = k.inner.offsetHeight; }
     const p = m.project([k.point.lng, k.point.lat]);
     const w = k.w * s * 0.85, h = k.h * s * 0.85;
@@ -143,20 +154,65 @@ export function layoutMarks(m: MlMap | null, marks: Map<string, Mark>, me: GeoPo
   }
   if (me) {
     const p = m.project([me.lng, me.lat]);
-    boxes.push({ r: [p.x - 20, p.y - 34, p.x + 20, p.y + 8], prio: 79, mark: null });
+    boxes.push({ r: [p.x - 20, p.y - 40, p.x + 20, p.y + 8], prio: 88, mark: null });
   }
   boxes.sort((a, b) => b.prio - a.prio);
   const kept: Box["r"][] = [];
+  const meBox = boxes.find((b) => !b.mark)?.r ?? null;
+  const meets = (r: Box["r"], q: Box["r"]) => Math.min(r[2], q[2]) > Math.max(r[0], q[0]) && Math.min(r[3], q[3]) > Math.max(r[1], q[1]);
   for (const b of boxes) {
+    // my own flag never stands on the player: it steps aside, just right of them
+    if (meBox && b.mark && b.mark.kind === "flag" && b.mark.mine && meets(b.r, meBox)) {
+      const dx = Math.round(meBox[2] - b.r[0] + 4);
+      b.r = [b.r[0] + dx, b.r[1], b.r[2] + dx, b.r[3]];
+      b.mark.dx = dx;
+      b.mark.scaler.style.transform = `translateX(${dx}px) scale(${b.mark.s ?? 1})`;
+    }
     const [x1, y1, x2, y2] = b.r;
     const area = Math.max(1, (x2 - x1) * (y2 - y1));
     const hit = kept.some(([a1, b1, a2, b2]) => {
       const ox = Math.min(x2, a2) - Math.max(x1, a1), oy = Math.min(y2, b2) - Math.max(y1, b1);
-      return ox > 0 && oy > 0 && (ox * oy) / Math.min(area, Math.max(1, (a2 - a1) * (b2 - b1))) > 0.35;
+      return ox > 0 && oy > 0 && (ox * oy) / Math.min(area, Math.max(1, (a2 - a1) * (b2 - b1))) > 0.2;
     });
     if (b.mark) b.mark.outer.style.visibility = hit ? "hidden" : "";
+    if (b.mark && hit && isFlag(b.mark)) hidden.push({ x: (b.r[0] + b.r[2]) / 2, y: b.r[3] });
     if (!hit) kept.push(b.r);
   }
+  drawFlagClusters(m, hidden);
+}
+
+/** v12: "+N" badges for flags hidden at this zoom — one per ~64 px of screen; a tap zooms in on them. */
+function drawFlagClusters(m: MlMap, pts: { x: number; y: number }[]) {
+  const box = m.getContainer();
+  let layer = box.querySelector<HTMLElement>(":scope > .tm-fcl-layer");
+  if (!layer) { layer = document.createElement("div"); layer.className = "tm-fcl-layer"; box.appendChild(layer); }
+  const groups: { x: number; y: number; n: number }[] = [];
+  for (const p of pts) {
+    const g = groups.find((q) => Math.abs(q.x / q.n - p.x) < 64 && Math.abs(q.y / q.n - p.y) < 64);
+    if (g) { g.x += p.x; g.y += p.y; g.n += 1; } else groups.push({ x: p.x, y: p.y, n: 1 });
+  }
+  const els = [...layer.children] as HTMLButtonElement[];
+  groups.forEach((g, i) => {
+    let el = els[i];
+    if (!el) {
+      el = document.createElement("button");
+      el.type = "button";
+      el.className = "tm-fcl";
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const x = Number(el.dataset.x), y = Number(el.dataset.y);
+        m.easeTo({ center: m.unproject([x, y]), zoom: Math.min(17, m.getZoom() + 2.5) });
+      });
+      layer!.appendChild(el);
+    }
+    const x = g.x / g.n, y = g.y / g.n;
+    el.dataset.x = String(x); el.dataset.y = String(y);
+    el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
+    el.innerHTML = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg><b>+${g.n}</b>`;
+    el.setAttribute("aria-label", `+${g.n}`);
+    el.hidden = false;
+  });
+  for (let i = groups.length; i < els.length; i++) els[i].hidden = true;
 }
 
 export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, done, onDone, spawns, onSpawn, focus, onMission, selected, myColor, height = "100%", borders, overlays, plan, onTap }: {
@@ -215,13 +271,17 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     layoutRaf.current = requestAnimationFrame(() => { layoutRaf.current = 0; layoutMarks(map.current, marks.current, latest.current.me); });
   };
   const addMark = (ml: typeof import("maplibre-gl"), m: MlMap, key: string, inner: HTMLElement, point: GeoPoint, anchor: "bottom" | "center", kind: MarkKind, extra: { mine?: boolean; box?: number[] } = {}) => {
+    // wrapper (MapLibre moves it) > scaler (our transform: scale — works in every WebView) > the pin (keeps its own animations)
     const outer = document.createElement("div");
     outer.className = "tm-mk";
     outer.dataset.kind = kind;
-    inner.style.transformOrigin = anchor === "center" ? "50% 50%" : "50% 100%";
-    outer.appendChild(inner);
+    const scaler = document.createElement("div");
+    scaler.className = "tm-mk-s";
+    scaler.style.transformOrigin = anchor === "center" ? "50% 50%" : "50% 100%";
+    scaler.appendChild(inner);
+    outer.appendChild(scaler);
     const marker = new ml.Marker({ element: outer, anchor }).setLngLat([point.lng, point.lat]).addTo(m);
-    marks.current.set(key, { outer, inner, point, kind, anchor, mine: extra.mine, box: extra.box, w: 0, h: 0 });
+    marks.current.set(key, { outer, scaler, inner, point, kind, anchor, mine: extra.mine, box: extra.box, w: 0, h: 0 });
     return marker;
   };
   const dropMarks = (prefix: string) => { for (const k of [...marks.current.keys()]) if (k.startsWith(prefix)) marks.current.delete(k); };
@@ -667,10 +727,11 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     const m = map.current;
     if (!m) return;
     m.on("zoom", relayout);
+    m.on("move", relayout);
     m.on("moveend", relayout);
     m.on("resize", relayout);
     relayout();
-    return () => { m.off("zoom", relayout); m.off("moveend", relayout); m.off("resize", relayout); };
+    return () => { m.off("zoom", relayout); m.off("move", relayout); m.off("moveend", relayout); m.off("resize", relayout); };
   }, [ready > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // v7: area flags.

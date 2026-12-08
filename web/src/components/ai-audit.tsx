@@ -49,7 +49,7 @@ export function AiAudit() {
                 <button type="button" className="row-item" style={{ width: "100%", background: "none", border: 0, cursor: "pointer", textAlign: "left" }} onClick={() => setOpen(expanded ? null : s.id)} aria-expanded={expanded}>
                   <Avatar name={v.fullName} src={v.avatar} size={36} />
                   <span className="stack grow" style={{ minWidth: 0 }}>
-                    <span className="truncate" style={{ fontWeight: 500 }}>{m.title}</span>
+                    <span className="clamp2" style={{ fontWeight: 500 }}>{m.title}</span>
                     <span className="t-small secondary truncate">{v.fullName} · {f.relative(r.at)} · {t("ai.confidence", { p: Math.round(r.confidence * 100) })}</span>
                   </span>
                   <Status tone={r.decision === "approved" ? "ok" : r.decision === "rejected" ? "bad" : "warn"}>{t(`ai.d.${r.decision}`)}</Status>

@@ -16,7 +16,7 @@ import { canDeclare, canRespond, creditedHours, EMERGENCY, inArea, unverifiedClu
 import { levelForXp } from "../domain/rewards";
 import { seasonOf } from "../domain/territory";
 import type { Category, HelpSignal, Mission, UserProfile } from "../domain/types";
-import { actor, api, canSee, groupOf, log, notify, orgOf, person, readSession, requireAdmin, withOrg } from "./api";
+import { actor, api, canSee, groupOf, log, notify, orgCounts, orgOf, person, readSession, requireAdmin, withOrg } from "./api";
 import { commit, FIREBASE, getDB, nowIso, ready, uid, type DB } from "./db";
 import * as cloud from "./cloud";
 
@@ -555,7 +555,7 @@ export const api6 = {
     const missions = db.missions.filter((m) => m.organizationId === o.id && m.status === "published" && Date.parse(m.date) > now)
       .sort((a, b) => Date.parse(a.date) - Date.parse(b.date)).map((m) => withOrg(db, m, u));
     return {
-      org: { id: o.id, name: o.name, logo: o.logo, description: o.description, website: o.website, city: o.city, organizationType: o.organizationType, totalMissions: o.totalMissions, totalVolunteers: o.totalVolunteers },
+      org: { id: o.id, name: o.name, logo: o.logo, description: o.description, website: o.website, city: o.city, organizationType: o.organizationType, ...orgCounts(db, o) },
       followers: o.followers ?? db.orgFollows.filter((f) => f.orgId === o.id).length,
       following: Boolean(u && db.orgFollows.some((f) => f.id === `${u.id}_${o.id}`)),
       mine: Boolean(u && o.members.includes(u.id)),

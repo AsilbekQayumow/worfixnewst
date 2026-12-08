@@ -290,6 +290,13 @@ async function emailForLogin(username: string, password: string): Promise<string
   return ((await res.json()) as { email: string }).email;
 }
 
+/** v12: an organization's public numbers, counted from its published missions and the people who joined them. */
+export function orgCounts(db: DB, o: Organization) {
+  const ids = new Set(db.missions.filter((m) => m.organizationId === o.id && (m.status === "published" || m.status === "closed")).map((m) => m.id));
+  const people = new Set(db.participants.filter((p) => ids.has(p.missionId)).map((p) => p.userId));
+  return { totalMissions: Math.max(o.totalMissions, ids.size), totalVolunteers: Math.max(o.totalVolunteers, people.size) };
+}
+
 export const api = {
   ready,
   mode: (FIREBASE ? "firebase" : "local") as "firebase" | "local",
@@ -645,7 +652,11 @@ export const api = {
 
   async publicOrganizations(): Promise<Organization[]> {
     await ready();
-    return getDB().organizations.filter((o) => o.verificationStatus === "approved").map((o) => ({ ...o, members: [], ownerId: "" }));
+    const db = getDB();
+    // v12: counted from what is there (the stored counters missed seeded and agent missions)
+    return db.organizations.filter((o) => o.verificationStatus === "approved").map((o) => {
+      return { ...o, members: [], ownerId: "", ...orgCounts(db, o) };
+    });
   },
 
   /* ---- missions ---- */

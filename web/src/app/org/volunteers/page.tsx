@@ -27,7 +27,7 @@ export default function FindVolunteers() {
     <div className="stack g24 enter">
       <PageHead title={t("sk.find")} sub={t("sk.findSub")} />
       <Notice tone="info">{t("sk.privacy")}</Notice>
-      <div className="row g12 wrap">
+      <div className="row g12 wrap filter-row">
         <Select aria-label={t("sk.skill")} value={skill} onChange={(e) => setSkill(e.target.value)}>
           <option value="">{t("sk.anySkill")}</option>
           {SKILL_GROUPS.map((g) => <optgroup key={g} label={t(`sk.g.${g}`)}>{SKILLS.filter((s) => s.group === g).map((s) => <option key={s.id} value={s.id}>{skillName(s.id, lang)}</option>)}</optgroup>)}

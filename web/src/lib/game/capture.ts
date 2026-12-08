@@ -51,7 +51,7 @@ export type CaptureOk = {
   ok: true; gainedM2: number; areaM2: number; takenFrom: { name: string; areaM2: number }[]; missionsInside: number; shape: Shape; fairplay: "accept" | "delay" | "reject";
   revenge: boolean; flagsDown: string[]; fortsHeld: string[]; fortsTaken: string[]; neighbors: { name: string; pct: number }[]; duo: string | null;
 };
-export type CaptureFail = { ok: false; error: CaptureError | "limit" | "fairplay" | "mock" | "night"; toStartM?: number };
+export type CaptureFail = { ok: false; error: CaptureError | "limit" | "fairplay" | "mock" | "night"; toStartM?: number; reasons?: string[] };
 export type CaptureResult = CaptureOk | CaptureFail;
 
 type GamePref = "areaTaken" | "flagDown" | "neighbor" | "revenge" | "duo" | "flagLike";
@@ -128,7 +128,8 @@ export function runCapture(db: CaptureDB, userId: string, input: CaptureInput, e
       maxSpeedKmh: stats.maxSpeedKmh, droppedFast: stats.droppedFast, takenFrom: [], createdAt: at, fairplay,
     });
     log("territory.fairplay_block", u.id, fpScore.flags.join(","));
-    return { ok: false, error: fp.mock ? "mock" : "fairplay" };
+    // v12: the signs that stopped it go back to the player, so they know what happened
+    return { ok: false, error: fp.mock ? "mock" : "fairplay", reasons: fpScore.flags };
   }
   if (db.territoryCaptures.filter((c) => c.userId === u.id && Date.parse(c.createdAt) > now - DAY && c.areaM2 > 0).length >= TERRITORY.capturesPerDay) {
     return { ok: false, error: "limit" };

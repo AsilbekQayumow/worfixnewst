@@ -58,7 +58,7 @@ export default function OrgHome() {
                   <Link key={m.id} href={`/org/missions/${m.id}`} className="row-item mrow">
                     <span className={`cat-${m.category}`}><span className="cat-dot" /></span>
                     <span className="stack grow" style={{ minWidth: 0 }}>
-                      <span className="truncate" style={{ fontWeight: 500 }}>{m.title}</span>
+                      <span className="clamp2" style={{ fontWeight: 500 }}>{m.title}</span>
                       <span className="t-small secondary">{f.dayTime(m.date)}</span>
                     </span>
                     <span className="mrow-side"><span className="t-meta">{m.participantsCount} / {m.capacity}</span><Status tone="ok">{t("ms.published")}</Status></span>

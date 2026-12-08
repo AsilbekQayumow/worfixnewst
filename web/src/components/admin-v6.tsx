@@ -11,6 +11,9 @@ import { useErrorText, useFmt, useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { api6 } from "@/lib/store/api6";
 import { useApi } from "@/lib/store/hooks";
+import { FIREBASE } from "@/lib/store/db";
+import * as cloud from "@/lib/store/cloud";
+import { localErrors, type ClientError } from "@/lib/error-report";
 import { getPosition } from "@/lib/store/media";
 import { Icon } from "./icons";
 import { PixelFlagArt } from "./pixel-flag";
@@ -252,5 +255,40 @@ export function DeclareEmergency({ onClose }: { onClose: () => void }) {
         <TextInput label={t("em.contacts")} value={v.contacts} onChange={(e) => set("contacts", e.target.value)} />
       </div>
     </Dialog>
+  );
+}
+
+/** v12: errors from people's phones — the same error grouped and counted, newest first. */
+export function AdminErrors() {
+  const { t } = useI18n();
+  const f = useFmt();
+  const [open, setOpen] = useState<string | null>(null);
+  const q = useApi(async (): Promise<ClientError[]> => {
+    if (!FIREBASE) return localErrors();
+    const r = await cloud.callFunction("client-errors", undefined, "GET");
+    if (!r.ok) throw new Error("e.generic");
+    return ((await r.json()) as { list: ClientError[] }).list;
+  }, []);
+  if (!q.data) return <Skeleton rows={3} />;
+  if (!q.data.length) return <Empty title={t("err.ad.none")} icon="check" />;
+  return (
+    <div className="stack g12">
+      <p className="t-small secondary">{t("err.ad.sub")}</p>
+      <ul className="stack g8" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+        {q.data.map((e) => (
+          <li key={e.id} className="card pad stack g8">
+            <div className="row between g8" style={{ alignItems: "flex-start" }}>
+              <strong className="clamp2" style={{ fontFamily: "var(--font-mono, monospace)", fontSize: 13 }}>{e.message}</strong>
+              <span className="tag num" title={t("err.ad.count")}>×{e.count}</span>
+            </div>
+            <span className="t-small secondary">{e.path} · {f.relative(e.lastAt)} · {e.release}</span>
+            <span className="t-meta clamp2">{e.ua}</span>
+            {e.stack && (open === e.id
+              ? <pre className="inset t-small" style={{ padding: 10, whiteSpace: "pre-wrap", overflowWrap: "anywhere", margin: 0 }}>{e.stack}</pre>
+              : <button type="button" className="link t-small" style={{ alignSelf: "flex-start" }} onClick={() => setOpen(e.id)}>{t("err.ad.stack")}</button>)}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

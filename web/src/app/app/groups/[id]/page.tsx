@@ -109,7 +109,7 @@ export default function GroupPage() {
                 {d.recent.map((r) => (
                   <div key={r.id} className="row-item">
                     <CategoryTag category={r.category} />
-                    <span className="stack grow" style={{ minWidth: 0 }}><span className="truncate" style={{ fontWeight: 500 }}>{r.title}</span><span className="t-small secondary">{r.name} · {f.relative(r.at)}</span></span>
+                    <span className="stack grow" style={{ minWidth: 0 }}><span className="clamp2" style={{ fontWeight: 500 }}>{r.title}</span><span className="t-small secondary">{r.name} · {f.relative(r.at)}</span></span>
                     <span className="t-meta">+{r.xp} XP</span>
                   </div>
                 ))}

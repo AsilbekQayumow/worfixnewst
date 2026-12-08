@@ -10,7 +10,9 @@ import { GreetingCard } from "@/components/winter/greeting";
 import { GoodDeeds } from "@/components/winter/good-deeds";
 import { useSeason } from "@/components/winter/season";
 import { useI18n } from "@/lib/i18n";
-import { comingYear } from "@/lib/season/winter";
+import { comingYear, countdown, isWinter } from "@/lib/season/winter";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { api7 } from "@/lib/store/api7";
 import { useApi } from "@/lib/store/hooks";
 
@@ -20,9 +22,13 @@ export default function NewYear() {
   const season = useSeason();
   const g = useApi(() => api7.game(null));
   const year = comingYear();
+  const router = useRouter();
+  // v12: after the season (from 15 January) this page has nothing to offer — back home
+  useEffect(() => { if (!isWinter()) router.replace("/app"); }, [router]);
+  const after = countdown().arrived;
   return (
     <div className="stack g24 enter ny-page">
-      <PageHead title={t("ny.hubTitle", { year })} sub={t("ny.hubSub")} />
+      <PageHead title={t(after ? "ny.hubTitleAfter" : "ny.hubTitle", { year })} sub={t("ny.hubSub")} />
       <NewYearCountdown cta={false} compact />
 
       {!g.data ? <Skeleton rows={3} height={90} /> : <AdventCalendar g={g.data} onChange={g.reload} />}

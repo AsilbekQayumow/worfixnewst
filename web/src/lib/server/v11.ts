@@ -173,3 +173,44 @@ export async function handleFlagRemove(req: Request): Promise<Response> {
     return json({ error: "e.saveFailed" }, 500);
   }
 }
+
+/* ───────────── 12 · errors from people's phones ───────────── */
+
+/** A browser reports an error (no sign-in needed; a few per minute per address). The same error is counted, not stored again. */
+export async function handleClientError(req: Request): Promise<Response> {
+  if (!adminReady()) return new Response(null, { status: 204 });
+  const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for") ?? "?";
+  if (tooMany(`cerr:${ip}`, 10)) return new Response(null, { status: 204 });
+  const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+  const str = (v: unknown, n: number) => (typeof v === "string" ? v.slice(0, n) : "");
+  const id = str(b?.id, 24).replace(/[^a-z0-9]/g, "");
+  const message = str(b?.message, 300);
+  if (!id || !message) return new Response(null, { status: 204 });
+  const db = adminDb();
+  const now = new Date().toISOString();
+  try {
+    await db.runTransaction(async (tx) => {
+      const ref = db.doc(`clientErrors/${id}`);
+      const old = (await tx.get(ref)).data() as { count?: number; firstAt?: string } | undefined;
+      tx.set(ref, {
+        id, message, stack: str(b?.stack, 1500), path: str(b?.path, 120), ua: str(b?.ua, 180), release: str(b?.release, 40),
+        count: (old?.count ?? 0) + 1, firstAt: old?.firstAt ?? now, lastAt: now,
+      });
+    });
+  } catch (e) { console.error("[client-error]", (e as Error).message); }
+  return new Response(null, { status: 204 });
+}
+
+/** The admin's list: the errors seen in the last 14 days, most recent first. */
+export async function handleClientErrors(req: Request): Promise<Response> {
+  if (!adminReady()) return notConfigured();
+  const uid = await caller(req);
+  if (!uid) return json({ error: "e.signIn" }, 401);
+  const db = adminDb();
+  const me = (await db.doc(`users/${uid}`).get()).data() as UserProfile | undefined;
+  if (!me || me.status !== "active" || (me.role !== "admin" && me.role !== "super_admin")) return json({ error: "e.adminOnly" }, 403);
+  const since = Date.now() - 14 * DAY;
+  const list = (await db.collection("clientErrors").get()).docs.map((d) => d.data() as { lastAt: string })
+    .filter((x) => Date.parse(x.lastAt) > since).sort((a, b) => Date.parse(b.lastAt) - Date.parse(a.lastAt)).slice(0, 100);
+  return json({ list });
+}

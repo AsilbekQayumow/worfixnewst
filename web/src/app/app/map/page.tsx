@@ -27,10 +27,13 @@ import { PixelFlagEditor } from "@/components/pixel-flag";
 import { readFlag } from "@/lib/game/pixel-flag";
 import { Checkbox } from "@/components/ui";
 import { SeasonShare } from "@/components/season-share";
+import { Mascot, type MascotPose } from "@/components/mascot";
+import { isOfflineError, savePendingWalk } from "@/components/pending-walk";
 
 type Data = NonNullable<Awaited<ReturnType<typeof api.territoryMap>>>;
 type Capture = Awaited<ReturnType<typeof api.captureTerritory>>;
-const INTRO_KEY = "worfix.map.intro";
+// v12: the tutorial gained flags, revenge, forts and the night rule — everyone sees the new one once
+const INTRO_KEY = "worfix.map.intro2";
 const LAYERS_KEY = "worfix.map.layers";
 type Layers = { done: boolean; missionFlags: boolean; borders: boolean; feed: boolean };
 const LAYERS0: Layers = { done: true, missionFlags: true, borders: true, feed: true };
@@ -87,6 +90,7 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   const [layersOpen, setLayersOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [rvHidden, setRvHidden] = useState<string | null>(null);
+  const [noticePick, setNoticePick] = useState<string | null>(null);
   const [plan, setPlan] = useState<GeoPoint[] | null>(null);
   const [doneSel, setDoneSel] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
@@ -276,7 +280,22 @@ function TerritoryGame({ onList }: { onList: () => void }) {
     setBusy(true);
     try {
       const before = areas.filter((a) => a.relation === "other");
-      const r = await api.captureTerritory(gps.points, { forceClose: force, ...gps.fairplay() });
+      const opts = { forceClose: force, ...gps.fairplay() };
+      // v12: no internet — the walk waits on the phone and goes by itself once the connection is back
+      if (FIREBASE && typeof navigator !== "undefined" && !navigator.onLine) {
+        savePendingWalk({ trace: gps.points, opts, at: Date.now() });
+        gps.reset();
+        toast(t("pw.saved"));
+        return;
+      }
+      let r;
+      try { r = await api.captureTerritory(gps.points, opts); } catch (e) {
+        if (!isOfflineError(e)) throw e;
+        savePendingWalk({ trace: gps.points, opts, at: Date.now() });
+        gps.reset();
+        toast(t("pw.saved"));
+        return;
+      }
       setResult(r);
       if (r.ok) {
         gps.reset();
@@ -297,6 +316,19 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   const monthEnd = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1);
   const daysLeft = Math.max(1, Math.ceil((monthEnd.getTime() - Date.now()) / 86_400_000));
 
+  // v12: one card on the map at a time — the rest wait behind a small counter at the top (tap it for the next one)
+  const noticeKeys = ([
+    retake && retakeOpen && !capturing ? "retake" : null,
+    reachable[0] ? "chest" : null,
+    !capturing && !plan && d && d.revengeSpots[0] && rvHidden !== d.revengeSpots[0].until ? "revenge" : null,
+  ].filter(Boolean) as string[]);
+  const shownNotice = noticeKeys.includes(noticePick ?? "") ? noticePick! : noticeKeys[0] ?? null;
+  const nextNotice = () => { const i = noticeKeys.indexOf(shownNotice ?? ""); setNoticePick(noticeKeys[(i + 1) % noticeKeys.length]); buzz(6); };
+  const morePill = noticeKeys.length > 1 && !capturing ? (
+    <button type="button" className="mapx-nq" onClick={nextNotice} aria-label={t("tm.moreNotices", { n: noticeKeys.length - 1 })} title={t("tm.moreNotices", { n: noticeKeys.length - 1 })}>
+      <Icon name="bell" size={13} /><b className="num">+{noticeKeys.length - 1}</b>
+    </button>
+  ) : null;
   return (
     <div className="mapx" ref={rootRef} data-capturing={capturing || undefined}>
       <TerritoryMap
@@ -308,27 +340,36 @@ function TerritoryGame({ onList }: { onList: () => void }) {
         done={capturing ? [] : done} onDone={(id) => setDoneSel(id)}
       />
       {/* v10: the live ticker */}
-      {layers.feed && !capturing && d && d.feed.length > 0 && !plan && !retake && !d.revengeSpots[0] && !gps.problem && <FeedTicker items={d.feed} />}
+      {layers.feed && !capturing && d && d.feed.length > 0 && !plan && noticeKeys.length === 0 && !gps.problem && <FeedTicker items={d.feed} />}
+
 
       {/* v7: the nearest chest or event within reach, one big button (also while walking) */}
-      {reachable[0] && (
+      {reachable[0] && (shownNotice === "chest" || capturing) && (
         <div className="mapx-chest" role="status">
           {reachable[0].event ? <span className="tm-spawn tm-event" data-kind={reachable[0].kind} aria-hidden="true"><Icon name="zap" size={16} /></span> : <ChestArt kind={reachable[0].kind} size={40} />}
           <span className="stack g4 grow" style={{ minWidth: 0 }}><strong>{reachable[0].event ? t(`mev.${reachable[0].kind}`) : t(`cs.${reachable[0].kind}`)}</strong><span className="t-small secondary">{t("cs.here")}</span></span>
+          {morePill}
           <Button variant="primary" loading={acting === reachable[0].id} onClick={() => void openSpawn(reachable[0].id)}>{t("cs.open")}</Button>
         </div>
       )}
       {game.data?.boostUntil && <div className="mapx-boost"><BoostBar until={game.data.boostUntil} /></div>}
-      {retake && retakeOpen && !capturing && (
-        <div className="mapx-retake" role="alert">
-          <Icon name="flag" size={18} />
-          <span className="stack g4 grow"><strong>{t("rtk.title")}</strong><span className="t-small">{t("rtk.body", { name: retakeBy ?? "—" })}</span></span>
-          {d?.me.canCapture && <Button variant="primary" size="sm" icon="footprints" onClick={() => { setRetakeOpen(false); startCapture(); }}>{t("rtk.go")}</Button>}
-          <button type="button" className="mapx-card-x" style={{ position: "static" }} onClick={() => setRetakeOpen(false)} aria-label={t("a.close")}><Icon name="x" size={16} /></button>
+      {shownNotice === "retake" && (
+        <div className="mapx-retake is-stack" role="alert">
+          <div className="mapx-rt-head">
+            <Icon name="flag" size={18} />
+            <span className="stack g4 grow" style={{ minWidth: 0 }}><strong>{t("rtk.title")}</strong><span className="t-small">{t("rtk.body", { name: retakeBy ?? "—" })}</span></span>
+            <button type="button" className="mapx-card-x" style={{ position: "static" }} onClick={() => setRetakeOpen(false)} aria-label={t("a.close")}><Icon name="x" size={16} /></button>
+          </div>
+          {(d?.me.canCapture || morePill) && (
+            <div className="row g8">
+              {d?.me.canCapture && <Button variant="primary" size="sm" icon="footprints" onClick={() => { setRetakeOpen(false); startCapture(); }}>{t("rtk.go")}</Button>}
+              {morePill}
+            </div>
+          )}
         </div>
       )}
       {/* v12: revenge is a one-line chip (it no longer covers the top of the map) and can be put away */}
-      {!retake && !capturing && !plan && d && d.revengeSpots[0] && rvHidden !== d.revengeSpots[0].until && (
+      {shownNotice === "revenge" && d && (
         <div className="mapx-retake mapx-revenge is-chip">
           <button type="button" className="mapx-rv-go" onClick={() => setFocus({ point: d.revengeSpots[0].point, zoom: 16.5, key: `rv${Date.now()}` })}
             title={t("tm.revengeBody", { by: d.revengeSpots[0].by, time: hhmm(Date.parse(d.revengeSpots[0].until) - Date.now()) })}>
@@ -336,6 +377,7 @@ function TerritoryGame({ onList }: { onList: () => void }) {
             <strong>{t("tm.revengeTitle")}</strong>
             <span className="t-small secondary num">2× XP · {hhmm(Date.parse(d.revengeSpots[0].until) - Date.now())}</span>
           </button>
+          {morePill}
           <button type="button" className="mapx-card-x" style={{ position: "static" }} onClick={() => setRvHidden(d.revengeSpots[0].until)} aria-label={t("a.close")}><Icon name="x" size={14} /></button>
         </div>
       )}
@@ -429,7 +471,7 @@ function TerritoryGame({ onList }: { onList: () => void }) {
                         <button type="button" className="mapx-mission" data-on={m.id === selected || undefined} onClick={() => { setSelected(m.id); setSheet(false); if (m.coordinates) setFocus({ point: m.coordinates, key: m.id }); }}>
                           <span className={`mapx-cat cat-${m.category}`}><Icon name={CATEGORY_ICON[m.category]} size={16} /></span>
                           <span className="stack grow" style={{ minWidth: 0, textAlign: "left" }}>
-                            <span className="truncate" style={{ fontWeight: 500 }}>{m.title}</span>
+                            <span className="clamp2" style={{ fontWeight: 500 }}>{m.title}</span>
                             <span className="t-small secondary truncate">
                               {m.firstLookUntil ? <span className="first-look">{t("tm.firstLook", { time: f.time(m.firstLookUntil) })}</span> : m.inMyArea ? <span className="in-area">{t("tm.inYourArea")}</span> : null}
                               {(m.firstLookUntil || m.inMyArea) ? " · " : ""}{here && m.coordinates ? t("tm.away", { d: f.distance(distanceM(here, m.coordinates)) }) : f.dayTime(m.date)}
@@ -549,25 +591,54 @@ function TerritoryGame({ onList }: { onList: () => void }) {
             <span className="row g8 t-small"><Icon name="flag" size={14} />{result.missionsInside ? t("tm.r.missions", { n: result.missionsInside }) : t("tm.r.noMissions")}</span>
           </div>
         ) : result ? (
-          <p className="secondary">{t(`tm.e.${result.error}`, { d: f.distance(result.toStartM ?? 0) })}</p>
+          <div className="stack g12">
+            <p className="secondary">{t(`tm.e.${result.error}`, { d: f.distance(result.toStartM ?? 0) })}</p>
+            {/* v12: why a walk was not counted, in plain words — so an honest player knows what happened */}
+            {result.reasons && result.reasons.length > 0 && (
+              <ul className="fp-why">
+                {result.reasons.map((r) => <li key={r}><Icon name="alert" size={15} /><span>{t(`fp.why.${r}`)}</span></li>)}
+              </ul>
+            )}
+            {result.reasons && result.reasons.length > 0 && <p className="t-small muted">{t("fp.why.tip")}</p>}
+          </div>
         ) : null}
       </Dialog>
 
-      <Dialog open={intro} onClose={() => { setIntro(false); try { localStorage.setItem(INTRO_KEY, "1"); } catch { /* ignore */ } }} title={t("tm.h.title")} footer={
-        <Button variant="primary" onClick={() => { setIntro(false); try { localStorage.setItem(INTRO_KEY, "1"); } catch { /* ignore */ } }}>{t("tm.h.ok")}</Button>
-      }>
-        <ol className="how-steps">
-          {(["1", "2", "3", "4"] as const).map((k, i) => (
-            <li key={k} style={{ ["--i" as string]: i }}>
-              <span className="how-steps-n num">{k}</span>
-              <span className="stack g4"><strong>{t(`tm.h.${k}t`)}</strong><span className="t-small secondary">{t(`tm.h.${k}b`)}</span></span>
-            </li>
-          ))}
-        </ol>
-        <p className="t-small muted" style={{ marginTop: 12 }}>{t("tm.h.rules")}</p>
-      </Dialog>
+      <MapTutorial open={intro} onClose={() => { setIntro(false); try { localStorage.setItem(INTRO_KEY, "1"); } catch { /* ignore */ } }} />
       {me === null && null}
     </div>
+  );
+}
+
+/** v12: the territory game in four cards, one at a time — walk a loop, fly a flag, take it back, the rules. */
+const TUTORIAL: { pose: MascotPose; icon: Parameters<typeof Icon>[0]["name"] }[] = [
+  { pose: "map", icon: "footprints" }, { pose: "plant", icon: "flag" }, { pose: "cheer", icon: "zap" }, { pose: "think", icon: "shield" },
+];
+function MapTutorial({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useI18n();
+  const [i, setI] = useState(0);
+  useEffect(() => { if (open) setI(0); }, [open]);
+  const last = i === TUTORIAL.length - 1;
+  const c = TUTORIAL[i];
+  return (
+    <Dialog open={open} onClose={onClose} title={t("tut.title")} footer={
+      <div className="row between g8" style={{ width: "100%" }}>
+        {i > 0 ? <Button variant="ghost" onClick={() => setI(i - 1)}>{t("tut.back")}</Button> : <Button variant="ghost" onClick={onClose}>{t("tut.skip")}</Button>}
+        <Button variant="primary" icon={last ? "check" : undefined} onClick={() => (last ? onClose() : setI(i + 1))}>{last ? t("tm.h.ok") : t("tut.next")}</Button>
+      </div>
+    }>
+      <div className="tut" key={i}>
+        <div className="tut-art" aria-hidden><Mascot pose={c.pose} size={120} /><span className="tut-badge"><Icon name={c.icon} size={20} /></span></div>
+        <h3 className="t-h3">{t(`tut.${i + 1}t`)}</h3>
+        <p className="secondary">{t(`tut.${i + 1}b`)}</p>
+        <ul className="tut-points">
+          {[1, 2].map((n) => <li key={n}><Icon name="check" size={14} /><span>{t(`tut.${i + 1}p${n}`)}</span></li>)}
+        </ul>
+        <div className="tut-dots" role="tablist" aria-label={t("tut.title")}>
+          {TUTORIAL.map((_, k) => <button key={k} type="button" role="tab" aria-selected={k === i} aria-label={`${k + 1}/${TUTORIAL.length}`} onClick={() => setI(k)} />)}
+        </div>
+      </div>
+    </Dialog>
   );
 }
 

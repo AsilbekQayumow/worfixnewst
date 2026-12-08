@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import { initScrollFades } from "@/lib/scroll-fade";
+import { initErrorReporting } from "@/lib/error-report";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 let deferred: InstallEvent | null = null;
@@ -13,7 +15,9 @@ export function PwaRegister() {
     const onInstalled = () => { deferred = null; listeners.forEach((l) => l()); };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
-    return () => { window.removeEventListener("beforeinstallprompt", onPrompt); window.removeEventListener("appinstalled", onInstalled); };
+    const stopFades = initScrollFades();
+    const stopErrors = initErrorReporting();
+    return () => { window.removeEventListener("beforeinstallprompt", onPrompt); window.removeEventListener("appinstalled", onInstalled); stopFades(); stopErrors(); };
   }, []);
   return null;
 }

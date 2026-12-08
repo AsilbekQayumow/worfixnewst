@@ -76,10 +76,12 @@
 @media (max-width: 640px) {
   .cd-card { border-radius: 24px; min-height: 0; }
   .cd-body { padding: 20px 18px 92px; gap: 12px; }
-  .cd-units { gap: 4px; }
-  .cd-digits { gap: 3px; }
-  .cd-digit { width: 33px; height: 46px; font-size: 26px; border-radius: 10px; }
-  .cd-sep { font-size: 22px; line-height: 46px; }
+  /* v12: the eight digits share the card's width (they ran off a 360 px phone) */
+  .cd-units { gap: 2px; width: 100%; max-width: 340px; }
+  .cd-unit { flex: 1 1 0; min-width: 0; }
+  .cd-digits { gap: 3px; width: 100%; }
+  .cd-digit { flex: 1 1 0; min-width: 0; width: auto; height: 46px; font-size: clamp(20px, 6.6vw, 26px); border-radius: 10px; }
+  .cd-sep { flex: none; font-size: 20px; line-height: 46px; }
   .cd-tree { right: 10px; transform: scale(.8); transform-origin: bottom right; }
   .cd-moon { right: 8%; width: 46px; height: 46px; top: 14px; }
   .cd-flight { display: none; }
@@ -413,3 +415,20 @@
 .tm-spawn:not(.tm-event) { min-width: 44px; min-height: 44px; }
 /* zoomed out, chests and gifts are hidden (they would pile into one heap) */
 .tm-far .tm-spawn { display: none; }
+/* v12: on a phone the festive strip stays a strip — the sign-in form starts on the first screen */
+@media (max-width: 900px) {
+  .auth[data-winter] .auth-art { height: 156px; }
+  .auth[data-winter] .ws-copy { top: 14px; left: 16px; right: 110px; }
+  .auth[data-winter] .ws-title { font-size: 18px; line-height: 1.2; }
+  .auth[data-winter] .ws-tree { transform: scale(.44); }
+  .auth[data-winter] .ws-moon { width: 40px; height: 40px; top: 10px; right: 30%; }
+  .auth[data-winter] .ws-flight { display: none; }
+  .auth-form > .row:first-child { margin-bottom: 24px !important; }
+}
+@media (max-width: 900px) {
+  /* the little town sits low and small so the countdown reads clear above it */
+  .auth[data-winter] .auth-art { height: 168px; }
+  .auth[data-winter] .ws-town { display: none; }
+  .auth[data-winter] .ws-count { font-size: 17px; margin-top: 2px; }
+  .auth[data-winter] .ws-count, .auth[data-winter] .ws-title { text-shadow: 0 1px 3px rgb(0 0 0 / .45); }
+}

@@ -23,6 +23,8 @@ export function AdventCalendar({ g, onChange }: { g: GameView; onChange: () => v
     // before December: how long until the first door
     const tick = () => {
       const now = Date.now();
+      // v12: in January the calendar is over (it used to count down to next December)
+      if (new Date(now + 18e6).getUTCMonth() === 0) { setLeft(t("adv.over")); return; }
       const y = new Date(now + 18e6).getUTCMonth() === 11 ? new Date(now + 18e6).getUTCFullYear() + 1 : new Date(now + 18e6).getUTCFullYear();
       const ms = Math.max(0, Date.UTC(y, 11, 1) - 18e6 - now);
       const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000);

@@ -510,7 +510,7 @@ a.hello5-chip:active { transform: translateY(3px); box-shadow: 0 1px 0 rgb(0 0 0
 
 @media (max-width: 600px) {
   .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .page-head > .row { flex-wrap: nowrap; width: 100%; }
+  .page-head > .row { flex-wrap: nowrap; width: 100%; align-items: stretch; }
   .page-head > .row > .btn { flex: 1 1 0; min-width: 0; }
   .page-head .btn { height: auto; min-height: 40px; padding: 4px 10px; font-size: 13px; gap: 6px; line-height: 1.12; }
   .page-head .btn > svg { width: 16px; height: 16px; }
@@ -854,7 +854,8 @@ button.link { border: 0; background: none; padding: 0; font: inherit; cursor: po
 .mapx-dock-none { font-size: 16px; font-weight: 800; line-height: 1.2; }
 .mapx-dock-meta { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; max-width: 100%; overflow: hidden; font-size: 12.5px; font-weight: 700; color: var(--text-2); white-space: nowrap; }
 .mapx-dock-meta > * { flex: none; }
-.mapx-dock-meta > .mapx-dock-border { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* v12: a note that does not fit drops out whole (it used to shrink to a lone "⚔ …") — it moves to a hidden second line */
+.mapx-dock-meta { flex-wrap: wrap; height: 20px; row-gap: 20px; line-height: 20px; }
 .mapx-dock-warn { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); }
 .mapx-go.btn-lg { flex: none; min-width: 132px; min-height: 52px; font-size: 16px; border-radius: 16px; }
 .mapx-more { min-height: 0; }
@@ -863,7 +864,7 @@ button.link { border: 0; background: none; padding: 0; font: inherit; cursor: po
   .mapx { --peek: 104px; }
   .tm .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group { display: none; } /* pinch zooms on a phone; the +/− buttons only took room */
   .mapx-tools { top: 10px; right: 10px; }
-  .mapx-tool { width: 62px; min-height: 48px; font-size: 10px; }
+  .mapx-tool { width: 64px; min-height: 48px; font-size: 11px; }
   .mapx-locate { right: 10px; bottom: calc(var(--peek) + 12px); width: 46px; height: 46px; }
   .mapx-panel { padding: 4px 14px 14px; gap: 12px; }
   .mapx-panel .mapx-grip { height: 22px; margin-bottom: -4px; }
@@ -1017,16 +1018,62 @@ button.link { border: 0; background: none; padding: 0; font: inherit; cursor: po
 /* v12: map pins in a plain wrapper — the pin scales with the zoom (scale, so it composes with pin animations),
    the wrapper only carries MapLibre's position. Only real buttons take taps. */
 .tm-mk { pointer-events: none; line-height: 0; }
-.tm-mk > button { pointer-events: auto; }
-.tm-mk > * { transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.tm-mk-s { line-height: 0; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.tm-mk-s > button { pointer-events: auto; }
 .tm-mk[data-lite="1"] .tm-hot-label { display: none; }
-@media (prefers-reduced-motion: reduce) { .tm-mk > * { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tm-mk-s { transition: none; } }
 .mapx-revenge.is-chip { width: auto; max-width: calc(100% - 100px); padding: 4px 4px 4px 12px; gap: 4px; border-radius: 999px; cursor: default; }
 .mapx-rv-go { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 36px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
 .mapx-rv-go strong { font-size: 14px; }
 .mapx-rv-go svg { color: #ff3b30; flex: none; }
 .mapx-rv-go .t-small { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 860px) { .mapx-revenge.is-chip { right: auto; } }
-.tm-zmid .tm-pin-dot { scale: .85; }
-.tm-zfar .tm-pin-dot { scale: .7; }
-.tm-pin-dot { transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1), transform 160ms; }
+/* mission pins (MapLibre's own markers): the dot shrinks inside its button (transform works in every WebView) */
+.tm-zmid .tm-pin:not(.is-selected) .tm-pin-dot { transform: scale(.85); }
+.tm-zfar .tm-pin:not(.is-selected) .tm-pin-dot { transform: scale(.7); }
+/* v12: filters on a phone: two per row, the same width (they used to be four different widths) */
+@media (max-width: 640px) {
+  .filter-row > * { flex: 1 1 calc(50% - 6px); min-width: 0; }
+  .filter-row select { width: 100%; }
+}
+/* v12: the gold "flag of the week" card keeps its own dark text in the dark theme too */
+.flagx-top .t-h3, .flagx-top strong { color: #3b2a05; }
+.flagx-top .secondary, .flagx-top .t-small { color: #6b4e0a; }
+/* v12: text buttons get a finger-sized tap area (they were 23 px tall) without looking any bigger */
+button.link { min-height: 32px; padding-block: 4px; }
+.mapx-grip { min-height: 28px; }
+/* v12: "+N" — flags hidden at this zoom; tap to zoom in on them */
+.tm-fcl-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.tm-fcl { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 3px; min-width: 32px; height: 26px; padding: 0 8px 0 7px; border-radius: 999px;
+  border: 2px solid #fff; background: #1f2a24; color: #fff; font: 800 12px/1 var(--font-body, system-ui); box-shadow: 0 2px 6px rgb(0 0 0 / .3); pointer-events: auto; cursor: pointer; }
+.tm-fcl svg { color: #facc15; flex: none; }
+.tm-fcl[hidden] { display: none; }
+.tm-fcl::before { content: ""; position: absolute; inset: -9px; }
+/* v12: the other map cards wait behind this counter; a tap shows the next one */
+.mapx-nq { flex: none; display: inline-flex; align-items: center; gap: 3px; min-width: 40px; height: 32px; padding: 0 9px; border-radius: 999px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--text); font: 800 12px/1 var(--font-body, system-ui); cursor: pointer; }
+.mapx-nq svg { color: var(--accent); }
+.mapx-nq:active { transform: scale(.95); }
+/* on the bonus/chest card the counter sits on the card's top edge, so the title keeps its width */
+.mapx-chest .mapx-nq { position: absolute; top: -14px; right: 14px; height: 26px; min-width: 36px; box-shadow: 0 2px 6px rgb(0 0 0 / .18); }
+/* v12: the map tutorial, one card at a time */
+.tut { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; animation: tut-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.tut-art { position: relative; display: grid; place-items: center; width: 150px; height: 140px; border-radius: 28px; background: var(--accent-soft); }
+.tut-badge { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--accent); color: #fff; border: 3px solid var(--surface); }
+.tut p { max-width: 34ch; }
+.tut-points { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; width: 100%; text-align: left; }
+.tut-points li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-radius: 12px; background: var(--surface-2, var(--bg)); font-size: 14px; }
+.tut-points svg { flex: none; margin-top: 3px; color: var(--accent); }
+.tut-dots { display: flex; gap: 8px; margin-top: 6px; }
+.tut-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: var(--line-strong); cursor: pointer; transition: width 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+.tut-dots button[aria-selected="true"] { width: 22px; background: var(--accent); }
+.tut-dots button::before { content: ""; display: block; margin: -12px -6px; height: 32px; }
+@keyframes tut-in { from { opacity: 0; transform: translateX(14px); } }
+@media (prefers-reduced-motion: reduce) { .tut { animation: none; } }
+.fp-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fp-why li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 12px; border-radius: 12px; background: color-mix(in oklab, var(--warn, #f59e0b) 12%, var(--surface)); font-size: 14px; }
+.fp-why svg { flex: none; margin-top: 2px; color: var(--warn, #d97706); }
+/* v12: the "your area was taken" card: text and close on top, the actions below (it was squeezed into one row on a phone) */
+.mapx-retake.is-stack { flex-direction: column; align-items: stretch; gap: 10px; }
+.mapx-rt-head { display: flex; align-items: flex-start; gap: 10px; }
+.mapx-rt-head > svg { flex: none; margin-top: 2px; color: #ef4444; }
+.mapx-rt-head .mapx-card-x { flex: none; }

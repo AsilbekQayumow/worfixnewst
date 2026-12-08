@@ -18,7 +18,7 @@ export function SignalRow({ s }: { s: SignalView }) {
     <Link href={`/app/signals/${s.id}`} className="row-item">
       <span className="signal-dot" aria-hidden><Icon name="zap" size={16} /></span>
       <span className="stack grow" style={{ minWidth: 0 }}>
-        <span className="truncate" style={{ fontWeight: 500 }}>{s.title}</span>
+        <span className="clamp2" style={{ fontWeight: 500 }}>{s.title}</span>
         <span className="t-small secondary truncate">
           {s.isMine ? t("a.you") : s.author?.fullName}{s.place ? ` · ${s.place}` : ""}{s.distanceKm !== null ? ` · ${t("u.km", { n: s.distanceKm })}` : ""} · {f.relative(s.createdAt)}
         </span>

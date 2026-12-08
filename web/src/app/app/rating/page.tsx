@@ -63,7 +63,7 @@ function Rating() {
                       <span className="t-small secondary truncate">{t("lvl.short", { n: r.level })}{r.members ? ` · ${t("gr.members", { n: r.members })}` : ""}{r.sub ? ` · ${r.sub}` : ""}</span>
                     </span>
                   </Link>
-                  <span className="num" style={{ fontWeight: 600 }}>{f.num(r.xp)} <span className="t-meta">XP</span></span>
+                  <span className="num" style={{ fontWeight: 600, whiteSpace: "nowrap", flex: "none" }}>{f.num(r.xp)} <span className="t-meta">XP</span></span>
                 </li>
               ))}
             </ol>

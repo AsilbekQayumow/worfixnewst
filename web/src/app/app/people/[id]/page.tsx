@@ -72,7 +72,7 @@ export default function PersonPage() {
                     <div key={m.id} className="row-item">
                       {m.photo ? <span className="thumb" style={{ width: 48, height: 48, flex: "none" }}><img src={m.photo} alt="" /></span> : <span className={`cat-${m.category}`}><span className="cat-dot" /></span>}
                       <span className="stack grow" style={{ minWidth: 0 }}>
-                        <span className="truncate" style={{ fontWeight: 500 }}>{m.title}</span>
+                        <span className="clamp2" style={{ fontWeight: 500 }}>{m.title}</span>
                         <span className="t-small secondary">{f.date(m.at)}</span>
                       </span>
                       <DifficultyTag difficulty={m.difficulty} showLabel={false} />

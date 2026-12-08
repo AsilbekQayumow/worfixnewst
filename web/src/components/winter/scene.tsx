@@ -77,7 +77,7 @@ export function WinterScene() {
       <LocalSnow />
       <div className="ws-copy">
         <span className="ws-kicker">{t("ny.sceneKicker", { year })}</span>
-        <p className="ws-title">{t("ny.sceneTitle")}</p>
+        <p className="ws-title">{t(c?.arrived ? "ny.sceneTitleAfter" : "ny.sceneTitle")}</p>
         {c && !c.arrived && (
           <p className="ws-count num">
             <b>{c.days}</b> {t("ny.d")} <b>{String(c.hours).padStart(2, "0")}</b>:{String(c.minutes).padStart(2, "0")}:{String(c.seconds).padStart(2, "0")}

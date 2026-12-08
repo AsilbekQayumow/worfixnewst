@@ -66,7 +66,7 @@ export function ResultCard({ r, hint }: { r: WorkResult; hint?: boolean }) {
         ? <BeforeAfter before={r.before} after={r.after} label={r.title} hint={hint} />
         : <div className="ba"><img src={r.after} alt={r.title} draggable={false} /></div>}
       <div className="stack g8" style={{ padding: "12px 14px 14px" }}>
-        <Link href={`/app/missions/${r.missionId}`} className="truncate" style={{ fontWeight: 500 }}>{r.title}</Link>
+        <Link href={`/app/missions/${r.missionId}`} className="clamp2" style={{ fontWeight: 500 }}>{r.title}</Link>
         <div className="row between g8">
           <Link href={`/app/people/${r.person.id}`} className="row g8 t-small secondary" style={{ minWidth: 0 }}>
             <Avatar name={r.person.name} src={r.person.avatar} size={22} /><span className="truncate">{r.person.name}</span>

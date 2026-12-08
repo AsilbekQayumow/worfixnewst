@@ -56,7 +56,7 @@ export function NewYearCountdown({ compact, cta = true, publicPage }: { compact?
             <Unit value={c.seconds} label={t("ny.seconds")} />
           </div>
         )}
-        <p className="cd-caption">{t("ny.caption")}</p>
+        <p className="cd-caption">{t(arrived ? "ny.captionAfter" : "ny.caption")}</p>
         {cta && (
           <div className="cd-actions">
             <ButtonLink href={publicPage ? "/register" : "/app/newyear"} variant="primary" icon="gift">{publicPage ? t("ny.join") : t("ny.open")}</ButtonLink>
