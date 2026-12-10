@@ -5,7 +5,7 @@
  *    transaction, and only this function may write areas, walks' results and the map ticker (firestore.rules);
  *  • handleFlagRemove (POST /.netlify/functions/flag-remove) — an admin takes down a reported flag.
  */
-import { runCapture, type CaptureDB, type CaptureInput } from "../game/capture";
+import { runCapture, settleDefense, type CaptureDB, type CaptureInput } from "../game/capture";
 import { DomainError } from "../domain/permissions";
 import { seasonOf, type TracePoint } from "../domain/territory";
 import type { FlagRecord, Group, LiveWalk, Mission, Notification, Submission, Territory, TerritoryCapture, UserProfile } from "../domain/types";
@@ -120,6 +120,41 @@ export async function handleTerritoryCapture(req: Request): Promise<Response> {
   } catch (e) {
     if (e instanceof DomainError) return json({ error: e.message }, 403);
     console.error("[territory-capture]", (e as Error).message);
+    return json({ error: "e.saveFailed" }, 500);
+  }
+}
+
+/** v13: the caller's lost ground comes back when approved work (submitted within 24 h of the loss) is on file. */
+export async function handleTerritoryDefend(req: Request): Promise<Response> {
+  if (!adminReady()) return notConfigured();
+  const uid = await caller(req);
+  if (!uid) return json({ error: "e.signIn" }, 401);
+  if (tooMany(`defend:${uid}`, 12)) return json({ error: "g.e.slow" }, 429);
+  const db = adminDb();
+  const now = Date.now();
+  const season = seasonOf(now);
+  try {
+    const { won, notes } = await db.runTransaction(async (tx) => {
+      const mine = (await tx.get(db.collection("territories").where("userId", "==", uid))).docs.map((d) => d.data() as Territory).find((t) => t.season === season);
+      if (!mine?.pending?.length) return { won: 0, notes: [] as Notification[] };
+      const takers = [...new Set(mine.pending.map((p) => p.by))];
+      const territories = [mine, ...(await Promise.all(takers.map((id) => tx.get(db.doc(`territories/${season}_${id}`)).then((s) => s.data() as Territory | undefined)))).filter((x): x is Territory => Boolean(x))];
+      const subs = (await tx.get(db.collection("submissions").where("userId", "==", uid))).docs.map((d) => d.data() as Submission);
+      const users = (await Promise.all([uid, ...takers].map((id) => tx.get(db.doc(`users/${id}`)).then((s) => s.data() as UserProfile | undefined)))).filter((x): x is UserProfile => Boolean(x));
+      const cdb = { territories: plain(territories), notifications: [] as Notification[], submissions: subs, users: plain(users) };
+      const before = plain(cdb.territories);
+      const won = settleDefense(cdb, uid, now);
+      if (won) {
+        writeChanges(db, tx, "territories", before, cdb.territories);
+        const notes = writeChanges(db, tx, "notifications", [], cdb.notifications) as Notification[];
+        return { won, notes };
+      }
+      return { won: 0, notes: [] as Notification[] };
+    });
+    await Promise.all(notes.map((n) => pushNotification(db, n)));
+    return json({ won });
+  } catch (e) {
+    console.error("[territory-defend]", (e as Error).message);
     return json({ error: "e.saveFailed" }, 500);
   }
 }

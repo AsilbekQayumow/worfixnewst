@@ -62,7 +62,7 @@ export function SeasonShare({ areas, name, myAreaM2, rank, of, color }: { areas:
       }
       // flags over the areas
       for (const a of sorted) {
-        const flag = readFlag(a.pixel) ?? readFlag(a.groupFlag);
+        const flag = readFlag(a.pixel);
         if (!flag || !a.shape.length) continue;
         const c = centerOf(a.shape);
         const [px, py] = P(c.lng, c.lat);

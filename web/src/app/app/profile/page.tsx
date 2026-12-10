@@ -21,6 +21,8 @@ import { useFmt, useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 import { RankLadder } from "@/components/rank";
+import { PixelFlagArt } from "@/components/pixel-flag";
+import Link from "next/link";
 import { MyReport } from "@/components/report";
 
 type Tab = "overview" | "report" | "achievements" | "certificates";
@@ -36,6 +38,36 @@ function showcase(list: AchievementState[]) {
     if (!cur || TIER_RANK[a.tier] > TIER_RANK[cur.tier]) best.set(key, a);
   }
   return [...best.values()].sort((a, b) => TIER_RANK[b.tier] - TIER_RANK[a.tier]).slice(0, 8);
+}
+
+/** v13: my area, my flag and my group's flag — the group's flag is no longer drawn on the map, so it is looked at here. */
+function MyGround() {
+  const { t } = useI18n();
+  const f = useFmt();
+  const { me } = useMe();
+  const q = useApi(() => api.territoryMap());
+  const d = q.data;
+  if (!d) return <Skeleton rows={1} height={110} />;
+  const own = d.myFlag ?? me?.look?.pixel ?? null;
+  const g = d.me.group;
+  return (
+    <section className="card pad stack g16" aria-labelledby="ground-h">
+      <div className="row between g12 wrap">
+        <h3 id="ground-h" className="t-h3 row g8"><Icon name="flag" size={18} />{t("pf.ground")}</h3>
+        <Link href="/app/flags" className="link t-small">{t("pf.groundAll")}</Link>
+      </div>
+      <div className="ground13">
+        <div className="ground13-cell">
+          {own ? <PixelFlagArt data={own} cell={5} className="ground13-flag" /> : <span className="ground13-none"><Icon name="flag" size={26} /></span>}
+          <span className="stack g4"><strong>{t("pf.myFlag")}</strong><span className="t-small secondary num">{d.me.areaM2 > 0 ? f.area(d.me.areaM2) : t("pf.noArea")}</span></span>
+        </div>
+        <div className="ground13-cell">
+          {g && d.groupFlag ? <PixelFlagArt data={d.groupFlag} cell={5} className="ground13-flag" /> : <span className="ground13-none"><Icon name="users" size={26} /></span>}
+          <span className="stack g4"><strong>{t("pf.groupFlag")}</strong><span className="t-small secondary truncate">{g ? g.name : t("pf.noGroup")}</span></span>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function Profile() {
@@ -65,6 +97,7 @@ function Profile() {
           {me.bio && <p className="secondary" style={{ maxWidth: 560 }}>{me.bio}</p>}
           <div className="row g12 wrap">{me.interests.map((c) => <CategoryTag key={c} category={c} />)}</div>
         </div>
+        <ButtonLink href="/app/settings#profile" size="sm" icon="edit" className="profile13-edit">{t("pf.edit")}</ButtonLink>
         <span className="row g8 t-small secondary"><Icon name={me.privacy === "private" ? "lock" : me.privacy === "friends" ? "users" : "globe"} size={16} />{t(`priv.${me.privacy ?? "public"}`)}</span>
       </section>
 
@@ -83,6 +116,7 @@ function Profile() {
             <Stat label={t("home.app.hours")} value={Math.round(me.totalVolunteerHours * 10) / 10} />
             <Stat label={t("home.app.done")} value={ins.data?.approved ?? "—"} />
           </div>
+          {me.role === "volunteer" && <MyGround />}
           <MyTree count={ins.data?.approved ?? 0} last={me.lastApprovedDay} />
           <section className="card pad stack g16">
             <div className="row between g12">

@@ -9,7 +9,7 @@
 import { getApps, initializeApp } from "firebase/app";
 import {
   connectAuthEmulator, createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, getAuth, onAuthStateChanged, reauthenticateWithCredential,
-  sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut,
+  GoogleAuthProvider, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
   updatePassword, type Auth, type User,
 } from "firebase/auth";
 import { collection, connectFirestoreEmulator, doc, getDocFromServer, getFirestore, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, query, waitForPendingWrites, where, writeBatch, type Firestore, type Query, type Unsubscribe } from "firebase/firestore";
@@ -234,6 +234,11 @@ const AUTH_KEYS: Record<string, string> = {
   "auth/captcha-check-failed": "e.captcha",
   "auth/billing-not-enabled": "e.phoneBilling",
   "auth/invalid-custom-token": "e.authFailed",
+  "auth/popup-closed-by-user": "e.googleClosed",
+  "auth/cancelled-popup-request": "e.googleClosed",
+  "auth/popup-blocked": "e.popupBlocked",
+  "auth/account-exists-with-different-credential": "e.googleDiff",
+  "auth/unauthorized-domain": "e.googleDomain",
 };
 export class CloudAuthError extends Error {
   constructor(public code: string) {
@@ -256,6 +261,16 @@ export async function signIn(email: string, password: string) {
   const cred = await wrap(signInWithEmailAndPassword(auth, email, password));
   await synced(cred.user.uid);
   return cred.user.uid;
+}
+
+/** v13: sign in (or sign up) with a Google account. */
+export async function signInGoogle() {
+  init();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  const cred = await wrap(signInWithPopup(auth, provider));
+  await synced(cred.user.uid);
+  return { uid: cred.user.uid, email: cred.user.email ?? "", name: cred.user.displayName ?? "", photo: cred.user.photoURL ?? null };
 }
 
 export async function logOut() {

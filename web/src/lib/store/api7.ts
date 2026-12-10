@@ -119,8 +119,9 @@ export const api7 = {
       boostUntil: isBoosted(p, now) ? p.boostUntil : null,
       today_: p.d,
       limit: { used: p.d.chests },
-      chests: spawns.chests.map((c) => ({ ...c, opened: opened.has(c.id) })),
-      events: spawns.events.map((e) => ({ ...e, opened: opened.has(e.id) })),
+      // v13: a gift that was taken is gone from the map (it is also refused on the server: 'taken')
+      chests: spawns.chests.filter((c) => !opened.has(c.id)).map((c) => ({ ...c, opened: false })),
+      events: spawns.events.filter((e) => !opened.has(e.id)).map((e) => ({ ...e, opened: false })),
       pendingQuiz: p.quiz,
       owned: p.owned, look: p.look, cosmetics: COSMETICS,
       badges: gameBadges({ chests: p.total.chests, quizRight: p.total.quizRight, best: p.best, early: p.total.early, events: p.total.events, battles: p.battles.length, tiers: tier }),

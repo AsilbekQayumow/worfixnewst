@@ -167,6 +167,30 @@ export function centerOf(s: Shape): GeoPoint {
   return { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
 }
 
+/**
+ * v13: a point that is always INSIDE the area — the centre of its biggest piece, or when that falls in a notch
+ * (an L-shape, a crescent), the inside point nearest to it. The flag stands here, never outside the area.
+ */
+export function insideOf(s: Shape): GeoPoint {
+  if (!s.length) return { lat: 0, lng: 0 };
+  let best = s[0], bestA = -1;
+  for (const poly of s) { const a = turfArea(polygon(poly)); if (a > bestA) { bestA = a; best = poly; } }
+  const feat = polygon(best);
+  const [cx, cy] = centroid(feat).geometry.coordinates;
+  if (booleanPointInPolygon(point([cx, cy]), feat)) return { lat: Math.round(cy * 1e6) / 1e6, lng: Math.round(cx * 1e6) / 1e6 };
+  const [w, so, e, n] = bboxOf([best]);
+  let hit: [number, number] | null = null, d2 = Infinity;
+  const N = 28;
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) {
+    const x = w + ((e - w) * i) / N, y = so + ((n - so) * j) / N;
+    if (!booleanPointInPolygon(point([x, y]), feat)) continue;
+    const d = (x - cx) ** 2 + (y - cy) ** 2;
+    if (d < d2) { d2 = d; hit = [x, y]; }
+  }
+  const [x, y] = hit ?? [cx, cy];
+  return { lat: Math.round(y * 1e6) / 1e6, lng: Math.round(x * 1e6) / 1e6 };
+}
+
 export function bboxOf(s: Shape): [number, number, number, number] {
   let w = 180, so = 90, e = -180, n = -90;
   for (const poly of s) for (const ring of poly) for (const [x, y] of ring) { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); }

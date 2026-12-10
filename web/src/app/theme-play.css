@@ -929,6 +929,9 @@ button.link { border: 0; background: none; padding: 0; font: inherit; cursor: po
 .mapx-menu { display: flex; flex-direction: column; gap: 4px; }
 .mapx-menu > a, .mapx-menu > button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .mapx-menu svg { color: var(--accent); flex: none; }
+.mapx-menu .stack { gap: 2px; min-width: 0; padding: 8px 0; }
+.mapx-menu b { font-weight: 700; }
+.mapx-menu small { font-size: 12.5px; font-weight: 400; color: var(--muted); }
 @media (hover: hover) and (pointer: fine) { .mapx-menu > a:hover, .mapx-menu > button:hover { background: var(--raised); } }
 .mapx-tier { padding: 1px 8px; border-radius: 999px; font-size: 11.5px; color: #3b2a05; }
 .mapx-tier.is-gold { background: linear-gradient(90deg, #fde68a, #f5b301); }
@@ -1077,3 +1080,54 @@ button.link { min-height: 32px; padding-block: 4px; }
 .mapx-rt-head { display: flex; align-items: flex-start; gap: 10px; }
 .mapx-rt-head > svg { flex: none; margin-top: 2px; color: #ef4444; }
 .mapx-rt-head .mapx-card-x { flex: none; }
+
+/* ───────── v13: the reward fills the screen ───────── */
+.rw { position: fixed; inset: 0; z-index: 180; display: grid; place-items: center; padding: 24px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 38%, color-mix(in oklab, var(--rw, var(--accent)) 38%, #06130c) 0%, #06130c 72%);
+  animation: rw-in .35s var(--ease-out) both; }
+.rw[data-tone="gold"] { --rw: #f2b705; } .rw[data-tone="violet"] { --rw: #8a5be0; } .rw[data-tone="sky"] { --rw: #2f9bd6; } .rw[data-tone="green"] { --rw: #2fae5f; }
+@keyframes rw-in { from { opacity: 0; } }
+.rw-rays { position: absolute; left: 50%; top: 38%; width: 190vmax; height: 190vmax; translate: -50% -50%; opacity: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / .13) 0 6deg, transparent 6deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 46%); mask-image: radial-gradient(circle, #000 0, transparent 46%); }
+.rw[data-open] .rw-rays { opacity: 1; transition: opacity .5s; animation: rw-spin 26s linear infinite; }
+@keyframes rw-spin { to { rotate: 360deg; } }
+.rw-glow { position: absolute; left: 50%; top: 38%; width: 60vmin; height: 60vmin; translate: -50% -50%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, color-mix(in oklab, var(--rw) 70%, #fff) 0, transparent 66%); filter: blur(10px); }
+.rw[data-open] .rw-glow { animation: rw-pulse 2.4s ease-in-out infinite; opacity: .8; }
+@keyframes rw-pulse { 50% { transform: scale(1.12); opacity: 1; } }
+.rw-stage { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; width: min(100%, 420px); color: #fff; }
+.rw-kicker { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0; opacity: 0; animation: rw-rise .5s .15s var(--ease-out) forwards; text-wrap: balance; }
+.rw-gift { filter: drop-shadow(0 18px 28px rgb(0 0 0 / .45)); animation: rw-drop .7s var(--ease-out) both; }
+.rw-gift .chest-art { width: min(52vw, 220px); height: auto; }
+.rw[data-open] .rw-gift { animation: rw-pop .6s var(--ease-out) both; }
+@keyframes rw-drop { from { transform: translateY(-60vh) scale(.6) rotate(-12deg); opacity: 0; } 60% { transform: translateY(8px) rotate(3deg); opacity: 1; } to { transform: none; } }
+@keyframes rw-pop { 0% { transform: scale(1); } 35% { transform: scale(1.22) rotate(-4deg); } 100% { transform: scale(1.06); } }
+@keyframes rw-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.rw-nums { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; min-height: 76px; }
+.rw-num { display: flex; align-items: center; gap: 10px; opacity: 0; transform: translateY(16px) scale(.9); }
+.rw[data-open] .rw-num { animation: rw-rise .5s var(--ease-out) forwards; }
+.rw[data-open] .rw-num:nth-child(2) { animation-delay: .2s; }
+.rw-num b { font-size: 44px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rw-num span:last-child { font-size: 16px; opacity: .85; }
+.rw-ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font-weight: 800; font-size: 26px; flex: none; }
+.rw-ico.coin { background: linear-gradient(145deg, #ffe27a, #e7a40d); color: #7a4b00; box-shadow: inset 0 -3px 0 rgb(0 0 0 / .16), 0 4px 12px rgb(0 0 0 / .3); }
+.rw-ico.xp { background: rgb(255 255 255 / .16); color: #ffe27a; }
+.rw-btn { margin-top: 6px; min-width: 220px; opacity: 0; animation: rw-rise .5s 1.1s var(--ease-out) forwards; }
+.rw-coins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.rw-coins i { position: absolute; top: -40px; left: calc(6% + var(--i) * 5.6%); width: 22px; height: 22px; border-radius: 50%;
+  background: linear-gradient(145deg, #ffe27a, #e7a40d); box-shadow: inset 0 -2px 0 rgb(0 0 0 / .18);
+  animation: rw-fall 1.9s calc(var(--i) * .07s) cubic-bezier(.3, .1, .6, 1) forwards; }
+@keyframes rw-fall { to { transform: translateY(112vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .rw, .rw-gift, .rw-kicker, .rw-num, .rw-btn, .rw-rays, .rw-glow { animation: none !important; opacity: 1; transform: none; }
+  .rw-rays, .rw-coins { display: none; }
+}
+
+/* v13: profile — my area and flags */
+.ground13 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ground13-cell { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2, var(--bg)); min-width: 0; }
+.ground13-flag { flex: none; max-width: 84px; height: auto; border-radius: 4px; box-shadow: 0 2px 8px rgb(0 0 0 / .16); }
+.ground13-none { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 12px; background: var(--accent-soft); color: var(--on-accent-soft); flex: none; }
+@media (max-width: 520px) { .ground13 { grid-template-columns: 1fr; } }
+.profile13-edit { align-self: flex-start; }

@@ -569,6 +569,8 @@ export interface Territory {
   fallen?: { by: string; byName: string; at: string; point: GeoPoint } | null;
   /** v10: where others took part of this area — taking a spot back within a day is a revenge (double XP) */
   losses?: { by: string; byName: string; at: string; point: GeoPoint; m2: number }[];
+  /** v13: ground taken from this area in the last 72 h — approved work submitted within 24 h of the loss wins it back */
+  pending?: { by: string; byName: string; at: string; shape: string; m2: number }[];
   /** v10: places of approved work inside the area — they hold out against one capture for 48 hours */
   forts?: Fort[];
   /** v11: fort id → 1 (held once) or 2 (fallen); written only by the capture (server), so a fort cannot be put back up */

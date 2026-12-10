@@ -15,7 +15,7 @@ const B = process.argv[2] ?? "http://localhost:3000";
 const ROLES = { volunteer: ["vol@demo.worfix.uz", "Volunteer-1"], organization: ["org@demo.worfix.uz", "Organizer-1"], admin: ["admin@demo.worfix.uz", "Moderator-1"] };
 const PAGES = {
   public: ["/", "/missions", "/organizations", "/contact", "/verify", "/login", "/register", "/forgot-password"],
-  volunteer: ["/app", "/app/map", "/app/missions", "/app/explore", "/app/friends", "/app/groups", "/app/chat", "/app/notifications", "/app/profile", "/app/rating", "/app/settings", "/app/shop", "/app/signals", "/app/diary", "/app/play", "/app/wrapped", "/app/flags"],
+  volunteer: ["/app", "/app/map", "/app/missions", "/app/explore", "/app/friends", "/app/groups", "/app/chat", "/app/chat?tab=play", "/app/chat?tab=groups", "/app/notifications", "/app/profile", "/app/rating", "/app/settings", "/app/shop", "/app/signals", "/app/diary", "/app/play", "/app/wrapped", "/app/flags"],
   organization: ["/org", "/org/missions", "/org/missions/new", "/org/review", "/org/profile", "/org/settings", "/org/volunteers", "/org/chat", "/org/notifications"],
   admin: ["/admin", "/admin?tab=moderation&sub=reports", "/admin?tab=moderation&sub=errors", "/admin/chat", "/admin/notifications", "/admin/settings"],
 };

@@ -10,6 +10,7 @@ import { useErrorText, useFmt, useI18n } from "@/lib/i18n";
 import { api7, type GameView, type PlayResult } from "@/lib/store/api7";
 import { Avatar, Button, ButtonLink, Coins, Dialog, Progress, Select, Status, useToast } from "./ui";
 import { Icon, type IconName } from "./icons";
+import { showReward } from "./reward";
 
 type Lang = "uz" | "ru" | "en";
 
@@ -74,7 +75,11 @@ export function useAct() {
     setBusy(key);
     try {
       const r = await api7.act(a);
-      if (r.coins > 0 || r.xp > 0) toast([r.xp > 0 ? `+${r.xp} XP` : "", r.coins > 0 ? `+${r.coins} Fixcoin` : ""].filter(Boolean).join(" · "));
+      // v13: gifts (daily chest, map chest, flash spot, New Year calendar) fill the screen; other gains stay a toast
+      const gift = ["daily", "open", "advent", "quest", "tier", "battle", "duel"].includes(a.t) || (a.t === "answer" && r.right);
+      if (r.kind === "boost" && a.t === "open") showReward({ kind: "boost", xp: 0, coins: 0, boost: true });
+      else if ((r.coins > 0 || r.xp > 0) && gift && showReward({ kind: a.t === "advent" ? "common" : r.kind ?? "common", xp: r.xp, coins: r.coins, title: undefined })) { /* shown */ }
+      else if (r.coins > 0 || r.xp > 0) toast([r.xp > 0 ? `+${r.xp} XP` : "", r.coins > 0 ? `+${r.coins} Fixcoin` : ""].filter(Boolean).join(" · "));
       else if (r.coins < 0) toast(t("g.spent", { coins: -r.coins }));
       after?.(r);
       return r;

@@ -447,6 +447,16 @@ function TerritoryGame({ onList }: { onList: () => void }) {
               {d.me.canCapture && d.me.capturesLeft === 0 && <span className="t-small muted">{t("tm.noCapturesLeft")}</span>}
               {d.me.canCapture && !FIREBASE && d.me.capturesLeft > 0 && <Button variant="ghost" size="sm" icon="play" className="mapx-demo" onClick={startDemo} title={t("tm.c.demoHint")}>{t("tm.c.demo")}</Button>}
 
+              {d.defend.length > 0 && (
+                <div className="mapx-warn is-defend">
+                  <Icon name="shield" size={16} />
+                  <span className="stack g4">
+                    <strong className="t-small">{t("tm.defendTitle", { n: d.defend.length })}</strong>
+                    <span className="t-small secondary">{t("tm.defendBody", { time: hhmm(Date.parse(d.defend[0].until) - Date.now()) })}</span>
+                    <Link href="/app/map?view=list&tab=explore" className="chip">{t("tm.defend")}</Link>
+                  </span>
+                </div>
+              )}
               {d.me.ignored.length > 0 && (
                 <div className="mapx-warn">
                   <Icon name="clock" size={16} />
@@ -542,10 +552,11 @@ function TerritoryGame({ onList }: { onList: () => void }) {
       </Dialog>
       <Dialog open={moreOpen} onClose={() => setMoreOpen(false)} title={t("tm.more")}>
         <div className="mapx-menu">
-          <button type="button" onClick={() => { setMoreOpen(false); setHeroOpen(true); }}><Icon name="user" size={20} />{t("hero.title")}</button>
-          <Link href="/app/flags" onClick={() => setMoreOpen(false)}><Icon name="image" size={20} />{t("pf.galleryTitle")}</Link>
-          <button type="button" onClick={() => { setMoreOpen(false); setShareOpen(true); }}><Icon name="share" size={20} />{t("tm.shareSeason")}</button>
-          <button type="button" onClick={() => { setMoreOpen(false); setIntro(true); }}><Icon name="info" size={20} />{t("tm.how")}</button>
+          <button type="button" onClick={() => { setMoreOpen(false); setHeroOpen(true); }}><Icon name="user" size={20} /><span className="stack"><b>{t("hero.title")}</b><small>{t("tm.more.hero")}</small></span></button>
+          <Link href="/app/flags" onClick={() => setMoreOpen(false)}><Icon name="image" size={20} /><span className="stack"><b>{t("pf.galleryTitle")}</b><small>{t("tm.more.flags")}</small></span></Link>
+          <Link href="/app/chat?tab=play" onClick={() => setMoreOpen(false)}><Icon name="gift" size={20} /><span className="stack"><b>{t("tm.more.play")}</b><small>{t("tm.more.playHint")}</small></span></Link>
+          <button type="button" onClick={() => { setMoreOpen(false); setShareOpen(true); }}><Icon name="share" size={20} /><span className="stack"><b>{t("tm.shareSeason")}</b><small>{t("tm.more.share")}</small></span></button>
+          <button type="button" onClick={() => { setMoreOpen(false); setIntro(true); }}><Icon name="info" size={20} /><span className="stack"><b>{t("tm.how")}</b><small>{t("tm.more.how")}</small></span></button>
         </div>
       </Dialog>
       <Dialog open={Boolean(doneItem)} onClose={() => setDoneSel(null)} title={doneItem?.title ?? ""}>
@@ -582,6 +593,7 @@ function TerritoryGame({ onList }: { onList: () => void }) {
             <span className="capture-big num">{t("tm.r.gained", { area: f.area(result.gainedM2) })}</span>
             <span className="secondary">{t("tm.r.total", { area: f.area(result.areaM2) })}</span>
             {result.takenFrom.map((x) => <span key={x.name} className="row g8 t-small"><Icon name="zap" size={14} style={{ color: "var(--warn)" }} />{t("tm.r.taken", { name: x.name, area: f.area(x.areaM2) })}</span>)}
+            {result.takenFrom.length > 0 && <span className="row g8 t-small secondary"><Icon name="clock" size={14} />{t("tm.r.protect")}</span>}
             {result.revenge && <span className="row g8 t-small capture-revenge"><Icon name="zap" size={14} />{t("tm.r.revenge")}</span>}
             {result.duo && <span className="row g8 t-small"><Icon name="users" size={14} />{t("tm.r.duo", { name: result.duo })}</span>}
             {result.flagsDown.length > 0 && <span className="row g8 t-small"><Icon name="flag" size={14} style={{ color: "var(--coral, #ef4444)" }} />{t("tm.r.flagsDown", { names: result.flagsDown.join(", ") })}</span>}

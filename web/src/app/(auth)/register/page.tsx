@@ -10,6 +10,7 @@ import { useErrorText, useI18n } from "@/lib/i18n";
 import { api, ValidationError } from "@/lib/store/api";
 import { api7 } from "@/lib/store/api7";
 import { emptyPlace, PlacePicker, type PlaceValue } from "@/components/place-picker";
+import { GoogleButton } from "@/components/google-button";
 import { UsernameField } from "@/components/username-field";
 
 const ORG_TYPES = ["ngo", "school", "university", "government", "company", "community", "other"] as const;
@@ -76,10 +77,17 @@ function Register() {
       </div>
 
       {error && <Notice tone="bad">{error}</Notice>}
+      {type === "volunteer" && <GoogleButton label={t("auth.googleReg")} onError={setError} />}
 
       <TextInput label={type === "organization" ? t("auth.contactName") : t("auth.fullName")} autoComplete="name" value={v.fullName} onChange={(e) => setV({ ...v, fullName: e.target.value })} error={fields.fullName} />
       <UsernameField value={v.username} onChange={(username) => setV({ ...v, username })} error={fields.username} />
-      <TextInput label={t("auth.email")} hint={t("auth.emailWhy")} type="email" autoComplete="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} error={fields.email} />
+      <TextInput label={t("auth.email")} hint={t("auth.emailWhy")} type="email" autoComplete="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} error={fields.email}
+        onBlur={() => {
+          // v13: one field less to think about — the username is suggested from the email
+          if (v.username || !v.email.includes("@")) return;
+          const s = v.email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "").replace(/^[0-9_]+/, "").slice(0, 20);
+          if (s.length >= 3) setV((x) => ({ ...x, username: s }));
+        }} />
       <PasswordInput label={t("auth.password")} autoComplete="new-password" hint={t("auth.passwordHint")} value={v.password} onChange={(e) => setV({ ...v, password: e.target.value })} error={fields.password} />
 
       {type === "volunteer" ? (

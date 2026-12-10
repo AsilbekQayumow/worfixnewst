@@ -12,7 +12,7 @@ import { CATEGORY_ICON, Icon, type IconName } from "./icons";
 import { ChestArt, GiftArt } from "./game";
 import { SleighArt } from "./winter/sleigh";
 import { FLAG_ICON } from "@/lib/game/season";
-import { bboxOf, centerOf } from "@/lib/domain/territory";
+import { bboxOf, centerOf, insideOf } from "@/lib/domain/territory";
 import { isPixelFlag, pixelFlagSvg, readFlag } from "@/lib/game/pixel-flag";
 import { savedHero, type HeroId } from "@/lib/season/winter";
 import type { HeroLayer } from "./winter/hero-layer";
@@ -440,7 +440,7 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     if (!src) return;
     src.setData(fc(areas.map(areaFeature)));
     (map.current?.getSource("area-names") as GeoJSONSource | undefined)?.setData(fc(areas.filter((a) => a.shape.length).map((a) => {
-      const c = centerOf(a.shape);
+      const c = insideOf(a.shape);
       return { type: "Feature" as const, properties: { name: a.name }, geometry: { type: "Point" as const, coordinates: [c.lng, c.lat] } };
     })));
   }, [areas, ready]);
@@ -736,23 +736,24 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
 
   // v7: area flags.
   const flagPins = useRef<MlMarker[]>([]);
-  const flagKey = areas.filter((a) => a.flag || a.pixel || a.groupFlag).map((a) => `${a.id}${a.flag}${a.pixel}${a.groupFlag}${a.fallen ? "f" : ""}${a.shape.length}`).join("|");
+  const flagKey = areas.filter((a) => a.flag || a.pixel).map((a) => `${a.id}${a.flag}${a.pixel}${a.fallen ? "f" : ""}${a.shape.length}`).join("|");
   useEffect(() => {
     const m = map.current, ml = lib.current;
     flagPins.current.forEach((p) => p.remove());
     flagPins.current = [];
     if (!m || !ml) return;
     for (const a of areas) {
-      const own = readFlag(a.pixel), grp = readFlag(a.groupFlag);
-      if ((!a.flag && !own && !grp) || !a.shape.length) continue;
-      const c = centerOf(a.shape);
+      // v13: the person's own flag only, standing INSIDE the area; the group's flag is looked at separately (Flags page)
+      const own = readFlag(a.pixel);
+      if ((!a.flag && !own) || !a.shape.length) continue;
+      const c = insideOf(a.shape);
       const el = document.createElement("span");
       el.style.setProperty("--c", a.color);
-      if (own || grp) {
-        // v10: the owner's own pixel flag on a pole (the group's as a pennant under it), or the group's flag; knocked over when someone took the centre
+      if (own) {
+        // the owner's own pixel flag on a pole; knocked over when someone took the centre
         el.className = `tm-pflag${a.relation === "mine" ? " is-mine" : ""}${a.fallen ? " is-fallen" : ""}`;
         el.title = a.fallen ? `${a.name} · ${a.fallen.byName}` : a.name;
-        el.innerHTML = flagPoleHtml((own ?? grp)!, 2, own ? grp : null);
+        el.innerHTML = flagPoleHtml(own, 2, null);
       } else {
         el.className = "tm-flag";
         el.innerHTML = renderToStaticMarkup(<Icon name={(FLAG_ICON[a.flag!] ?? "flag") as IconName} size={14} strokeWidth={2.4} />);

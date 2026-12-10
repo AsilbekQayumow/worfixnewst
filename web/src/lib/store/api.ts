@@ -43,7 +43,7 @@ import {
 import { commit, FIREBASE, getDB, hashPassword, nowIso, ready, SESSION_KEY, uid, type DB } from "./db";
 import type { GeoPoint } from "../domain/types";
 import { gameWeek as gameWeekOf } from "../game/core";
-import { runCapture, type CaptureResult } from "../game/capture";
+import { runCapture, settleDefense, type CaptureResult } from "../game/capture";
 import type { MotionSample } from "../domain/fairplay";
 
 export class ValidationError extends Error {
@@ -362,6 +362,43 @@ export const api = {
     if (data.organization) await createOrganization(data.organization, userId);
     if (FIREBASE) await cloud.sendVerification().catch(() => undefined);
     return { devVerifyToken: token, role: data.accountType };
+  },
+
+  /** v13: one tap — Google account → profile (created on the first time, then the usual onboarding). */
+  async loginGoogle(language: Lang) {
+    await ready();
+    if (!FIREBASE) throw new DomainError("forbidden", "e.googleDemo");
+    const g = await cloud.signInGoogle();
+    if (!getDB().users.some((x) => x.id === g.uid) && (await cloud.profileExists(g.uid)) === false) {
+      const base = (g.email.split("@")[0] || "user").toLowerCase().replace(/[^a-z0-9_]/g, "").replace(/^[0-9_]+/, "").slice(0, 16).padEnd(3, "x");
+      let username = base;
+      for (let i = 0; i < 6; i++) {
+        if ((await usernameFree(username)) !== false) break;
+        username = `${base.slice(0, 18)}${Math.floor(100 + Math.random() * 9000)}`;
+      }
+      await commit((db) => {
+        const t = nowIso();
+        db.users.push({
+          id: g.uid, email: g.email, emailVerified: false /* the rules require false on create; set to true right after */, fullName: (g.name || g.email.split("@")[0]).slice(0, 80), username,
+          avatar: null, bio: "", country: "", province: "", city: "", feedVisible: true, languages: [], skills: [], interests: [], level: 1, xp: 0,
+          points: 0, trustScore: 50, reputation: 0, streak: 0, lastApprovedDay: null, totalVolunteerHours: 0, totalImpact: 0, impact: {},
+          onboarded: false, organizationId: null, role: "volunteer", status: "active", createdAt: t, updatedAt: t,
+          lastLogin: t, language, privacy: "public", phone: "", birthYear: null,
+        });
+        log(db, { id: g.uid, role: "volunteer" }, "user.register_google", "users", g.uid);
+      });
+    }
+    const u = getDB().users.find((x) => x.id === g.uid);
+    if (!u || u.status !== "active") {
+      await cloud.logOut();
+      throw new DomainError(u?.status === "suspended" ? "suspended" : "forbidden", u?.status === "suspended" ? "e.suspended" : "e.badLogin");
+    }
+    await commit((db) => {
+      const me = db.users.find((x) => x.id === g.uid)!;
+      me.lastLogin = nowIso();
+      me.emailVerified = true;
+    });
+    return strip(u);
   },
 
   async login(input: { login?: string; email?: string; password: string }) {
@@ -1930,6 +1967,11 @@ export const api = {
     await ready();
     const db0 = getDB();
     const me0 = actor(db0);
+    // v13: ground taken from me comes back when approved work is on file (server in Firebase mode)
+    if (liveTerritories(db0).some((t) => t.userId === me0.id && t.pending?.length)) {
+      if (FIREBASE) await cloud.callFunction("territory-defend").catch(() => null);
+      else await commit((db) => { settleDefense(db, me0.id, Date.now()); });
+    }
     // v11: in Firebase mode areas only change on the server (the daily decay job and the capture function)
     const decayIds = FIREBASE ? [] : liveTerritories(db0).filter((t) => pendingDecay(db0, t)).map((t) => t.id);
     if (decayIds.length) {
@@ -2008,6 +2050,8 @@ export const api = {
     const feed = db.feed.filter((e) => e.kind !== "mission" && now - Date.parse(e.at) < 2 * 3_600_000).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 12);
     const missionFlags = db.feed.filter((e) => e.kind === "mission" && e.point && now - Date.parse(e.at) < 7 * 86_400_000).map((e) => ({ id: e.id, point: e.point!, flag: e.flag, color: e.color, name: e.name }));
     const planted = areas.flatMap((a) => (a.fallen ? [{ id: `${a.id}_p`, point: a.fallen.point, by: a.fallen.byName, flag: flagOf(db, a.fallen.by), color: db.users.find((x) => x.id === a.fallen!.by)?.mapColor ?? null, mine: a.userId === u.id }] : []));
+    // v13: ground taken from me that approved work (submitted before `until`) still wins back
+    const defend = (mineT?.pending ?? []).filter((p) => now - Date.parse(p.at) < 86_400_000).map((p) => ({ by: p.byName, until: new Date(Date.parse(p.at) + 86_400_000).toISOString(), m2: p.m2 }));
     const revengeSpots = (mineT?.losses ?? []).filter((l) => now - Date.parse(l.at) < 86_400_000).map((l) => ({ point: l.point, by: l.byName, until: new Date(Date.parse(l.at) + 86_400_000).toISOString(), m2: l.m2 }));
     const friends = friendIdsOf(db, u.id);
     const walkers = db.walks.filter((w) => w.userId !== u.id && friends.has(w.userId) && now - Date.parse(w.updatedAt) < 20 * 60_000)
@@ -2015,7 +2059,7 @@ export const api = {
     const myWalk = db.walks.find((w) => w.id === u.id && now - Date.parse(w.updatedAt) < 20 * 60_000) ?? null;
     return {
       season: seasonOf(), areas, missions, hot: hotSpot(db, live, now),
-      borders, mahallaFlags, feed, missionFlags, planted, revengeSpots, walkers, myWalk: myWalk ? { partner: myWalk.partner } : null,
+      borders, mahallaFlags, feed, missionFlags, planted, revengeSpots, defend, walkers, myWalk: myWalk ? { partner: myWalk.partner } : null,
       night: isNight(now),
       myFlag: u.look?.pixel ?? null, groupFlag: myGroup?.flag ?? null, leader: myGroup ? myGroup.ownerId === u.id : false,
       tier: u.seasonRun && u.seasonRun.last >= prevSeason(seasonOf()) ? { n: u.seasonRun.n, tier: tierOfRun(u.seasonRun.n) } : null,

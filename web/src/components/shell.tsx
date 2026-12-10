@@ -23,11 +23,8 @@ type Badges = Awaited<ReturnType<typeof api.badges>>;
 
 function useNav(area: Area): { main: NavItem[]; extra: NavItem[]; b?: Badges } {
   const { t } = useI18n();
-  const { winter } = useSeason();
   const b = useApi(() => api.badges()).data;
   const items = navItems(area, t, b);
-  // v8: the New Year hub, right after Home, while the season lasts
-  if (winter && area === "volunteer") items.main.splice(1, 0, { href: "/app/newyear", label: t("nav.newyear"), icon: "tree" });
   return { ...items, b };
 }
 
@@ -36,8 +33,7 @@ function navItems(area: Area, t: (k: string) => string, b: Badges | undefined): 
     main: [
       { href: "/app", label: t("nav.home"), icon: "home", mobile: true, exact: true, badge: b?.signals },
       { href: "/app/map", label: t("nav.map"), icon: "map", mobile: true, also: ["/app/missions", "/app/explore"] },
-      { href: "/app/chat", label: t("nav.chat"), icon: "message", badge: b?.messages, mobile: true, also: ["/app/friends", "/app/groups", "/app/people", "/app/join"] },
-      { href: "/app/play", label: t("nav.play"), icon: "target", also: ["/app/wrapped"] },
+      { href: "/app/chat", label: t("nav.chat"), icon: "message", badge: b?.messages, mobile: true, also: ["/app/friends", "/app/groups", "/app/people", "/app/join", "/app/play", "/app/wrapped"] },
       { href: "/app/rating", label: t("nav.rating"), icon: "trophy", mobile: true },
       { href: "/app/shop", label: t("nav.shop"), icon: "bag" },
       { href: "/app/profile", label: t("nav.profile"), icon: "user", mobile: true },

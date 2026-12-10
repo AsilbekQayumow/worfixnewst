@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { LANGS, PRIVACY_MODES, type PrivacyMode } from "@/lib/domain/types";
 import { useErrorText, useI18n } from "@/lib/i18n";
 import { api, ValidationError } from "@/lib/store/api";
@@ -14,9 +14,15 @@ import { ProfileForm } from "./profile-form";
 import { useMe, useTheme } from "./providers";
 import { useInstall } from "./pwa";
 import { PageHead } from "./shell";
-import { Button, Checkbox, Dialog, Notice, PasswordInput, Segmented, TextInput, useToast } from "./ui";
+import { Button, Checkbox, Dialog, Notice, PasswordInput, Segmented, Tabs, TextInput, useToast } from "./ui";
 
-function Section({ id, title, sub, children }: { id: string; title: string; sub?: string; children: ReactNode }) {
+/** v13: settings are five tabs instead of one long page; a Section shows only inside its own tab. */
+type SetTab = "general" | "profile" | "privacy" | "notifications" | "account";
+const SET_TABS: SetTab[] = ["general", "profile", "privacy", "notifications", "account"];
+const TabCtx = createContext<SetTab>("general");
+
+function Section({ id, group, title, sub, children }: { id: string; group: SetTab; title: string; sub?: string; children: ReactNode }) {
+  if (useContext(TabCtx) !== group) return null;
   return (
     <section id={id} className="settings-row">
       <div className="stack g4">
@@ -49,6 +55,15 @@ export function SettingsView() {
   const [pwFields, setPwFields] = useState<Record<string, string>>({});
   const [savingPw, setSavingPw] = useState(false);
   const [resetSent, setResetSent] = useState<string | null>(null);
+
+  const [tab, setTabState] = useState<SetTab>("general");
+  useEffect(() => {
+    const h = window.location.hash.slice(1);
+    const sec: Record<string, SetTab> = { language: "general", install: "general", app: "general", profile: "profile", skills: "profile", personal: "privacy", privacy: "privacy", notifications: "notifications", password: "account", data: "account", signout: "account" };
+    const want = (SET_TABS as string[]).includes(h) ? (h as SetTab) : sec[h];
+    if (want) setTabState(want);
+  }, []);
+  const setTab = (v: SetTab) => { setTabState(v); try { history.replaceState(null, "", `#${v}`); } catch { /* ignore */ } };
 
   const [del, setDel] = useState(false);
   const [delText, setDelText] = useState("");
@@ -84,19 +99,13 @@ export function SettingsView() {
   };
 
   const privacyIcon: Record<PrivacyMode, IconName> = { public: "globe", friends: "users", private: "lock" };
-  const nav = [
-    ["language", t("set.language")], ...(volunteer ? [["profile", t("set.profile")]] : []), ["personal", t("set.personal")],
-    ...(volunteer ? [["privacy", t("set.privacy")]] : []), ["password", t("set.password")], ["data", t("set.data")],
-  ];
-
   return (
+    <TabCtx.Provider value={tab}>
     <div className="stack g24 enter">
       <PageHead title={t("nav.settings")} />
-      <nav className="row g8 wrap chip-scroll" aria-label={t("nav.settings")}>
-        {nav.map(([id, label]) => <a key={id} href={`#${id}`} className="chip">{label}</a>)}
-      </nav>
+      <Tabs value={tab} onChange={setTab} items={SET_TABS.filter((k) => volunteer || k !== "profile").map((k) => ({ value: k, label: t(`set.tab.${k}`) }))} />
 
-      <Section id="language" title={t("set.language")} sub={t("set.languageSub")}>
+      <Section group="general" id="language" title={t("set.language")} sub={t("set.languageSub")}>
         <div className="stack g16">
           <div className="grid cols-3" role="radiogroup" aria-label={t("set.language")}>
             {LANGS.map((l) => (
@@ -114,21 +123,21 @@ export function SettingsView() {
       </Section>
 
       {native ? (
-        <Section id="app" title={t("nt.appSection")}>
+        <Section group="general" id="app" title={t("nt.appSection")}>
           <AppSettings />
         </Section>
-      ) : <Section id="install" title={t("set.install")} sub={t("set.installSub")}>
+      ) : <Section group="general" id="install" title={t("set.install")} sub={t("set.installSub")}>
         {pwa.state === "ready" ? <Button variant="primary" icon="download" onClick={() => void pwa.install()}>{t("set.installBtn")}</Button>
           : <p className="t-small secondary">{pwa.state === "installed" ? t("set.installed") : pwa.state === "ios" ? t("set.installIos") : t("set.installManual")}</p>}
       </Section>}
 
       {volunteer && (
-        <Section id="profile" title={t("set.profile")} sub={t("set.profileSub")}>
+        <Section group="profile" id="profile" title={t("set.profile")} sub={t("set.profileSub")}>
           <ProfileForm me={me} onSaved={reload} />
         </Section>
       )}
 
-      <Section id="personal" title={t("set.personal")} sub={t("set.personalSub")}>
+      <Section group="privacy" id="personal" title={t("set.personal")} sub={t("set.personalSub")}>
         <form className="stack g16" onSubmit={(e) => { e.preventDefault(); void savePersonal(); }} noValidate>
           {me.email
             ? <TextInput label={t("auth.email")} value={me.email} readOnly hint={me.emailVerified ? t("set.emailVerified") : t("set.emailNotVerified")} />
@@ -143,7 +152,7 @@ export function SettingsView() {
       </Section>
 
       {volunteer && (
-        <Section id="privacy" title={t("set.privacy")} sub={t("set.privacySub")}>
+        <Section group="privacy" id="privacy" title={t("set.privacy")} sub={t("set.privacySub")}>
           <div className="stack g16">
             <div className="stack g8" role="radiogroup" aria-label={t("set.privacy")}>
               {PRIVACY_MODES.map((p) => (
@@ -163,17 +172,17 @@ export function SettingsView() {
       )}
 
       {volunteer && (
-        <Section id="skills" title={t("sk.title")} sub={t("sk.sub")}>
+        <Section group="profile" id="skills" title={t("sk.title")} sub={t("sk.sub")}>
           <SkillsSettings />
         </Section>
       )}
 
-      <Section id="notifications" title={t("rem.title")} sub={t("rem.sub")}>
+      <Section group="notifications" id="notifications" title={t("rem.title")} sub={t("rem.sub")}>
         <NotifySettings />
       </Section>
 
       {me.email && (
-      <Section id="password" title={t("set.password")} sub={t("set.passwordSub")}>
+      <Section group="account" id="password" title={t("set.password")} sub={t("set.passwordSub")}>
         <div className="stack g20">
           <form className="stack g16" onSubmit={changePw} noValidate>
             <input type="text" autoComplete="username" value={me.username} readOnly hidden />
@@ -195,7 +204,7 @@ export function SettingsView() {
       </Section>
       )}
 
-      <Section id="data" title={t("set.data")} sub={t("set.dataSub")}>
+      <Section group="account" id="data" title={t("set.data")} sub={t("set.dataSub")}>
         <div className="row g12 wrap">
           <Button icon="download" onClick={async () => {
             const data = await api.exportMyData();
@@ -210,7 +219,7 @@ export function SettingsView() {
       </Section>
 
       {/* v5: on phones the sidebar (with its sign-out button) is hidden, so signing out lives here too */}
-      <Section id="signout" title={t("a.logout")}>
+      <Section group="account" id="signout" title={t("a.logout")}>
         <Button icon="logout" onClick={async () => { await api.logout(); window.location.replace("/login"); }}>{t("a.logout")}</Button>
       </Section>
 
@@ -224,5 +233,6 @@ export function SettingsView() {
         </div>
       </Dialog>
     </div>
+    </TabCtx.Provider>
   );
 }

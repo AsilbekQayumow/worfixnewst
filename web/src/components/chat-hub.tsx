@@ -5,11 +5,13 @@ import { useErrorText, useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 import { ChatView } from "./chat-view";
+import { PlayView } from "./play-view";
+import { api7 } from "@/lib/store/api7";
 import { Icon } from "./icons";
 import { PersonRow } from "./person-row";
 import { Button, Empty, Skeleton, Tabs, useToast } from "./ui";
 
-type Tab = "chats" | "groups";
+type Tab = "chats" | "groups" | "play";
 
 /** Look someone up by name or username, on demand — no standing list of everyone on the platform. */
 function PeopleSearch({ onClose }: { onClose: () => void }) {
@@ -51,19 +53,27 @@ function Hub({ openId }: { openId: string | null }) {
   const router = useRouter();
   const params = useSearchParams();
   const raw = params.get("tab");
-  const tab: Tab = openId ? (openId.startsWith("g_") ? "groups" : "chats") : raw === "groups" ? raw : "chats";
+  const tab: Tab = openId ? (openId.startsWith("g_") ? "groups" : "chats") : raw === "groups" || raw === "play" ? raw : "chats";
   const [searching, setSearching] = useState(params.get("find") === "1");
+  const game = useApi(() => api7.game(null));
+  // v13: unread counts sit on the tabs, so nothing is missed while looking at another tab
+  const direct = useApi(() => api.chats());
+  const groupsQ = useApi(() => api.groupChats());
+  const unreadDirect = (direct.data ?? []).reduce((a, c) => a + c.unread, 0) || undefined;
+  const unreadGroups = (groupsQ.data ?? []).reduce((a, c) => a + c.unread, 0) || undefined;
+  const duels = game.data?.duels.filter((d) => d.status === "pending" && !d.mine).length || undefined;
   const go = (v: Tab) => router.push(v === "chats" ? "/app/chat" : `/app/chat?tab=${v}`);
   return (
     <div className="stack g16 chat-hub" data-open={Boolean(openId) || undefined}>
       <div className="chat-hub-tabs row g8">
         <div className="grow"><Tabs value={tab} onChange={go} items={[
-          { value: "chats", label: t("chat.personal") },
-          { value: "groups", label: t("chat.groups") },
+          { value: "chats", label: t("chat.personal"), count: unreadDirect },
+          { value: "groups", label: t("chat.groups"), count: unreadGroups },
+          { value: "play", label: t("nav.play"), count: duels },
         ]} /></div>
-        {!searching && <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setSearching(true)} aria-label={t("fr.find")} title={t("fr.find")}><Icon name="search" size={16} /></button>}
+        {!searching && tab !== "play" && <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setSearching(true)} aria-label={t("fr.find")} title={t("fr.find")}><Icon name="search" size={16} /></button>}
       </div>
-      {searching ? <PeopleSearch onClose={() => setSearching(false)} /> : <ChatView openId={openId} kind={tab === "groups" ? "group" : "direct"} />}
+      {tab === "play" ? <PlayView /> : searching ? <PeopleSearch onClose={() => setSearching(false)} /> : <ChatView openId={openId} kind={tab === "groups" ? "group" : "direct"} />}
     </div>
   );
 }

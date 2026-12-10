@@ -37,7 +37,7 @@ export function AdventCalendar({ g, onChange }: { g: GameView; onChange: () => v
 
   const open = (day: number, el: HTMLElement) => run(`adv${day}`, { t: "advent" }, () => {
     setShown(day);
-    celebrate(el, 110);
+    void el; // v13: the reward screen does the confetti
     buzz(40);
     music.chime();
     onChange();

@@ -24,6 +24,7 @@ import { GameHomeCard } from "@/components/game";
 import { Mascot } from "@/components/mascot";
 import { PixelFlagArt } from "@/components/pixel-flag";
 import { NewYearCountdown } from "@/components/winter/countdown";
+import { NewYearHub } from "@/components/winter/hub";
 import { useSeason } from "@/components/winter/season";
 
 export default function Home() {
@@ -43,7 +44,6 @@ export default function Home() {
   const weekFlag = flags.data?.find((x) => x.likes > 0) ?? null;
   return (
     <div className="stack g24 enter home5">
-      {winter && <NewYearCountdown cta={me.role === "volunteer"} />}
       <section className="hello5">
         <div className="hello5-main">
           <Link href="/app/profile" className="hello5-avatar" aria-label={t("nav.profile")}><Avatar name={me.fullName} src={me.avatar} size={68} /></Link>
@@ -72,17 +72,6 @@ export default function Home() {
         </div>
       </section>
 
-      {weekFlag && (
-        <Link href="/app/flags" className="card home-flag-card">
-          <PixelFlagArt data={weekFlag.data} cell={3} className="home-flag" />
-          <span className="stack g4" style={{ minWidth: 0 }}>
-            <span className="t-meta row g4"><Icon name="trophy" size={13} />{t("pf.week")}</span>
-            <strong className="truncate">{weekFlag.name}</strong>
-            <span className="t-small secondary">{t("pf.likes", { n: weekFlag.likes })}</span>
-          </span>
-          <Icon name="chevronRight" size={18} />
-        </Link>
-      )}
       <EmergencyBanner />
       <AnnouncementBanner />
       {me.role === "volunteer" && <LocalReminders />}
@@ -97,6 +86,8 @@ export default function Home() {
       {d && d.needsInfo > 0 && <Notice tone="info">{t("home.app.needsInfo", { n: d.needsInfo })} <Link className="link" href="/app/map?view=list&tab=active">{t("nav.missions")}</Link></Notice>}
 
       {me.role === "volunteer" && game.data && <GameHomeCard g={game.data} />}
+      {winter && me.role === "volunteer" && <NewYearHub />}
+
       {me.role === "volunteer" && <div className="spots5"><MapSpot /><GroupSpot /></div>}
       {me.role === "volunteer" && <ChallengeCard />}
 
@@ -165,6 +156,18 @@ export default function Home() {
           </section>
         </aside>
       </div>
+
+      {weekFlag && (
+        <Link href="/app/flags" className="card home-flag-card">
+          <PixelFlagArt data={weekFlag.data} cell={3} className="home-flag" />
+          <span className="stack g4" style={{ minWidth: 0 }}>
+            <span className="t-meta row g4"><Icon name="trophy" size={13} />{t("pf.week")}</span>
+            <strong className="truncate">{weekFlag.name}</strong>
+            <span className="t-small secondary">{t("pf.likes", { n: weekFlag.likes })}</span>
+          </span>
+          <Icon name="chevronRight" size={18} />
+        </Link>
+      )}
 
       <PulseCounter />
       <NewsStrip />

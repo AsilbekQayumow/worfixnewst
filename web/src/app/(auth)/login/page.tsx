@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useMe } from "@/components/providers";
+import { GoogleButton } from "@/components/google-button";
 import { Button, Dialog, Notice, PasswordInput, TextInput } from "@/components/ui";
 import { isNative, worfix, type NativeInfo } from "@/lib/native";
 import type { SelfUser } from "@/lib/store/api";
@@ -100,6 +101,7 @@ function Login() {
     <form className="stack g20" onSubmit={submit} noValidate>
       {head}
       {error && <Notice tone="bad">{error}</Notice>}
+      <GoogleButton label={t("auth.google")} next={next} onError={setError} />
       {bioReady && bio?.hasLogin && (
         <Button type="button" variant="ink" size="lg" icon="key" block loading={busy} onClick={() => void bioLogin()}>
           {bio.biometric === "face" ? t("nt.faceLogin") : t("nt.bioLogin")}

@@ -56,6 +56,8 @@ export type CaptureResult = CaptureOk | CaptureFail;
 
 type GamePref = "areaTaken" | "flagDown" | "neighbor" | "revenge" | "duo" | "flagLike";
 const DAY = 86_400_000;
+/** v13: the loser's window: work submitted within 24 h of the loss saves the ground; the notice stays 72 h so a late approval still counts. */
+export const DEFENSE_HOURS = 24;
 export const FORT_HOURS = 48;
 const id = () => globalThis.crypto.randomUUID();
 const iso = (t: number) => new Date(t).toISOString();
@@ -92,6 +94,47 @@ export function fortsOf(t: Territory, missions: Mission[], submissions: Submissi
     out.push({ id: m.id, point: m.coordinates, until: iso(until), hits: h });
   }
   return out;
+}
+
+/**
+ * v13: defending. Ground taken from someone comes back to them when they submit a mission within 24 hours of the loss
+ * and it gets approved (also later, within 72 h). Everyone may still take anyone's ground, whenever they like.
+ * Works on plain arrays like runCapture; returns how many pieces were won back.
+ */
+export function settleDefense(db: Pick<CaptureDB, "territories" | "notifications" | "submissions" | "users">, userId: string, now: number): number {
+  const at = iso(now);
+  const mine = db.territories.find((t) => t.userId === userId && t.pending?.length && t.season === seasonOf(now));
+  if (!mine?.pending) return 0;
+  const subs = db.submissions.filter((x) => x.userId === userId && x.verificationStatus === "approved");
+  let won = 0;
+  const keep: NonNullable<Territory["pending"]> = [];
+  for (const p of mine.pending) {
+    const lostAt = Date.parse(p.at);
+    if (now - lostAt >= 3 * DAY) continue; // expired pieces are dropped
+    const until = lostAt + DEFENSE_HOURS * 3_600_000;
+    // v13: the mission must be done AND approved inside the 24 hours, otherwise the ground stays with the taker for good
+    const saved = subs.some((x) => { const ts = Date.parse(x.timestamp), ok = Date.parse(x.reviewedAt ?? x.timestamp); return ts >= lostAt && ts <= until && ok <= until; });
+    if (!saved) { if (now <= until) keep.push(p); continue; }
+    const piece = decodeShape(p.shape);
+    if (!piece) continue;
+    setShape(mine, unionShapes(decodeShape(mine.shape), piece), at);
+    mine.lostM2 = Math.max(0, mine.lostM2 - p.m2);
+    const taker = db.territories.find((t) => t.userId === p.by && t.season === mine.season);
+    if (taker) {
+      const tk = decodeShape(taker.shape);
+      const left = tk ? subtractShape(tk, piece) : null;
+      setShape(taker, left, at);
+    }
+    won++;
+    const note = (to: string, key: string, values: Record<string, unknown>) => {
+      if (db.users.find((x) => x.id === to)?.notifyPrefs?.areaTaken === false) return;
+      db.notifications.unshift({ id: id(), userId: to, type: "system", title: key, message: JSON.stringify(values), link: "/app/map", read: false, createdAt: at });
+    };
+    note(userId, "n.defended", { area: fmtArea(p.m2) });
+    note(p.by, "n.defendedBy", { name: db.users.find((x) => x.id === userId)?.fullName ?? "—", area: fmtArea(p.m2) });
+  }
+  mine.pending = keep;
+  return won;
 }
 
 export function runCapture(db: CaptureDB, userId: string, input: CaptureInput, env: CaptureEnv): CaptureResult {
@@ -179,12 +222,14 @@ export function runCapture(db: CaptureDB, userId: string, input: CaptureInput, e
     if (!take || overlapM2(s, take) < 50) continue;
     const centreBefore = t.center;
     const lostPart = overlapShape(s, take);
+    // v13: anyone may take ground; the loser has 24 hours to win it back with approved work (see settleDefense)
     const left = subtractShape(s, take);
     const area = shapeArea(left);
     const lost = t.areaM2 - area;
     if (lost <= 0) continue;
     setShape(t, left, at);
     t.lostM2 += lost;
+    if (lostPart) t.pending = [...(t.pending ?? []).filter((x) => now - Date.parse(x.at) < 3 * DAY), { by: u.id, byName: u.fullName, at, shape: encodeShape(lostPart), m2: lost }].slice(-8);
     takenFrom.push({ userId: t.userId, areaM2: lost });
     // v10: where it was taken (a revenge within a day takes it back for double XP)
     if (lostPart) t.losses = [...(t.losses ?? []).filter((l) => now - Date.parse(l.at) < DAY), { by: u.id, byName: u.fullName, at, point: centerOf(lostPart)!, m2: lost }].slice(-8);
@@ -206,6 +251,7 @@ export function runCapture(db: CaptureDB, userId: string, input: CaptureInput, e
 
   const tid = `${season}_${u.id}`;
   let mine = db.territories.find((t) => t.id === tid);
+
   const before = mine?.areaM2 ?? 0;
   const merged = unionShapes(decodeShape(mine?.shape), res.shape)!;
   if (!mine) {
