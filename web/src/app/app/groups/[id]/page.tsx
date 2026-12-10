@@ -43,7 +43,7 @@ export default function GroupPage() {
             <h1 className="t-h1">{g.name}</h1>
             {g.description && <p className="secondary">{g.description}</p>}
           </div>
-          <div className="row g8 wrap">
+          <div className="row g8 wrap g-actions">
             {d.isMember && d.members.length < 30 && <Button variant="primary" icon="userPlus" onClick={() => setInvite(true)}>{t("gi.inviteFriends")}</Button>}
             {d.isMember && <ButtonLink href={`/app/chat/g_${g.id}`} icon="message">{t("gr.chat")}</ButtonLink>}
             {d.isMember && <ButtonLink href="/app/signals?new=1" icon="zap">{t("sg.call")}</ButtonLink>}
