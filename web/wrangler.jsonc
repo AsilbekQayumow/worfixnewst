@@ -22,7 +22,8 @@
   "vars": {
     "CONTEXT": "production",
     "NEXT_PUBLIC_FIREBASE_PROJECT_ID": "worfix3",
-    "SITE_URL": "https://worfix.site"
+    "SITE_URL": "https://worfix.site",
+    "MAIL_TO": "support@worfix.site"
   },
   "observability": { "enabled": true }
 }
