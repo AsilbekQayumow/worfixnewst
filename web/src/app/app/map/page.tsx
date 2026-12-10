@@ -222,10 +222,13 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   const anchor = here ?? d?.areas.find((a) => a.relation === "mine")?.center ?? null;
   const anchorKey = anchor ? `${anchor.lat.toFixed(3)},${anchor.lng.toFixed(3)}` : "";
   const game = useApi(() => api7.game(anchor), [anchorKey]);
+  // v13: a gift that was taken never comes back: remembered here too, so it vanishes even while the server state is still syncing
+  const [gone, setGone] = useState<Set<string>>(() => { try { return new Set<string>(JSON.parse(localStorage.getItem("worfix.gone") ?? "[]")); } catch { return new Set<string>(); } });
+  const markGone = (id: string) => setGone((s) => { const n = new Set(s).add(id); try { localStorage.setItem("worfix.gone", JSON.stringify([...n].slice(-300))); } catch { /* private mode */ } return n; });
   const spawns: MapSpawn[] = useMemo(() => (game.data ? [
-    ...game.data.chests.map((c) => ({ id: c.id, kind: c.kind, at: c.at, opened: c.opened })),
-    ...game.data.events.filter((e) => !e.opened).map((e) => ({ id: e.id, kind: e.kind, at: e.at, opened: false, event: true })),
-  ] : []), [game.data]);
+    ...game.data.chests.filter((c) => !gone.has(c.id)).map((c) => ({ id: c.id, kind: c.kind, at: c.at, opened: c.opened })),
+    ...game.data.events.filter((e) => !e.opened && !gone.has(e.id)).map((e) => ({ id: e.id, kind: e.kind, at: e.at, opened: false, event: true })),
+  ] : []), [game.data, gone]);
   const [quiz, setQuiz] = useState<QuizAsk | null>(null);
   const { run: act, busy: acting } = useAct();
   const reachable = here ? spawns.filter((x) => !x.opened && distanceM(here, x.at) <= SPAWN.reachM + Math.min(here.accuracy ?? 0, 20)) : [];
@@ -236,8 +239,9 @@ function TerritoryGame({ onList }: { onList: () => void }) {
     if (!here) { gps.locate(); toast(t("cs.needGps"), "error"); return; }
     const dist = distanceM(here, x.at);
     if (dist > SPAWN.reachM + Math.min(here.accuracy ?? 0, 20)) { toast(t("cs.far", { d: f.distance(dist) })); setFocus({ point: x.at, zoom: 17, key: `sp${Date.now()}` }); return; }
-    const r = await act(id, { t: "open", id, pos: { lat: here.lat, lng: here.lng, acc: here.accuracy ?? null, mock: gps.fairplay().mock } });
+    const r = await act(id, { t: "open", id, pos: { lat: here.lat, lng: here.lng, acc: here.accuracy ?? null, mock: gps.fairplay().mock } }, undefined, (e) => { if (/g\.e\.(taken|gone)/.test(String((e as Error)?.message))) markGone(id); });
     if (!r) return;
+    markGone(id);
     buzz(30);
     if (r.quiz) setQuiz(r.quiz);
     else if (r.kind === "boost") toast(t("mev.boostOn"));

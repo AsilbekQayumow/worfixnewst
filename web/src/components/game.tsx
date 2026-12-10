@@ -71,7 +71,7 @@ export function useAct() {
   const toast = useToast();
   const errText = useErrorText();
   const [busy, setBusy] = useState<string | null>(null);
-  const run = async (key: string, a: Action, after?: (r: PlayResult) => void) => {
+  const run = async (key: string, a: Action, after?: (r: PlayResult) => void, onError?: (e: unknown) => void) => {
     setBusy(key);
     try {
       const r = await api7.act(a);
@@ -83,7 +83,7 @@ export function useAct() {
       else if (r.coins < 0) toast(t("g.spent", { coins: -r.coins }));
       after?.(r);
       return r;
-    } catch (e) { toast(errText(e), "error"); return null; } finally { setBusy(null); }
+    } catch (e) { onError?.(e); toast(errText(e), "error"); return null; } finally { setBusy(null); }
   };
   return { run, busy };
 }
