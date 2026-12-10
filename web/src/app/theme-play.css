@@ -1136,8 +1136,7 @@ button.link { min-height: 32px; padding-block: 4px; }
 /* v13: phone polish — group actions share the width evenly; chat tabs fit one row */
 @media (max-width: 640px) {
   .g-actions { width: 100%; }
-  .g-actions > :nth-child(-n+3) { flex: 1 1 calc(50% - 8px); justify-content: center; white-space: nowrap; padding-inline: 8px; font-size: 14px; }
-  .g-actions > :first-child:nth-last-child(n+3) { flex-basis: 100%; }
+  .g-actions > :nth-child(-n+3) { flex: 1 1 100%; justify-content: center; }
   .g-actions > :nth-child(n+4) { flex: 0 0 auto; }
   .chat-hub-tabs .grow { min-width: 0; }
   .chat-hub-tabs .tabs { gap: 0; }
