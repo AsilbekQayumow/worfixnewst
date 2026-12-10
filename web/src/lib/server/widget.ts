@@ -7,6 +7,7 @@
  *    mission, my area this month and the community pulse — with every text already in the user's language,
  *    so the native widgets stay simple.
  */
+import { gameDay } from "../game/core";
 import { levelProgress } from "../domain/rewards";
 import { decodeShape, distanceM, seasonOf, type Shape } from "../domain/territory";
 import { treeOf } from "../domain/tree";
@@ -131,13 +132,14 @@ export async function widgetData(db: Firestore, uid: string, here: { lat: number
   const t = (k: string, v?: Record<string, unknown>) => tr(lang, k, v);
   const season = seasonOf(now);
 
-  const [subsSnap, partsSnap, missions, areas, pulse, mine] = await Promise.all([
+  const [subsSnap, partsSnap, missions, areas, pulse, mine, playDoc] = await Promise.all([
     db.collection("submissions").where("userId", "==", uid).get(),
     db.collection("participants").where("userId", "==", uid).get(),
     openMissions(db),
     seasonAreas(db, season),
     weekPulse(db, now),
     db.doc(`territories/${season}_${uid}`).get(),
+    db.doc(`play/${uid}`).get(),
   ]);
 
   // Tree, streak, level
@@ -163,8 +165,14 @@ export async function widgetData(db: Firestore, uid: string, here: { lat: number
   const sorted = [...areas].sort((a, b) => b.areaM2 - a.areaM2);
   const rank = shape ? sorted.findIndex((a) => a.userId === uid) + 1 : 0;
 
+  // v13: today's gift and ground that was taken and can still be won back with a mission (24 hours)
+  const play = playDoc.data() as { chestDay?: string | null; streak?: number } | undefined;
+  const giftReady = play?.chestDay !== gameDay(now);
+  const open24 = (terr?.pending ?? []).filter((x) => now - Date.parse(x.at) < 86_400_000);
+  const leftMs = open24.length ? Math.max(...open24.map((x) => Date.parse(x.at) + 86_400_000 - now)) : 0;
+
   return {
-    v: 1,
+    v: 2,
     lang,
     updatedAt: new Date(now).toISOString(),
     name: u.fullName,
@@ -191,11 +199,13 @@ export async function widgetData(db: Firestore, uid: string, here: { lat: number
     area: shape && terr ? {
       m2: Math.round(terr.areaM2), text: area(terr.areaM2), rank, rankText: rank ? t("wg.rank", { n: rank }) : "", ...unitRings(shape),
     } : null,
+    gift: { ready: giftReady, text: giftReady ? t("wg.giftReady") : t("wg.giftDone"), hint: giftReady ? t("wg.giftTap") : t("wg.giftTomorrow") },
+    defend: open24.length ? { count: open24.length, hours: Math.max(1, Math.ceil(leftMs / 3_600_000)), text: t("wg.defend", { n: open24.length }), hint: t("wg.defendHint", { h: Math.max(1, Math.ceil(leftMs / 3_600_000)) }) } : null,
     pulse: { ...pulse, missionsText: t("pc.missions"), peopleText: t("pc.people"), hoursText: t("pc.hours") },
     labels: {
       tree: t("tree.title"), streak: t("wg.streak"), level: t("wg.level"), mission: t("wg.mission"), join: t("wg.join"),
       area: t("wg.area"), pulse: t("pc.title"), noMission: t("wg.noMission"), noArea: t("wg.noArea"), walk: t("wg.walk"),
-      open: t("wg.open"), signIn: t("wg.signIn"),
+      open: t("wg.open"), signIn: t("wg.signIn"), today: t("wg.today"), quick: t("wg.quick"), play: t("wg.play"), missions: t("wg.missions"), map: t("wg.mapShort"),
     },
   };
 }

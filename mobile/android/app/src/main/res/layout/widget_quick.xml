@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal"
+    android:background="@drawable/w_card" android:padding="10dp" android:gravity="center">
+    <LinearLayout android:id="@+id/q_walk" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+        <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/w_chip">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:src="@drawable/ic_w_footprints" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/q_walk_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text=""
+            android:textColor="@color/w_ink" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/q_missions" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+        <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/w_chip_sky">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:src="@drawable/ic_w_pin_color" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/q_missions_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text=""
+            android:textColor="@color/w_ink" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/q_map" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+        <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/w_chip_sun">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:src="@drawable/ic_w_map_color" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/q_map_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text=""
+            android:textColor="@color/w_ink" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/q_play" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+        <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/w_chip_berry">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" android:src="@drawable/ic_w_gift" android:contentDescription="@null" />
+        </FrameLayout>
+        <TextView android:id="@+id/q_play_t" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text=""
+            android:textColor="@color/w_ink" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" />
+    </LinearLayout>
+</LinearLayout>

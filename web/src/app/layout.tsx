@@ -31,6 +31,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="uz" suppressHydrationWarning>
       <head>
+        {/* v13: open the connections the app needs at once (Firestore, sign-in) instead of when the first request is made */}
+        {process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID && <>
+          <link rel="preconnect" href="https://firestore.googleapis.com" crossOrigin="" />
+          <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossOrigin="" />
+          <link rel="preconnect" href="https://securetoken.googleapis.com" crossOrigin="" />
+        </>}
         <script
           // Set the theme before paint so dark-mode users don't see a light flash.
           dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("worfix.theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;var l=localStorage.getItem("worfix.lang");if(l)document.documentElement.lang=l}catch(e){}${SEASON_SCRIPT}` }}

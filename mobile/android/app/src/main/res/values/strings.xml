@@ -15,6 +15,10 @@
     <string name="widget_area_desc">Bu oy olgan hududingiz va o\'rningiz</string>
     <string name="widget_pulse">Jamoa pulsi</string>
     <string name="widget_pulse_desc">Shu hafta platformada qilingan ishlar</string>
+    <string name="widget_today">Bugun</string>
+    <string name="widget_today_desc">Kunlik sovg\'a, seriya va qaytarib olish vaqti</string>
+    <string name="widget_quick">Tezkor tugmalar</string>
+    <string name="widget_quick_desc">Yurish, missiyalar, xarita va o\'yinga bir bosishda</string>
     <string name="widget_sign_in">Ko\'rish uchun WORFIX ilovasiga kiring</string>
     <string name="widget_loading">Yuklanmoqda…</string>
     <string name="shortcut_map">Xarita</string>

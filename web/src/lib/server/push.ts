@@ -10,8 +10,11 @@
  *
  * Uses the same service account as Firestore (FIREBASE_SERVICE_ACCOUNT); the cloud-platform scope covers FCM.
  */
+import { gameDay } from "../game/core";
+import { seasonOf } from "../domain/territory";
+import type { Submission, Territory } from "../domain/types";
 import { DICT } from "../i18n/dict";
-import type { Lang, Message, Notification, UserProfile } from "../domain/types";
+import type { Group, GroupMessage, Lang, Message, Notification, UserProfile } from "../domain/types";
 import { adminDb, adminReady, caller, notConfigured, tooMany } from "./admin";
 import type { Firestore } from "./firestore-rest";
 import { EMAIL, EMAIL_NOTIFICATIONS, mailReady, notificationEmail, sendMail, siteUrl } from "./mail";
@@ -148,7 +151,7 @@ export async function handlePushSend(req: Request): Promise<Response> {
   const uid = await caller(req);
   if (!uid) return json({ error: "e.signIn" }, 401);
   if (tooMany(`pushsend:${uid}`, 40)) return json({ error: "ai.tooMany" }, 429);
-  const body = (await req.json().catch(() => ({}))) as { notifications?: unknown; messages?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { notifications?: unknown; messages?: unknown; groupMessages?: unknown };
   const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && /^[\w-]{4,80}$/.test(x)).slice(0, 60) : []);
   const db = adminDb();
   const now = Date.now();
@@ -178,6 +181,23 @@ export async function handlePushSend(req: Request): Promise<Response> {
       sent += await sendToUser(db, to, { title: from?.fullName ?? "WORFIX", body: text.length > 140 ? `${text.slice(0, 137)}…` : text, link: `/app/chat/${uid}`, tag: `chat_${uid}` });
     }
   }
+
+  // v13: group chat — everyone else in the group, one push per message, grouped per group on the phone
+  for (const id of ids(body.groupMessages)) {
+    const m = (await db.doc(`groupMessages/${id}`).get()).data() as GroupMessage | undefined;
+    if (!m || m.from !== uid || m.kind !== "text" || m.hiddenAt || now - Date.parse(m.createdAt) > FRESH_MS) continue;
+    const g = (await db.doc(`groups/${m.groupId}`).get()).data() as Group | undefined;
+    if (!g || !g.members.includes(uid)) continue;
+    if (!(await claim(db, `gm_${id}`))) continue;
+    const from = await person(uid);
+    const first = (from?.fullName ?? "WORFIX").split(/\s+/)[0];
+    const text = m.text.replace(/\s+/g, " ").trim();
+    for (const to of g.members.filter((p) => p !== uid).slice(0, 60)) {
+      const u = await person(to);
+      if (!u || u.status !== "active") continue;
+      sent += await sendToUser(db, to, { title: g.name, body: `${first}: ${text.length > 120 ? `${text.slice(0, 117)}…` : text}`, link: `/app/groups/${g.id}`, tag: `group_${g.id}` });
+    }
+  }
   return json({ ok: true, sent });
 }
 
@@ -199,4 +219,46 @@ export async function runStreakReminders(now = Date.now(), given?: Firestore) {
     sent += await sendToUser(db, u.id, { title: tr(lang, "push.streak.t", { n: u.streak }), body: tr(lang, "push.streak.b"), link: "/app/map", tag: "streak" });
   }
   return { day: today, candidates: snap.size, sent };
+}
+
+/** v13: 18:00 — people who opened yesterday's gift but not today's (a streak worth keeping) get one nudge. */
+export async function runGiftReminders(now = Date.now(), given?: Firestore) {
+  if (!given && !adminReady()) return { skipped: "not configured" };
+  const db = given ?? adminDb();
+  const today = gameDay(now), yesterday = gameDay(now - 86_400_000);
+  const snap = await db.collection("play").where("chestDay", "==", yesterday).get();
+  let sent = 0;
+  for (const d of snap.docs) {
+    const uid = d.id;
+    if (!(await claim(db, `g_${uid}_${today}`))) continue;
+    const u = (await db.doc(`users/${uid}`).get()).data() as UserProfile | undefined;
+    if (!u || u.status !== "active") continue;
+    const lang = langOf(u);
+    sent += await sendToUser(db, uid, { title: tr(lang, "push.gift.t"), body: tr(lang, "push.gift.b"), link: "/app/map", tag: "gift" });
+  }
+  return { day: today, candidates: snap.size, sent };
+}
+
+/** v13: ground taken from someone is theirs to win back for 24 h; about 3 h before it is lost for good, remind once. */
+export async function runDefenseReminders(now = Date.now(), given?: Firestore) {
+  if (!given && !adminReady()) return { skipped: "not configured" };
+  const db = given ?? adminDb();
+  const snap = await db.collection("territories").where("season", "==", seasonOf(now)).get();
+  let sent = 0;
+  for (const d of snap.docs) {
+    const t = d.data() as Territory;
+    const due = (t.pending ?? []).filter((p) => { const left = Date.parse(p.at) + 86_400_000 - now; return left > 0 && left <= 3 * 3_600_000; });
+    if (!due.length) continue;
+    const first = Math.min(...due.map((p) => Date.parse(p.at)));
+    if (!(await claim(db, `d_${t.userId}_${first}`))) continue;
+    const subs = (await db.collection("submissions").where("userId", "==", t.userId).get()).docs.map((x) => x.data() as Submission);
+    // already submitted something since the loss: it is in review, no need to nag
+    if (subs.some((x) => Date.parse(x.timestamp) >= first)) continue;
+    const u = (await db.doc(`users/${t.userId}`).get()).data() as UserProfile | undefined;
+    if (!u || u.status !== "active") continue;
+    const lang = langOf(u);
+    const hours = Math.max(1, Math.ceil((first + 86_400_000 - now) / 3_600_000));
+    sent += await sendToUser(db, t.userId, { title: tr(lang, "push.defend.t", { n: due.length }), body: tr(lang, "push.defend.b", { h: hours }), link: "/app/missions", tag: "defend" });
+  }
+  return { checked: snap.size, sent };
 }

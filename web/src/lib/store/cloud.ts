@@ -42,6 +42,8 @@ const PRIVATE = [
 ] as const;
 /** v3: read per group the signed-in user belongs to (see followGroups). */
 const PER_GROUP = ["groupMessages", "groupCodes"] as const;
+/** v13: what the first screens need (the app waits for these only). */
+const FIRST = new Set<string>(["missions", "organizations", "users", "participants", "submissions", "notifications", "play", "groups", "friendships"]);
 export const SYNCED = [...PUBLIC, ...PRIVATE, ...PER_GROUP] as const;
 export type SyncedName = (typeof SYNCED)[number];
 type Doc = { id: string };
@@ -104,23 +106,41 @@ function refsFor(name: SyncedName, uid?: string): Query[] {
   return [c];
 }
 
+/**
+ * v13 (faster start): where the whole-collection query was refused for this person, remembered for a day, so the next
+ * launch goes straight to the filtered query instead of waiting for a "permission denied" round trip first.
+ */
+const DENIED_KEY = "worfix.denied.v1";
+const DENIED_TTL = 24 * 3_600_000;
+function deniedMemo(uid: string): Record<string, number> {
+  try { const m = JSON.parse(localStorage.getItem(DENIED_KEY) ?? "{}") as Record<string, Record<string, number>>; return m[uid] ?? {}; } catch { return {}; }
+}
+function rememberDenied(uid: string, name: string) {
+  try {
+    const m = JSON.parse(localStorage.getItem(DENIED_KEY) ?? "{}") as Record<string, Record<string, number>>;
+    m[uid] = { ...(m[uid] ?? {}), [name]: Date.now() };
+    localStorage.setItem(DENIED_KEY, JSON.stringify({ [uid]: m[uid] }));
+  } catch { /* private mode */ }
+}
+
 function listen(name: SyncedName, uid?: string, refs: Query[] = refsFor(name, uid)) {
   let done!: () => void;
   const first = new Promise<void>((r) => (done = r));
   let unsub: Unsubscribe = () => {};
+  const skip = uid && refs.length > 1 && Date.now() - (deniedMemo(uid)[name] ?? 0) < DENIED_TTL ? 1 : 0;
   const attempt = (i: number) => {
     unsub = onSnapshot(
       refs[i],
       (snap) => { handlers.onData(name, snap.docs.map((d) => d.data() as Doc)); done(); },
       (err) => {
-        if (err.code === "permission-denied" && i + 1 < refs.length) { attempt(i + 1); return; }
+        if (err.code === "permission-denied" && i + 1 < refs.length) { if (uid && i === 0) rememberDenied(uid, name); attempt(i + 1); return; }
         if (err.code !== "permission-denied") console.warn(`[worfix] listener "${name}" failed:`, err.message);
         handlers.onData(name, []);
         done();
       },
     );
   };
-  attempt(0);
+  attempt(skip);
   return { unsub: () => unsub(), first };
 }
 
@@ -173,7 +193,13 @@ export function start(h: typeof handlers) {
       ...h,
       onData(name, docs) { h.onData(name, docs); if (name === "groups") followGroups(docs); },
     };
-    const pub = PUBLIC.map((n) => listen(n));
+    // v13 (faster start): only what the first screens need blocks the app; everything else starts right after and
+    // fills in as it arrives (every screen re-reads the store when it changes).
+    const pubNow = PUBLIC.filter((n) => FIRST.has(n)).map((n) => listen(n));
+    const startLater = (uid?: string) => {
+      const ls = uid ? PRIVATE.filter((n) => !FIRST.has(n)).map((n) => listen(n, uid)) : PUBLIC.filter((n) => !FIRST.has(n)).map((n) => listen(n));
+      if (uid) privateUnsubs.push(...ls.map((l) => l.unsub));
+    };
     const authKnown = new Promise<void>((resolve) => {
       onAuthStateChanged(auth, (u) => {
         authUser = u;
@@ -181,9 +207,9 @@ export function start(h: typeof handlers) {
         privateUnsubs = [];
         stopGroups();
         if (u) {
-          const ls = PRIVATE.map((n) => listen(n, u.uid));
+          const ls = PRIVATE.filter((n) => FIRST.has(n)).map((n) => listen(n, u.uid));
           privateUnsubs = ls.map((l) => l.unsub);
-          privateReady = Promise.all(ls.map((l) => l.first)).then(() => undefined);
+          privateReady = Promise.all(ls.map((l) => l.first)).then(() => { if (authUser === u) startLater(u.uid); });
         } else {
           [...PRIVATE, ...PER_GROUP].forEach((n) => handlers.onData(n, []));
           privateReady = Promise.resolve();
@@ -191,7 +217,8 @@ export function start(h: typeof handlers) {
         resolve();
       });
     });
-    await Promise.all([...pub.map((l) => l.first), authKnown]);
+    await Promise.all([...pubNow.map((l) => l.first), authKnown]);
+    startLater();
     await privateReady;
   })();
   return started;
@@ -332,11 +359,12 @@ async function pushNew(ops: { name: SyncedName; id: string; data: Doc | null }[]
   const uid = authUser?.uid;
   if (!uid) return;
   const had = (name: SyncedName) => new Set((before[name] ?? []).map((d) => d.id));
-  const oldN = had("notifications"), oldM = had("messages");
+  const oldN = had("notifications"), oldM = had("messages"), oldG = had("groupMessages");
   const notifications = ops.filter((o) => o.name === "notifications" && o.data && !oldN.has(o.id) && (o.data as unknown as { userId: string }).userId !== uid).map((o) => o.id);
   const messages = ops.filter((o) => o.name === "messages" && o.data && !oldM.has(o.id) && (o.data as unknown as { from: string }).from === uid).map((o) => o.id);
-  if (!notifications.length && !messages.length) return;
-  await callFunction("push-send", { notifications, messages }).catch(() => undefined);
+  const groupMessages = ops.filter((o) => o.name === "groupMessages" && o.data && !oldG.has(o.id) && (o.data as unknown as { from: string; kind: string }).from === uid && (o.data as unknown as { kind: string }).kind === "text").map((o) => o.id);
+  if (!notifications.length && !messages.length && !groupMessages.length) return;
+  await callFunction("push-send", { notifications, messages, groupMessages }).catch(() => undefined);
 }
 
 /** Writes exactly the documents that differ between two snapshots (≤ 450 writes per batch). */

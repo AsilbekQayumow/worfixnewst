@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/w_root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/w_card" android:padding="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/w_chip_flame">
+            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center" android:src="@drawable/ic_w_gift" android:contentDescription="@null" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="10dp">
+            <TextView android:id="@+id/t_gift" android:layout_width="match_parent" android:layout_height="wrap_content" android:text=""
+                android:textColor="@color/w_ink" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/t_gift_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:text=""
+                android:textColor="@color/w_muted" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/t_defend_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+        android:layout_marginTop="10dp" android:background="@drawable/w_tile" android:padding="10dp" android:visibility="gone">
+        <TextView android:id="@+id/t_defend" android:layout_width="match_parent" android:layout_height="wrap_content" android:text=""
+            android:textColor="@color/worfix_coral" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/t_defend_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:text=""
+            android:textColor="@color/w_muted" android:textSize="11sp" android:maxLines="2" android:ellipsize="end" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/t_streak_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+        android:layout_marginTop="10dp" android:gravity="center_vertical">
+        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_w_flame_color" android:contentDescription="@null" />
+        <TextView android:id="@+id/t_streak" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text=""
+            android:textColor="@color/w_ink" android:textSize="12sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/t_level" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=""
+            android:textColor="@color/w_muted" android:textSize="11sp" android:maxLines="1" />
+    </LinearLayout>
+</LinearLayout>

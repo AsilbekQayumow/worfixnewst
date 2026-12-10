@@ -33,7 +33,7 @@ public final class WidgetRepo {
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static volatile long lastFetch = 0;
 
-    static final Class<?>[] PROVIDERS = { TreeWidget.class, StreakWidget.class, MissionWidget.class, AreaWidget.class, PulseWidget.class };
+    static final Class<?>[] PROVIDERS = { TreeWidget.class, StreakWidget.class, MissionWidget.class, AreaWidget.class, PulseWidget.class, TodayWidget.class, QuickWidget.class };
 
     public static SharedPreferences prefs(Context c) { return c.getSharedPreferences("worfix_widgets", Context.MODE_PRIVATE); }
 

@@ -99,6 +99,9 @@ test("widget data: tree, streak, level, nearest mission, my area and the week, i
 
   // Russian reader, no area, streak broken (last approval 3 days ago)
   db.set("users/u2", user("u2", { language: "ru", lastApprovedDay: "2026-11-21", streak: 5 }));
+  assert.equal(d.v, 2);
+  assert.equal(typeof d.gift.ready, "boolean");
+  assert.ok(d.gift.text.length > 0 && d.labels.missions.length > 0);
   const r = (await widgetData(asDb(db), "u2", null, NOW))!;
   assert.equal(r.streak.days, 0);
   assert.equal(r.area, null);

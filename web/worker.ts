@@ -11,7 +11,7 @@ import nextApp from "./.open-next/worker.js";
 import bracketChunks from "./.open-next/bracket-chunks.json";
 import { FUNCTIONS } from "./src/lib/server/functions";
 import { runTerritoryDecay } from "./src/lib/server/handlers";
-import { runStreakReminders } from "./src/lib/server/push";
+import { runDefenseReminders, runGiftReminders, runStreakReminders } from "./src/lib/server/push";
 import { runMissionReminders } from "./src/lib/server/v6";
 import { runGameTick } from "./src/lib/server/v7";
 
@@ -92,10 +92,14 @@ export default {
   async scheduled(event: { cron?: string }, env: Env, ctx: Ctx) {
     useEnv(env);
     // 13:00 UTC (18:00 in Tashkent): "your streak ends today" pushes; every other cron: the territory decay.
-    if (event.cron === "0 13 * * *") ctx.waitUntil(runStreakReminders().then((r) => console.log("[streak-reminders]", JSON.stringify(r))));
+    if (event.cron === "0 13 * * *") {
+      ctx.waitUntil(runStreakReminders().then((r) => console.log("[streak-reminders]", JSON.stringify(r))));
+      ctx.waitUntil(runGiftReminders().then((r) => console.log("[gift-reminders]", JSON.stringify(r))).catch((e) => console.error("[gift-reminders]", e)));
+    }
     // v6: "ending soon" mission reminders, every 30 minutes
     // v7: the game tick (heat map, mahalla battles, duels) runs on the same cron
     else if (event.cron === "*/30 * * * *") {
+      ctx.waitUntil(runDefenseReminders().then((r) => console.log("[defense-reminders]", JSON.stringify(r))).catch((e) => console.error("[defense-reminders]", e)));
       ctx.waitUntil(runMissionReminders().then((r) => console.log("[mission-reminders]", JSON.stringify(r))));
       ctx.waitUntil(runGameTick().then((r) => console.log("[game-tick]", JSON.stringify(r))).catch((e) => console.error("[game-tick]", e)));
     }
