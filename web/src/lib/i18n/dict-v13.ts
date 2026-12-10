@@ -52,4 +52,7 @@ export const R13: Record<string, T> = {
   "tm.defend": ["Missiya bajarib joyni qaytaring", "Верните место миссией", "Win it back with a mission"],
   "tm.defendTitle": ["{n} ta joyingiz olingan", "У вас забрали места: {n}", "{n} of your spots were taken"],
   "tm.defendBody": ["{time} ichida missiya yuboring — tasdiqlansa, joylar qaytadi.", "Отправьте миссию за {time} — после подтверждения места вернутся.", "Submit a mission within {time} — once approved, the ground comes back."],
+  "set.contact": ["Biz bilan bog'lanish", "Связаться с нами", "Contact us"],
+  "set.contactSub": ["Savol yoki muammo bo'lsa, yozing — javob beramiz.", "Есть вопрос или проблема — напишите, мы ответим.", "A question or a problem? Write to us and we will reply."],
+  "set.contactForm": ["Xabar yozish", "Написать сообщение", "Send a message"],
 };

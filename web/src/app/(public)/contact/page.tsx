@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Button, Notice, TextArea, TextInput } from "@/components/ui";
 import { useErrorText, useI18n } from "@/lib/i18n";
 
-const TEAM_EMAIL = "asilbekqayumov28@gmail.com";
+import { SUPPORT_EMAIL } from "@/lib/contact";
+const TEAM_EMAIL = SUPPORT_EMAIL;
 
 export default function ContactPage() {
   const { t, lang } = useI18n();

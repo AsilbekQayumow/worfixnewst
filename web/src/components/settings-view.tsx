@@ -6,6 +6,7 @@ import { useErrorText, useI18n } from "@/lib/i18n";
 import { api, ValidationError } from "@/lib/store/api";
 import { FIREBASE } from "@/lib/store/db";
 import { isNative } from "@/lib/native";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 import { AppSettings } from "./app-settings";
 import { NotifySettings, SkillsSettings } from "./settings-v6";
 import { Icon, type IconName } from "./icons";
@@ -104,6 +105,13 @@ export function SettingsView() {
     <div className="stack g24 enter">
       <PageHead title={t("nav.settings")} />
       <Tabs value={tab} onChange={setTab} items={SET_TABS.filter((k) => volunteer || k !== "profile").map((k) => ({ value: k, label: t(`set.tab.${k}`) }))} />
+
+      <Section group="general" id="contact" title={t("set.contact")} sub={t("set.contactSub")}>
+        <div className="row g8 wrap">
+          <a className="btn" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("WORFIX: " + (me?.fullName ?? ""))}`}><Icon name="mail" size={16} />{SUPPORT_EMAIL}</a>
+          <a className="btn" href="/contact"><Icon name="message" size={16} />{t("set.contactForm")}</a>
+        </div>
+      </Section>
 
       <Section group="general" id="language" title={t("set.language")} sub={t("set.languageSub")}>
         <div className="stack g16">
