@@ -177,6 +177,22 @@ function TerritoryGame({ onList }: { onList: () => void }) {
     id: m.id, title: m.title, category: m.category, coordinates: m.coordinates, inMyArea: m.inMyArea, firstLook: Boolean(m.firstLookUntil), joined: m.joined,
   }] : []), [d]);
   const here = gps.me;
+  // v13: the map opens where you were last time, then flies to you as soon as the GPS answers (once) — no more hunting for yourself
+  const LASTPOS_KEY = "worfix.lastpos";
+  const flewToMe = useRef(false);
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LASTPOS_KEY) ?? "null") as { lat: number; lng: number } | null;
+      if (raw && Number.isFinite(raw.lat) && Number.isFinite(raw.lng)) setFocus((f) => f ?? { point: { lat: raw.lat, lng: raw.lng }, zoom: 16, key: "last" });
+    } catch { /* ignore */ }
+  }, []);
+  useEffect(() => {
+    if (!here) return;
+    try { localStorage.setItem(LASTPOS_KEY, JSON.stringify({ lat: here.lat, lng: here.lng })); } catch { /* private mode */ }
+    if (flewToMe.current) return;
+    flewToMe.current = true;
+    setFocus((f) => (f && f.key !== "last" && f.key !== "me0" ? f : { point: { lat: here.lat, lng: here.lng }, zoom: 16, key: "me0" }));
+  }, [here]);
   const sorted = useMemo(() => [...(d?.missions ?? [])].sort((a, b) =>
     Number(b.inMyArea) - Number(a.inMyArea) || (here && a.coordinates && b.coordinates ? distanceM(here, a.coordinates) - distanceM(here, b.coordinates) : Date.parse(a.date) - Date.parse(b.date))), [d, here]);
   const sel = d?.missions.find((m) => m.id === selected) ?? null;
