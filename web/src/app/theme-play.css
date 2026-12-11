@@ -1271,3 +1271,22 @@ button.link { min-height: 32px; padding-block: 4px; }
 
 /* ===== v13: selected chips follow the brand, not the old blue ===== */
 :root:not(#_) .chip[aria-pressed="true"], :root:not(#_) .chip[aria-selected="true"] { background: linear-gradient(135deg, var(--brand-a, #086B2E), var(--brand-b, #4DAA27)); border-color: transparent; color: #fff; box-shadow: 0 6px 16px -8px rgba(8,107,46,.55); }
+
+/* ===== v13: full-platform pass ===== */
+/* selection, focus and "me" states follow the brand green, not the old blue */
+:root:not(#_) .radio-card[data-on="true"] { border-color: var(--brand-a, #086B2E); background: color-mix(in oklab, var(--brand-b, #4DAA27) 14%, var(--surface)); box-shadow: 0 3px 0 color-mix(in oklab, var(--brand-a, #086B2E) 60%, transparent); }
+:root:not(#_) .input:focus, :root:not(#_) .select:focus, :root:not(#_) .textarea:focus { border-color: var(--brand-b, #4DAA27); box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand-b, #4DAA27) 22%, transparent); }
+:root:not(#_) .board .row-item[data-me] { background: color-mix(in oklab, var(--brand-b, #4DAA27) 12%, var(--surface)); }
+:root:not(#_) .quiz7-opt[data-picked] { border-color: var(--brand-b, #4DAA27); }
+:root:not(#_) .empty svg { color: var(--brand-b, #4DAA27); }
+:root:not(#_) .choice.is-on, :root:not(#_) .choice:has(input:checked) { border-color: var(--brand-b, #4DAA27); background: color-mix(in oklab, var(--brand-b, #4DAA27) 12%, var(--surface)); }
+/* the white help button on the green home card was white on white */
+:root:not(#_) .hello5-actions .btn-secondary { background: rgba(255,255,255,.94); color: #0b5e24; border-color: transparent; }
+:root:not(#_) .hello5-actions .btn-secondary svg { color: #0b5e24; }
+/* two long buttons side by side (group invite): the main one takes the line, the other sits under it */
+.row.g8:has(> .btn-primary.btn-sm.grow) { flex-wrap: wrap; }
+.row.g8 > .btn-primary.btn-sm.grow { flex: 1 1 100%; }
+/* short action buttons keep their label on one line and wrap as whole buttons */
+.row.wrap > .btn:not(.grow):not(.btn-block) { white-space: nowrap; }
+:root:not(#_) .hello5 .t-h1 { -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
+@media (min-width: 900px) { :root:not(#_) .hello5-chips { padding-right: 104px; } }
