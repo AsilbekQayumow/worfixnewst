@@ -1287,6 +1287,6 @@ button.link { min-height: 32px; padding-block: 4px; }
 .row.g8:has(> .btn-primary.btn-sm.grow) { flex-wrap: wrap; }
 .row.g8 > .btn-primary.btn-sm.grow { flex: 1 1 100%; }
 /* short action buttons keep their label on one line and wrap as whole buttons */
-.row.wrap > .btn:not(.grow):not(.btn-block) { white-space: nowrap; }
+.row.wrap > .btn:not(.grow):not(.btn-block) { max-width: 100%; white-space: normal; text-align: center; }
 :root:not(#_) .hello5 .t-h1 { -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
 @media (min-width: 900px) { :root:not(#_) .hello5-chips { padding-right: 104px; } }
