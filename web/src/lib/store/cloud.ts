@@ -56,7 +56,7 @@ function init() {
     const app = getApps()[0] ?? initializeApp(config);
     auth = getAuth(app);
     // v6 (offline): seen data and queued writes survive a reload, in IndexedDB, shared across tabs
-    try { fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+    try { fs = initializeFirestore(app, { experimentalAutoDetectLongPolling: true, localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
     catch { fs = getFirestore(app); }
     if (typeof window !== "undefined") {
       const settle = () => { if (navigator.onLine) void waitForPendingWrites(fs).then(clearWaiting).catch(() => undefined); };

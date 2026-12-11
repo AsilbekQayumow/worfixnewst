@@ -12,6 +12,7 @@ import { Icon, type IconName } from "./icons";
 import { useMe, useTheme } from "./providers";
 import { Avatar, Coins, useToast } from "./ui";
 import { BootSplash } from "./boot-splash";
+import { api7 } from "@/lib/store/api7";
 import { LangSwitch } from "./lang-switch";
 import { DemoBanner } from "./demo-banner";
 import { LevelUp } from "./level-up";
@@ -142,6 +143,16 @@ function ShellInner({ area, children }: { area: Area; children: ReactNode }) {
     }, 600);
     return () => window.clearTimeout(id);
   }, [me?.id, me?.xp, me?.level]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // v13: your game state is re-read from the server when the app opens and each time you come back to it
+  useEffect(() => {
+    if (!me?.id) return;
+    let last = 0;
+    const go = () => { if (document.visibilityState === "visible" && Date.now() - last > 15_000) { last = Date.now(); void api7.refreshPlay(); } };
+    go();
+    document.addEventListener("visibilitychange", go);
+    return () => document.removeEventListener("visibilitychange", go);
+  }, [me?.id]);
 
   useEffect(() => {
     if (me === undefined) return;

@@ -109,6 +109,7 @@ export function SettingsView() {
       <Section group="general" id="contact" title={t("set.contact")} sub={t("set.contactSub")}>
         <div className="row g8 wrap">
           <a className="btn" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("WORFIX: " + (me?.fullName ?? ""))}`}><Icon name="mail" size={16} />{SUPPORT_EMAIL}</a>
+          <a className="btn" href="/download"><Icon name="download" size={16} />{t("dl.nav")}</a>
           <a className="btn" href="/contact"><Icon name="message" size={16} />{t("set.contactForm")}</a>
         </div>
       </Section>

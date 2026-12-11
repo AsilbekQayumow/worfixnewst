@@ -145,13 +145,26 @@ export const api7 = {
     };
   },
 
+  /** v13: reads the person's game state straight from the server and shows it (a listener that lagged or missed a change can no longer leave a stale "Open" button). */
+  async refreshPlay() {
+    if (!FIREBASE) return;
+    const id = cloud.currentUid();
+    if (!id) return;
+    const doc = await cloud.fetchDoc<PlayState>("play", id);
+    if (doc) patchLocal("play", { ...(doc as unknown as Record<string, unknown>), id });
+  },
+
   /** Runs one game action. Firebase: on the server; demo: here. */
   async act(action: Action): Promise<PlayResult> {
     await ready();
     if (FIREBASE) {
       const res = await cloud.callFunction("play", action);
       const body = (await res.json().catch(() => ({}))) as Result & { error?: string; points?: number };
-      if (!res.ok) throw new DomainError("conflict", body.error ?? "e.generic");
+      if (!res.ok) {
+        // v13: the server knows better than this screen: it said "already open / taken / done", so show what it holds right now
+        void this.refreshPlay();
+        throw new DomainError("conflict", body.error ?? "e.generic");
+      }
       // show the new state at once (the Firestore listeners confirm it a moment later)
       const me = readSession(getDB());
       if (body.play) patchLocal("play", body.play as unknown as PlayState & Record<string, unknown>);

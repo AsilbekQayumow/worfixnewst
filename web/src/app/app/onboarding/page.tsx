@@ -14,7 +14,7 @@ export default function Onboarding() {
     <div style={{ maxWidth: 760 }}>
       <PageHead title={t("ob.title")} sub={t("ob.sub")} />
       <div className="card pad-lg">
-        <ProfileForm me={me} onboarding onSaved={() => { reload(); router.replace("/app"); }} />
+        <ProfileForm me={me} onboarding onSaved={() => { try { if (!localStorage.getItem("worfix.promo.app")) localStorage.setItem("worfix.promo.app", "pending"); } catch { /* ignore */ } reload(); router.replace("/app"); }} />
       </div>
     </div>
   );

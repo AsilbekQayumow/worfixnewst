@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths: ["mobile/**", ".github/workflows/android.yml"]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,3 +34,12 @@ jobs:
         with:
           name: WORFIX-android-debug
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+      # A fixed public link for the website's download button: .../releases/download/app-latest/WORFIX.apk
+      - name: Publish to the app-latest release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk WORFIX.apk
+          gh release view app-latest >/dev/null 2>&1 || gh release create app-latest --title "WORFIX Android (latest)" --notes "Latest Android build, installable APK. Updated on every release of the app."
+          gh release upload app-latest WORFIX.apk --clobber
