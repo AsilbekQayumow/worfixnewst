@@ -1,0 +1,25 @@
+"use client";
+
+/**
+ * v13: the screen you see while the app signs you in and loads. Brand green, the logo breathing inside an orbiting ring,
+ * a light sweep across the mark, and soft leaves rising. Pure CSS (no JS timers), calm under "reduce motion".
+ */
+export function BootSplash() {
+  return (
+    <div className="boot" role="status" aria-label="WORFIX" aria-busy>
+      <div className="boot-leaves" aria-hidden>
+        {Array.from({ length: 9 }, (_, i) => <i key={i} style={{ ["--i" as string]: i }} />)}
+      </div>
+      <div className="boot-core">
+        <span className="boot-ring" aria-hidden />
+        <span className="boot-ring boot-ring2" aria-hidden />
+        <div className="boot-mark">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/worfix-logo.svg" alt="" width={168} height={89} draggable={false} />
+        </div>
+      </div>
+      <div className="boot-word" aria-hidden>WORFIX</div>
+      <div className="boot-bar" aria-hidden><span /></div>
+    </div>
+  );
+}

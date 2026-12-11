@@ -10,7 +10,8 @@ import { useApi } from "@/lib/store/hooks";
 import { Logo } from "./brand";
 import { Icon, type IconName } from "./icons";
 import { useMe, useTheme } from "./providers";
-import { Avatar, Coins, Skeleton, useToast } from "./ui";
+import { Avatar, Coins, useToast } from "./ui";
+import { BootSplash } from "./boot-splash";
 import { LangSwitch } from "./lang-switch";
 import { DemoBanner } from "./demo-banner";
 import { LevelUp } from "./level-up";
@@ -150,7 +151,7 @@ function ShellInner({ area, children }: { area: Area; children: ReactNode }) {
   }, [me, area, path, router]);
 
   if (!me || !canEnterArea(me.role, area)) {
-    return <div className="container" style={{ paddingTop: 80, maxWidth: 560 }}><Skeleton rows={4} /></div>;
+    return <BootSplash />;
   }
 
   // A full navigation: the shell must not redirect to /login while the session ends.

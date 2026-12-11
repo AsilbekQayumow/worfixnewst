@@ -1231,3 +1231,34 @@ button.link { min-height: 32px; padding-block: 4px; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root:not(#_) .topbar, :root:not(#_) .mapx-tools, :root:not(#_) .mapx-locate, :root:not(#_) .mapx-panel, :root:not(#_) .dialog, :root:not(#_) .btn-secondary { background: var(--surface); }
 }
+
+/* ===== v13: boot splash ===== */
+.boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; justify-items: center; gap: 22px; overflow: hidden;
+  background: radial-gradient(120% 90% at 28% 12%, #3f9a4a 0%, #14802f 42%, #055a28 100%); color: #fff; animation: boot-in .35s ease-out both; }
+.boot-core { position: relative; width: 220px; height: 220px; display: grid; place-items: center; }
+.boot-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent;
+  background: conic-gradient(from 0deg, rgba(255,255,255,0) 0 55%, rgba(255,255,255,.95) 100%) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) exclude, linear-gradient(#000 0 0) padding-box;
+  -webkit-mask-composite: xor; mask-composite: exclude; animation: boot-spin 1.5s linear infinite; }
+.boot-ring2 { inset: 22px; opacity: .55; animation-duration: 2.3s; animation-direction: reverse; }
+.boot-mark { position: relative; width: 168px; animation: boot-breathe 2s ease-in-out infinite; }
+.boot-mark img { display: block; width: 100%; height: auto; filter: brightness(0) invert(1) drop-shadow(0 8px 18px rgba(0,40,15,.45)); user-select: none; }
+.boot-mark::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.95) 50%, transparent 65%); background-size: 260% 100%;
+  -webkit-mask: url(/worfix-logo.svg) center / contain no-repeat; mask: url(/worfix-logo.svg) center / contain no-repeat; mix-blend-mode: soft-light; animation: boot-sweep 1.9s ease-in-out infinite; }
+.boot-word { font: 700 15px/1 var(--font-display, inherit); letter-spacing: .5em; padding-left: .5em; opacity: 0; animation: boot-word .8s .25s ease-out forwards; }
+.boot-bar { width: 132px; height: 4px; border-radius: 999px; background: rgba(255,255,255,.22); overflow: hidden; }
+.boot-bar span { display: block; height: 100%; width: 45%; border-radius: inherit; background: #fff; animation: boot-bar 1.15s cubic-bezier(.65,.05,.36,1) infinite; }
+.boot-leaves i { position: absolute; bottom: -24px; left: calc(6% + var(--i) * 10.5%); width: 12px; height: 18px; border-radius: 100% 0 100% 0; background: rgba(255,255,255,.22);
+  animation: boot-rise calc(5s + var(--i) * .55s) calc(var(--i) * -.9s) linear infinite; }
+.boot-leaves i:nth-child(odd) { width: 9px; height: 14px; background: rgba(190,255,150,.28); }
+@keyframes boot-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes boot-spin { to { transform: rotate(360deg); } }
+@keyframes boot-breathe { 0%,100% { transform: scale(.96); } 50% { transform: scale(1.04); } }
+@keyframes boot-sweep { 0% { background-position: 130% 0; } 60%,100% { background-position: -30% 0; } }
+@keyframes boot-word { from { opacity: 0; transform: translateY(8px); } to { opacity: .92; transform: none; } }
+@keyframes boot-bar { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+@keyframes boot-rise { 0% { transform: translateY(0) rotate(0); opacity: 0; } 12% { opacity: 1; } 100% { transform: translateY(-110vh) rotate(220deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .boot-ring, .boot-mark, .boot-mark::after, .boot-leaves i { animation: none; }
+  .boot-leaves { display: none; }
+}
