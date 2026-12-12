@@ -185,7 +185,7 @@ export function validateProfile(i: Partial<ProfileInput>): Result<ProfileInput> 
   return done(e, d);
 }
 
-export interface PersonalInput { phone: string; birthYear: number | null; language: Lang; privacy: PrivacyMode; feedVisible: boolean }
+export interface PersonalInput { phone: string; birthYear: number | null; language: Lang; privacy: PrivacyMode; feedVisible: boolean; channelOk?: boolean }
 
 export function validatePersonal(i: Partial<PersonalInput>): Result<PersonalInput> {
   const e: Errors = {};
@@ -195,7 +195,7 @@ export function validatePersonal(i: Partial<PersonalInput>): Result<PersonalInpu
   if (by !== null && (!Number.isInteger(by) || by < 1900 || by > new Date().getFullYear() - 10)) e.birthYear = "v.birthYear";
   const language = (LANGS as readonly string[]).includes(i.language ?? "") ? (i.language as Lang) : "uz";
   const privacy = (PRIVACY_MODES as readonly string[]).includes(i.privacy ?? "") ? (i.privacy as PrivacyMode) : "public";
-  return done(e, { phone, birthYear: by, language, privacy, feedVisible: privacy !== "private" && i.feedVisible !== false });
+  return done(e, { phone, birthYear: by, language, privacy, feedVisible: privacy !== "private" && i.feedVisible !== false, ...(i.channelOk !== undefined ? { channelOk: i.channelOk === true } : {}) });
 }
 
 export interface MissionInput {
@@ -205,6 +205,8 @@ export interface MissionInput {
   radiusM: number; checklist: string[];
   /** v14 · proposal 17: a photo of the place (small JPEG data URL), or null */
   cover?: string | null;
+  /** v15: allow the result post in the official channel */
+  channelOk?: boolean;
 }
 
 export function validateMission(i: Partial<MissionInput>): Result<MissionInput> {
@@ -218,6 +220,7 @@ export function validateMission(i: Partial<MissionInput>): Result<MissionInput> 
     equipment: str(i.equipment), impactLabel: str(i.impactLabel), impactAmount: num(i.impactAmount) || 0,
     radiusM: Math.round(num(i.radiusM)) || 400, checklist: list(i.checklist, 8),
     cover: typeof i.cover === "string" && /^data:image\/(jpeg|webp);base64,/.test(i.cover) && i.cover.length <= 240_000 ? i.cover : null,
+    channelOk: i.channelOk === true,
   };
   if (d.title.length < 5 || d.title.length > 100) e.title = "v.title";
   if (d.description.length < 30 || d.description.length > 2000) e.description = "v.description";

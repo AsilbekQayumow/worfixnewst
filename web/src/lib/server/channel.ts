@@ -1,11 +1,23 @@
 /**
  * The official Telegram channel, run by the same bot as the notifications.
- *  • A new published mission and the weekly numbers become DRAFTS (`channelDrafts/<id>`).
- *  • By default each draft goes to the admins' Telegram with two buttons, "Post" and "Skip" (nothing reaches
- *    the channel without a tap). With TELEGRAM_CHANNEL_AUTO=1 it is posted straight away.
- *  • Needs: TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID (@name or -100…), the bot an admin of the channel with
- *    "Post messages", and at least one admin who linked Telegram in Settings (for the approval messages).
- * Only totals and public mission data go out: no names, no photos of people.
+ *
+ * Every post is a DRAFT (`channelDrafts/<id>`). By default a draft goes to the admins' Telegram with "Post" and
+ * "Skip" buttons, so nothing reaches the channel without a tap. TELEGRAM_CHANNEL_AUTO=1 posts the safe kinds
+ * (new mission, last places, weekly numbers, poll, tip) at once; results and volunteer spotlights, which show people,
+ * ALWAYS wait for an admin.
+ *
+ * Kinds: m_ new mission · r_ last places (24 h before) · res_ result with an album · w_ weekly numbers ·
+ * p_ poll · tip_ advice · v_ volunteer of the week.
+ *
+ * People: a name or a volunteer's photo appears only if the volunteer agreed in Settings (`channelOk`), is an adult,
+ * and (for a result) the organization allowed it on the mission (`channelOk`). Everything else is totals.
+ *
+ * Pictures: the organization's cover photo if there is one, else an AI illustration (Gemini image model; no text, no
+ * faces), else a branded card from /channel/*.jpg. Telegram's file_id is kept so a picture is uploaded once.
+ *
+ * Needs: TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID (@name or -100…), the bot an admin of the channel with "Post
+ * messages", and at least one admin who linked Telegram in Settings. Optional: GEMINI_API_KEY (text and pictures),
+ * TELEGRAM_CHANNEL_AI_IMAGES=0 (no AI pictures), TELEGRAM_CHANNEL_AUTO=1.
  */
 import type { Firestore } from "./firestore-rest";
 import { aggregateStats } from "../domain/stats";
@@ -18,25 +30,40 @@ const CHANNEL = () => (process.env.TELEGRAM_CHANNEL_ID ?? "").trim();
 const SITE = () => process.env.SITE_URL || "https://worfix.site";
 export const channelReady = () => Boolean(TOKEN() && CHANNEL());
 
-async function tg(method: string, body: Record<string, unknown>) {
-  const r = await fetch(`https://api.telegram.org/bot${TOKEN()}/${method}`, {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
-  }).catch(() => null);
-  return r?.ok ? ((await r.json().catch(() => null)) as { ok?: boolean; result?: unknown } | null) : null;
+type TgReply = { ok?: boolean; result?: any; description?: string }; // eslint-disable-line @typescript-eslint/no-explicit-any
+async function tg(method: string, body: Record<string, unknown>): Promise<TgReply | null> {
+  const r = await fetch(`https://api.telegram.org/bot${TOKEN()}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+  return r ? ((await r.json().catch(() => null)) as TgReply | null) : null;
+}
+async function tgForm(method: string, form: FormData): Promise<TgReply | null> {
+  const r = await fetch(`https://api.telegram.org/bot${TOKEN()}/${method}`, { method: "POST", body: form }).catch(() => null);
+  return r ? ((await r.json().catch(() => null)) as TgReply | null) : null;
 }
 
+export type DraftKind = "mission" | "reminder" | "result" | "weekly" | "poll" | "tip" | "spotlight" | "test";
 export interface Draft {
   id: string;
-  kind: "mission" | "weekly" | "test";
+  kind: DraftKind;
   text: string;
   link: string | null;
   button: string;
+  /** "/channel/x.jpg" on the site, or a JPEG data URL (the mission's own cover photo): the sure fallback. */
+  photo?: string | null;
+  /** Telegram file_id once the picture has been uploaded. */
+  photoId?: string;
+  /** What to ask the image model for; cleared after the first try. */
+  aiPrompt?: string;
+  /** Telegram file_ids of an album (a result). */
+  album?: string[];
+  poll?: { question: string; options: string[] };
   status: "pending" | "sent" | "posted" | "skipped";
   createdAt: string;
   postedAt?: string | null;
 }
+/** In memory only: the bytes of an album's pictures until they have been uploaded once. */
+type Live = Draft & { albumData?: string[] };
 
-/* ───────────── text ───────────── */
+/* ───────────── text helpers ───────────── */
 const MONTHS = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
 /** "14 dekabr, 09:30" in Tashkent time (UTC+5, no daylight saving). */
 export function uzDate(iso: string) {
@@ -46,12 +73,37 @@ export function uzDate(iso: string) {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}, ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
 }
 const clip = (s: string, n: number) => { const t = s.replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t; };
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const CAT_UZ: Record<string, string> = { environment: "Tabiat", community: "Mahalla", animals: "Hayvonlar", education: "Ta’lim", water: "Suv", recycling: "Qayta ishlash" };
+const CAT_TAG: Record<string, string> = { environment: "#tabiat", community: "#mahalla", animals: "#hayvonlar", education: "#talim", water: "#suv", recycling: "#qayta_ishlash" };
+const CAT_SCENE: Record<string, string> = {
+  environment: "volunteers planting young trees and picking up litter in a sunny city park",
+  community: "neighbors helping each other in a mahalla courtyard: repairing a bench, painting a fence, planting flowers",
+  animals: "volunteers caring for shelter dogs and cats with food bowls and blankets",
+  education: "volunteers teaching children with books and a small blackboard outdoors",
+  water: "volunteers cleaning the bank of a canal with nets and bags, clear water",
+  recycling: "volunteers sorting waste into colored recycling bins in a neighborhood",
+};
+const UNIT_UZ: Record<string, string> = { "@kg": "kg chiqindi yig‘ildi", "@trees": "ta daraxt ekildi", "@m2": "m² joy tozalandi", "@bags": "qop chiqindi yig‘ildi", "@books": "ta kitob", "@animals": "ta hayvonga yordam berildi" };
+const CAPTION_MAX = 1000;
+const num = (n: number) => Math.round(n).toLocaleString("en-US").replace(/,/g, " ");
 
-/** One warm sentence from the AI, built only from the facts given; null when the AI is off or slow. */
+/** The link with a tag, so the admin sees which post brought which sign-ups. */
+export const linkUrl = (d: Pick<Draft, "id" | "link">) => (d.link ? `${SITE()}${d.link}${d.link.includes("?") ? "&" : "?"}utm_source=telegram&utm_medium=channel&utm_campaign=${encodeURIComponent(d.id)}` : null);
+
+/** A caption from a head, an optional quoted description and a tail, trimmed so the whole fits a photo caption. */
+function fitCaption(head: string[], quote: string, tail: string[]) {
+  const base = [...head, ""].join("\n") + tail.join("\n");
+  const room = CAPTION_MAX - base.length - 40;
+  const q = quote && room > 80 ? `<blockquote>${esc(clip(quote, Math.min(320, room)))}</blockquote>` : "";
+  return [...head, ...(q ? [q, ""] : [""]), ...tail].join("\n");
+}
+
+/** One short, warm sentence from the AI, built only from the facts given; null when the AI is off or slow. */
 async function hook(kind: string, facts: string): Promise<string | null> {
   try {
     const { data } = await gemini({
-      system: "You write one short, warm invitation sentence (max 18 words) in Uzbek (Latin script) for a volunteering Telegram channel. Use only the facts given, invent nothing, no hashtags, no emoji, no exclamation marks.",
+      system: "You write one short, warm sentence (max 18 words) in Uzbek (Latin script) for a volunteering Telegram channel. Use only the facts given, invent nothing, no hashtags, no emoji, no exclamation marks.",
       parts: [{ text: `${kind}: ${facts}` }],
       schema: { type: "object", properties: { line: { type: "string" } }, required: ["line"] },
       temperature: 0.6, deadline: Date.now() + 9_000,
@@ -61,21 +113,112 @@ async function hook(kind: string, facts: string): Promise<string | null> {
   } catch { return null; }
 }
 
+/* ───────────── AI pictures ───────────── */
+let lastImageError = "";
+export const imageProblem = () => lastImageError;
+const artPrompt = (scene: string) =>
+  `Flat vector illustration, wide 16:9 composition, calm green palette (deep green #086B2E to fresh lime #4DAA27) with soft off-white and a warm yellow accent, clean friendly shapes, optimistic mood. Absolutely no text, no letters, no numbers, no logos, no watermarks, and no realistic faces (use simple faceless figures). Scene: ${scene}`;
+
+async function genImage(prompt: string): Promise<Uint8Array | null> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) { lastImageError = "GEMINI_API_KEY yo‘q"; return null; }
+  if (process.env.TELEGRAM_CHANNEL_AI_IMAGES === "0") { lastImageError = "AI rasmlar o‘chirilgan"; return null; }
+  for (const model of ["gemini-2.5-flash-image", "gemini-2.5-flash-image-preview"]) {
+    for (const withRatio of [true, false]) {
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, signal: AbortSignal.timeout(45_000),
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ["IMAGE"], ...(withRatio ? { imageConfig: { aspectRatio: "16:9" } } : {}) } }),
+        });
+        const j = (await r.json().catch(() => null)) as { error?: { message?: string }; candidates?: { content?: { parts?: { inlineData?: { data?: string } }[] } }[] } | null;
+        if (!r.ok) { lastImageError = `${model}: ${r.status} ${(j?.error?.message ?? "").slice(0, 140)}`; if (r.status === 400 && withRatio) continue; break; }
+        const b64 = j?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData?.data;
+        if (b64) { lastImageError = ""; return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); }
+        lastImageError = `${model}: rasm qaytmadi`; break;
+      } catch (e) { lastImageError = `${model}: ${e instanceof Error ? e.message : "xato"}`; break; }
+    }
+  }
+  return null;
+}
+
+/* ───────────── drafts ───────────── */
+const stamp = () => new Date().toISOString();
+const staticCard = (cat?: string) => `/channel/${cat && CAT_UZ[cat] ? cat : "generic"}.jpg`;
+const coverOf = (m: Mission) => (typeof m.cover === "string" && m.cover.startsWith("data:image/jpeg") ? m.cover : null);
+
 export async function missionDraft(m: Mission): Promise<Draft> {
   const left = Math.max(0, m.capacity - m.participantsCount);
   const intro = await hook("New mission", `${m.title}; ${m.location}; ${clip(m.description, 200)}`);
-  const lines = [
-    "🌿 Yangi missiya",
-    "",
-    m.title,
-    ...(intro ? ["", intro] : []),
-    "",
-    `📍 ${m.location}`,
-    `🗓 ${uzDate(m.date)}`,
-    `👥 ${left} ta joy bor`,
-    `🎯 +${m.rewardXP} XP · ${m.rewardPoints} Fixcoin`,
+  const hours = m.duration >= 60 ? `${Math.round((m.duration / 60) * 10) / 10} soat` : `${m.duration} daqiqa`;
+  const head = [
+    `🌿 <b>Yangi missiya</b> · ${esc(CAT_UZ[m.category] ?? "")}`, "",
+    `<b>${esc(clip(m.title, 120))}</b>`,
+    ...(intro ? ["", `<i>${esc(intro)}</i>`] : []), "",
+    `📍 ${esc(clip(m.location, 100))}`,
+    `🗓 ${uzDate(m.date)} · ${hours}`,
+    `👥 ${left} ta bo‘sh joy (${m.participantsCount}/${m.capacity})`,
+    `🎯 +${m.rewardXP} XP · +${m.rewardPoints} Fixcoin`,
+    "📸 Surat va GPS bilan tasdiqlanadi",
   ];
-  return { id: `m_${m.id}`, kind: "mission", text: lines.join("\n"), link: `/missions/${m.id}`, button: "Qo‘shilish", status: "pending", createdAt: new Date().toISOString() };
+  const tail = ["👉 Qo‘shilish uchun pastdagi tugmani bosing", "", `${CAT_TAG[m.category] ?? "#ko_ngillilik"} #worfix #ko_ngillilik`];
+  const cover = coverOf(m);
+  return {
+    id: `m_${m.id}`, kind: "mission", text: fitCaption(head, m.description, tail), link: `/missions/${m.id}`, button: "Qo‘shilish",
+    photo: cover ?? staticCard(m.category), ...(cover ? {} : { aiPrompt: artPrompt(`${CAT_SCENE[m.category] ?? CAT_SCENE.environment}; theme: ${clip(m.title, 80)}`) }),
+    status: "pending", createdAt: stamp(),
+  };
+}
+
+/** 24 hours before: "only N places left". */
+export function reminderDraft(m: Mission): Draft {
+  const left = Math.max(0, m.capacity - m.participantsCount);
+  const head = [
+    `⏰ <b>Ertaga missiya: faqat ${left} ta joy qoldi!</b>`, "",
+    `<b>${esc(clip(m.title, 120))}</b>`, "",
+    `📍 ${esc(clip(m.location, 100))}`,
+    `🗓 ${uzDate(m.date)}`,
+    `👥 ${m.participantsCount}/${m.capacity} joy band`,
+    `🎯 +${m.rewardXP} XP · +${m.rewardPoints} Fixcoin`,
+  ];
+  const tail = ["👉 Joyingizni hoziroq band qiling", "", `${CAT_TAG[m.category] ?? "#ko_ngillilik"} #worfix`];
+  const cover = coverOf(m);
+  return {
+    id: `r_${m.id}`, kind: "reminder", text: fitCaption(head, "", tail), link: `/missions/${m.id}`, button: "Joyni band qilish",
+    photo: cover ?? staticCard(m.category), ...(cover ? {} : { aiPrompt: artPrompt(`${CAT_SCENE[m.category] ?? CAT_SCENE.environment}; the evening before, a clock and a few empty chairs waiting for volunteers`) }),
+    status: "pending", createdAt: stamp(),
+  };
+}
+
+const isAdult = (u: Pick<UserProfile, "birthYear">, now: number) => Boolean(u.birthYear) && new Date(now).getUTCFullYear() - (u.birthYear as number) >= 18;
+
+/** After the mission: totals, and an album of photos from volunteers who agreed (adults only). null when it has no results or no permission. */
+export async function resultDraft(db: Firestore, m: Mission, now = Date.now()): Promise<Live | null> {
+  if (!m.channelOk) return null;
+  const subs = (await db.collection("submissions").where("missionId", "==", m.id).get()).docs.map((x) => x.data() as Submission).filter((s) => s.verificationStatus === "approved");
+  if (subs.length < 3) return null;
+  const people = new Set(subs.map((s) => s.userId));
+  let hours = 0; const impact: Record<string, number> = {};
+  for (const s of subs) {
+    hours += s.grant?.hours ?? m.duration / 60;
+    const got = s.grant?.impact && Object.keys(s.grant.impact).length ? s.grant.impact : Object.fromEntries((m.impactMetrics ?? []).map((x) => [x.label, x.amountPerVolunteer]));
+    for (const [k, v] of Object.entries(got)) impact[k] = (impact[k] ?? 0) + v;
+  }
+  const agreed = new Set((await db.collection("users").where("channelOk", "==", true).get()).docs.map((x) => ({ id: x.id, u: x.data() as UserProfile })).filter((x) => x.u.status === "active" && isAdult(x.u, now)).map((x) => x.id));
+  const albumData = subs.filter((s) => agreed.has(s.userId)).map((s) => s.images[s.images.length - 1]?.dataUrl).filter((u): u is string => typeof u === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 1_200_000).slice(0, 5);
+  const intro = await hook("Mission finished", `${m.title}; ${people.size} volunteers; ${Math.round(hours)} hours`);
+  const lines = Object.entries(impact).filter(([, v]) => v > 0).slice(0, 3).map(([k, v]) => `🌱 ${num(v)} ${UNIT_UZ[k] ?? k}`);
+  const d: Live = {
+    id: `res_${m.id}`, kind: "result", link: "/missions", button: "Yangi missiyalar", photo: staticCard(m.category), albumData: albumData.length ? albumData : undefined,
+    text: "", status: "pending", createdAt: stamp(),
+  };
+  const head = [
+    `✅ <b>Missiya yakunlandi</b> · ${esc(CAT_UZ[m.category] ?? "")}`, "", `<b>${esc(clip(m.title, 120))}</b>`,
+    ...(intro ? ["", `<i>${esc(intro)}</i>`] : []), "",
+    `🙌 ${people.size} ta ko‘ngilli · ⏱ ${Math.round(hours)} soat`, ...lines,
+  ];
+  const tail = ["Hammaga rahmat!", `👉 <a href="${linkUrl(d)}">Yangi missiyalar</a>`, "", `${CAT_TAG[m.category] ?? "#ko_ngillilik"} #worfix #natija`];
+  d.text = fitCaption(head, "", tail);
+  return d;
 }
 
 async function loadStats(db: Firestore) {
@@ -90,25 +233,147 @@ async function loadStats(db: Firestore) {
 
 export async function weeklyDraft(db: Firestore, key: string): Promise<Draft> {
   const s = await loadStats(db);
-  const best = [...s.regions].sort((a, b) => b.missions - a.missions)[0];
+  const top = [...s.regions].filter((r) => r.province && r.province !== "—").sort((a, b) => b.missions - a.missions).slice(0, 3);
   const intro = await hook("Weekly numbers", `last 30 days: ${s.month.missions} missions, ${Math.round(s.month.hours)} hours, ${s.month.people} volunteers`);
+  const impact = s.total.impact.filter((x) => x.amount > 0).slice(0, 3).map((x) => `🌱 ${num(x.amount)} ${UNIT_UZ[x.label] ?? x.label}`);
+  const medals = ["🥇", "🥈", "🥉"];
   const lines = [
-    "📊 WORFIX raqamlarda",
-    ...(intro ? ["", intro] : []),
-    "",
-    `So‘nggi 30 kunda: ${s.month.missions} ta tasdiqlangan missiya, ${Math.round(s.month.hours)} soat, ${s.month.people} ko‘ngilli.`,
-    `Hammasi bo‘lib: ${s.total.missions} missiya, ${Math.round(s.total.hours)} soat, ${s.total.people} ko‘ngilli, ${s.total.organizations} tashkilot.`,
-    ...(best && best.province && best.province !== "—" ? [`Eng faol hudud: ${best.province}.`] : []),
+    "📊 <b>WORFIX raqamlarda</b>", ...(intro ? ["", `<i>${esc(intro)}</i>`] : []), "",
+    "<b>So‘nggi 30 kunda</b>", `✅ ${s.month.missions} ta tasdiqlangan missiya`, `⏱ ${Math.round(s.month.hours)} soat ko‘ngillilik`, `🙌 ${s.month.people} ta ko‘ngilli`, "",
+    "<b>Boshlanganidan beri</b>", `✅ ${s.total.missions} missiya · ⏱ ${Math.round(s.total.hours)} soat`, `🙌 ${s.total.people} ko‘ngilli · 🏢 ${s.total.organizations} tashkilot`, ...impact,
+    ...(top.length ? ["", "<b>Eng faol hududlar</b>", ...top.map((r, i) => `${medals[i]} ${esc(r.province)} — ${r.missions} missiya`)] : []),
+    "", "👉 Hammasi ochiq statistikada: pastdagi tugma", "", "#worfix #statistika #ko_ngillilik",
   ];
-  return { id: `w_${key}`, kind: "weekly", text: lines.join("\n"), link: "/stats", button: "Batafsil statistika", status: "pending", createdAt: new Date().toISOString() };
+  return {
+    id: `w_${key}`, kind: "weekly", text: lines.join("\n"), link: "/stats", button: "Batafsil statistika", photo: "/channel/weekly.jpg",
+    aiPrompt: artPrompt("young green sprouts growing out of a simple rising bar chart, a sunrise behind, symbolizing growth of community volunteering"), status: "pending", createdAt: stamp(),
+  };
+}
+
+const POLLS: { question: string; options: string[] }[] = [
+  { question: "Keyingi hafta qaysi yo‘nalishdagi missiyani xohlaysiz?", options: ["Tabiat", "Mahalla", "Hayvonlar", "Ta’lim", "Suv", "Qayta ishlash"] },
+  { question: "Missiyaga odatda qachon borasiz?", options: ["Ish kunlari kechqurun", "Shanba ertalab", "Yakshanba ertalab", "Bayram kunlari"] },
+  { question: "Missiyaga kimlar bilan borasiz?", options: ["Yolg‘iz", "Do‘stlar bilan", "Oila bilan", "Sinfdoshlar yoki jamoa bilan"] },
+  { question: "WORFIX’da sizga nima ko‘proq yoqadi?", options: ["Missiyalar", "O‘yin va reyting", "Sertifikatlar", "Do‘kon va sovg‘alar"] },
+];
+export function pollDraft(key: string, week: number): Draft {
+  const p = POLLS[((week % POLLS.length) + POLLS.length) % POLLS.length];
+  return { id: `p_${key}`, kind: "poll", text: `📊 So‘rovnoma\n\n${p.question}\n${p.options.map((o) => `• ${o}`).join("\n")}`, link: null, button: "", poll: p, status: "pending", createdAt: stamp() };
+}
+
+/** One advice a week, written by the AI, checked by an admin before it goes out. null when the AI is off. */
+export async function tipDraft(key: string, seen: string[]): Promise<{ draft: Draft; title: string } | null> {
+  try {
+    const { data } = await gemini({
+      system: "You write one short tip or fact for volunteers who care about nature and their neighborhood, in Uzbek (Latin script). It must be practical and widely known and true; avoid precise statistics unless universally known. 2 to 3 sentences, at most 380 characters, friendly, no emoji, no hashtags. Pick a topic different from the ones already used. Also give a short English scene description for an illustration.",
+      parts: [{ text: `Already used: ${JSON.stringify(seen.slice(-12))}. Topics: waste sorting, saving water, trees and parks, animals, clean courtyards, volunteering habits, reducing plastic.` }],
+      schema: { type: "object", properties: { title: { type: "string" }, text: { type: "string" }, scene: { type: "string" } }, required: ["title", "text", "scene"] },
+      temperature: 0.8, deadline: Date.now() + 15_000,
+    });
+    const o = data as { title?: string; text?: string; scene?: string };
+    const title = clip(String(o?.title ?? ""), 60), text = clip(String(o?.text ?? ""), 400);
+    if (title.length < 4 || text.length < 40) return null;
+    const lines = [`💡 <b>${esc(title)}</b>`, "", esc(text), "", "👉 Bu hafta bitta missiyaga yoziling: pastdagi tugma", "", "#maslahat #worfix #ko_ngillilik"];
+    return { title, draft: { id: `tip_${key}`, kind: "tip", text: lines.join("\n"), link: "/missions", button: "Missiyalarni ko‘rish", photo: "/channel/environment.jpg", aiPrompt: artPrompt(`${clip(String(o?.scene ?? title), 160)}; calm and simple`), status: "pending", createdAt: stamp() } };
+  } catch { return null; }
+}
+
+/** The most active volunteer of the last 7 days among adults who agreed to be named. */
+export async function spotlightDraft(db: Firestore, key: string, skipUser: string | null, now = Date.now()): Promise<{ draft: Draft; userId: string } | null> {
+  const week = new Date(now - 7 * 86_400_000).toISOString();
+  const users = new Map((await db.collection("users").where("channelOk", "==", true).get()).docs.map((x) => [x.id, x.data() as UserProfile]));
+  if (!users.size) return null;
+  const tally = new Map<string, { n: number; h: number }>();
+  for (const x of (await db.collection("submissions").where("verificationStatus", "==", "approved").get()).docs) {
+    const s = x.data() as Submission;
+    const u = users.get(s.userId);
+    if (!u || u.role !== "volunteer" || u.status !== "active" || !isAdult(u, now) || s.userId === skipUser || (s.reviewedAt ?? s.timestamp) < week) continue;
+    const t = tally.get(s.userId) ?? { n: 0, h: 0 };
+    t.n++; t.h += s.grant?.hours ?? 0; tally.set(s.userId, t);
+  }
+  const best = [...tally.entries()].sort((a, b) => b[1].n - a[1].n || b[1].h - a[1].h)[0];
+  if (!best) return null;
+  const u = users.get(best[0])!;
+  const intro = await hook("Volunteer of the week", `${best[1].n} missions this week, level ${u.level}`);
+  const lines = [
+    "🌟 <b>Haftaning ko‘ngillisi</b>", "", `<b>${esc(clip(u.fullName || u.username, 60))}</b> · ${u.level}-daraja`,
+    ...(intro ? ["", `<i>${esc(intro)}</i>`] : []), "",
+    `✅ Bu hafta: ${best[1].n} ta missiya${best[1].h ? `, ${Math.round(best[1].h * 10) / 10} soat` : ""}`,
+    `⏱ Jami: ${Math.round(u.totalVolunteerHours)} soat · ${num(u.xp)} XP`, "",
+    "Rahmat sizga! Siz ham qo‘shiling:", "", "#worfix #haftaning_kongillisi",
+  ];
+  return { userId: best[0], draft: { id: `v_${key}`, kind: "spotlight", text: lines.join("\n"), link: "/missions", button: "Missiyalarni ko‘rish", photo: "/channel/generic.jpg", aiPrompt: artPrompt("a golden medal with a green leaf, soft confetti and light rays, celebration of a volunteer"), status: "pending", createdAt: stamp() } };
 }
 
 /* ───────────── sending ───────────── */
-async function postToChannel(d: Draft) {
-  const body: Record<string, unknown> = { chat_id: CHANNEL(), text: d.text, disable_web_page_preview: true };
-  if (d.link) body.reply_markup = { inline_keyboard: [[{ text: d.button, url: `${SITE()}${d.link}` }]] };
-  const r = await tg("sendMessage", body);
-  return Boolean(r?.ok);
+type Markup = { inline_keyboard: { text: string; url?: string; callback_data?: string }[][] };
+const fileIdOf = (r: TgReply | null) => { const p = r?.result?.photo; return Array.isArray(p) && p.length ? (p[p.length - 1].file_id as string) : undefined; };
+const bytesOf = (dataUrl: string) => Uint8Array.from(atob(dataUrl.split(",")[1] ?? ""), (c) => c.charCodeAt(0));
+const blob = (b: Uint8Array, type: string) => new Blob([b as unknown as BlobPart], { type });
+const mimeOf = (dataUrl: string) => /^data:(image\/[a-z]+);/.exec(dataUrl)?.[1] ?? "image/jpeg";
+
+/** One draft to one chat. A bad picture never blocks a post: it falls back to the next picture, then to plain text. */
+async function sendDraft(chat: number | string, d: Live, markup?: Markup, toChannel = false): Promise<boolean> {
+  if (d.poll) {
+    if (toChannel) return Boolean((await tg("sendPoll", { chat_id: chat, question: d.poll.question, options: d.poll.options, is_anonymous: true }))?.ok);
+    return Boolean((await tg("sendMessage", { chat_id: chat, text: d.text, ...(markup ? { reply_markup: markup } : {}) }))?.ok);
+  }
+  const html = { parse_mode: "HTML", ...(markup ? { reply_markup: markup } : {}) };
+
+  // an album (a result with photos of volunteers who agreed)
+  if (d.album?.length || d.albumData?.length) {
+    let ok = false;
+    if (d.album?.length) {
+      const media = d.album.map((id, i) => ({ type: "photo", media: id, ...(i === 0 ? { caption: d.text, parse_mode: "HTML" } : {}) }));
+      ok = Boolean((await tg("sendMediaGroup", { chat_id: chat, media }))?.ok);
+    } else if (d.albumData && d.albumData.length >= 2) {
+      const f = new FormData(); f.set("chat_id", String(chat));
+      f.set("media", JSON.stringify(d.albumData.map((_, i) => ({ type: "photo", media: `attach://p${i}`, ...(i === 0 ? { caption: d.text, parse_mode: "HTML" } : {}) }))));
+      d.albumData.forEach((u, i) => f.set(`p${i}`, blob(bytesOf(u), mimeOf(u)), `p${i}.jpg`));
+      const r = await tgForm("sendMediaGroup", f);
+      ok = Boolean(r?.ok);
+      if (ok && Array.isArray(r?.result)) d.album = r!.result.map((m: { photo?: { file_id: string }[] }) => m.photo?.[m.photo.length - 1]?.file_id).filter((x: string | undefined): x is string => Boolean(x));
+    } else if (d.albumData?.length === 1) {
+      d.photo = d.albumData[0]; d.albumData = undefined;
+    }
+    if (ok) {
+      if (markup) await tg("sendMessage", { chat_id: chat, text: "Shu postni joylaymizmi?", reply_markup: markup });
+      return true;
+    }
+  }
+
+  // one picture: its file_id, else an AI picture (once), else the cover photo / branded card
+  let media: { id?: string; bytes?: Uint8Array; url?: string; mime?: string } | null = null;
+  if (d.photoId) media = { id: d.photoId };
+  else {
+    if (d.aiPrompt) { const prompt = d.aiPrompt; d.aiPrompt = undefined; const b = await genImage(prompt); if (b) media = { bytes: b, mime: "image/png" }; }
+    if (!media && d.photo?.startsWith("data:")) media = { bytes: bytesOf(d.photo), mime: mimeOf(d.photo) };
+    if (!media && d.photo) media = { url: d.photo.startsWith("http") ? d.photo : `${SITE()}${d.photo}` };
+  }
+  if (media) {
+    let r: TgReply | null;
+    if (media.bytes) {
+      const f = new FormData();
+      f.set("chat_id", String(chat)); f.set("caption", d.text); f.set("parse_mode", "HTML");
+      if (markup) f.set("reply_markup", JSON.stringify(markup));
+      f.set("photo", blob(media.bytes, media.mime ?? "image/jpeg"), "post.jpg");
+      r = await tgForm("sendPhoto", f);
+    } else r = await tg("sendPhoto", { chat_id: chat, photo: media.id ?? media.url, caption: d.text, ...html });
+    if (r?.ok) { const id = fileIdOf(r); if (id) d.photoId = id; return true; }
+    if (media.id) d.photoId = undefined;
+  }
+  return Boolean((await tg("sendMessage", { chat_id: chat, text: d.text, disable_web_page_preview: true, ...html }))?.ok);
+}
+
+async function postToChannel(d: Live) {
+  const url = d.album?.length || d.albumData?.length ? null : linkUrl(d);
+  return sendDraft(CHANNEL(), d, url ? { inline_keyboard: [[{ text: d.button, url }]] } : undefined, true);
+}
+
+/** What is saved: no bytes, only what a later tap needs. */
+async function save(db: Firestore, d: Live, status?: Draft["status"]) {
+  const { albumData: _bytes, ...rest } = d; // eslint-disable-line @typescript-eslint/no-unused-vars
+  await db.doc(`channelDrafts/${d.id}`).set({ ...rest, ...(status ? { status } : {}) });
 }
 
 async function adminChats(db: Firestore): Promise<number[]> {
@@ -123,63 +388,87 @@ async function adminChats(db: Firestore): Promise<number[]> {
   return [...out];
 }
 
-async function askAdmins(d: Draft, chats: number[]) {
+async function askAdmins(d: Live, chats: number[]) {
   let ok = 0;
-  for (const chat of chats) {
-    const r = await tg("sendMessage", {
-      chat_id: chat, disable_web_page_preview: true,
-      text: `Kanal uchun post tayyor:\n\n${d.text}`,
-      reply_markup: { inline_keyboard: [[{ text: "✅ Joylash", callback_data: `ch:post:${d.id}` }, { text: "✖ O‘tkazib yuborish", callback_data: `ch:skip:${d.id}` }]] },
-    });
-    if (r?.ok) ok++;
-  }
+  const markup: Markup = { inline_keyboard: [[{ text: "✅ Joylash", callback_data: `ch:post:${d.id}` }, { text: "✖ O‘tkazib yuborish", callback_data: `ch:skip:${d.id}` }]] };
+  for (const chat of chats) if (await sendDraft(chat, d, markup)) ok++;
   return ok > 0;
 }
 
-/** Posts at once (auto mode) or asks the admins; returns the new status. */
-async function dispatch(db: Firestore, d: Draft, chats: number[]): Promise<Draft["status"]> {
-  if (process.env.TELEGRAM_CHANNEL_AUTO === "1") {
-    if (await postToChannel(d)) { await db.doc(`channelDrafts/${d.id}`).set({ ...d, status: "posted", postedAt: new Date().toISOString() }); return "posted"; }
-    return "pending";
+/** Kinds that show people always wait for an admin, even in auto mode. */
+const needsAdmin = (d: Draft) => d.kind === "result" || d.kind === "spotlight";
+async function dispatch(db: Firestore, d: Live, chats: number[]): Promise<Draft["status"]> {
+  if (process.env.TELEGRAM_CHANNEL_AUTO === "1" && !needsAdmin(d)) {
+    if (await postToChannel(d)) { d.postedAt = stamp(); await save(db, d, "posted"); return "posted"; }
+    await save(db, d, "pending"); return "pending";
   }
-  if (!chats.length) return "pending";
+  if (!chats.length) { if (!needsAdmin(d)) await save(db, d, "pending"); return "pending"; }
   const ok = await askAdmins(d, chats);
-  const status = ok ? "sent" : "pending";
-  await db.doc(`channelDrafts/${d.id}`).set({ ...d, status });
-  return status;
+  await save(db, d, ok ? "sent" : "pending");
+  return ok ? "sent" : "pending";
 }
 
 /* ───────────── the cron job (every 30 minutes) ───────────── */
+interface State { startedAt?: string; last?: Record<string, string>; tips?: string[]; lastSpot?: string | null }
+const inSlot = (now: number, dow: number, hour: number) => { const a = new Date(now); return a.getUTCDay() === dow && a.getUTCHours() === hour && a.getUTCMinutes() < 30; };
+const dayKey = (now: number) => new Date(now).toISOString().slice(0, 10);
+const weekNo = (now: number) => Math.floor(now / (7 * 86_400_000));
+
 export async function runChannelJob(now = Date.now(), given?: Firestore) {
   if (!given && !adminReady()) return { skipped: "not configured" };
   if (!channelReady()) return { skipped: "channel not set" };
   const db = given ?? adminDb();
   const stateRef = db.doc("channelState/main");
-  const state = (await stateRef.get()).data() as { startedAt?: string; lastWeekly?: string } | undefined;
-  if (!state?.startedAt) { await stateRef.set({ startedAt: new Date(now).toISOString() }); return { started: true }; }
+  const state = ((await stateRef.get()).data() as State | undefined) ?? {};
+  if (!state.startedAt) { await stateRef.set({ startedAt: new Date(now).toISOString() }); return { started: true }; }
 
   const chats = await adminChats(db);
   const known = new Map((await db.collection("channelDrafts").get()).docs.map((x) => [x.id, x.data() as Draft]));
+  const next: State = { ...state, last: { ...(state.last ?? {}) } };
   let created = 0, dispatched = 0;
+  const run = async (d: Live) => { known.set(d.id, d); created++; if ((await dispatch(db, d, chats)) !== "pending") dispatched++; };
+  const published = (await db.collection("missions").where("status", "in", ["published", "closed"]).get()).docs.map((x) => x.data() as Mission)
+    .filter((m) => !m.isDemo && m.source !== "agent" && !m.organizationId.startsWith("agent"));
 
-  const fresh = (await db.collection("missions").where("status", "==", "published").get()).docs.map((x) => x.data() as Mission)
-    .filter((m) => !m.isDemo && m.source !== "agent" && !m.organizationId.startsWith("agent") && (m.publishedAt ?? m.createdAt) >= state.startedAt! && Date.parse(m.date) > now && !known.has(`m_${m.id}`))
-    .slice(0, 5);
-  for (const m of fresh) { const d = await missionDraft(m); known.set(d.id, d); created++; if ((await dispatch(db, d, chats)) !== "pending") dispatched++; else await db.doc(`channelDrafts/${d.id}`).set(d); }
+  // 1) a new mission
+  for (const m of published.filter((x) => x.status === "published" && (x.publishedAt ?? x.createdAt) >= state.startedAt! && Date.parse(x.date) > now && !known.has(`m_${x.id}`)).slice(0, 5)) await run(await missionDraft(m));
 
-  // Mondays 09:00–09:29 in Tashkent (04:00 UTC)
-  const at = new Date(now);
-  if (at.getUTCDay() === 1 && at.getUTCHours() === 4 && at.getUTCMinutes() < 30) {
-    const key = at.toISOString().slice(0, 10);
-    if (state.lastWeekly !== key) {
-      const d = await weeklyDraft(db, key);
-      created++; if ((await dispatch(db, d, chats)) !== "pending") dispatched++; else await db.doc(`channelDrafts/${d.id}`).set(d);
-      await stateRef.set({ ...state, lastWeekly: key });
+  // 2) the last places, within 24 hours of the start (not right after the first post)
+  for (const m of published.filter((x) => x.status === "published" && !known.has(`r_${x.id}`)).slice(0, 40)) {
+    const ms = Date.parse(m.date) - now, left = m.capacity - m.participantsCount;
+    const first = known.get(`m_${m.id}`);
+    if (ms <= 0 || ms > 24 * 3_600_000 || left < 1 || left > Math.max(5, Math.floor(m.capacity / 2))) continue;
+    if (first && Date.parse(first.createdAt) > now - 6 * 3_600_000) continue;
+    await run(reminderDraft(m));
+  }
+
+  // 3) a result with an album: needs an admin to look at it, so only when one has Telegram linked
+  if (chats.length) {
+    for (const m of published.filter((x) => x.channelOk && !known.has(`res_${x.id}`) && (x.status === "closed" || Date.parse(x.deadline) < now - 86_400_000) && Date.parse(x.date) < now && (x.updatedAt ?? x.createdAt) >= state.startedAt!).slice(0, 2)) {
+      const d = await resultDraft(db, m, now);
+      if (d) await run(d);
+      else { const skip: Draft = { id: `res_${m.id}`, kind: "result", text: "", link: null, button: "", status: "skipped", createdAt: stamp() }; known.set(skip.id, skip); await db.doc(`channelDrafts/${skip.id}`).set(skip); }
     }
   }
 
+  // weekly slots (Tashkent = UTC+5): Mon 09:00 numbers, Wed 10:00 poll, Fri 10:00 tip, Sun 18:00 volunteer of the week
+  const key = dayKey(now);
+  if (inSlot(now, 1, 4) && next.last!.weekly !== key) { next.last!.weekly = key; await run(await weeklyDraft(db, key)); }
+  if (inSlot(now, 3, 5) && next.last!.poll !== key) { next.last!.poll = key; await run(pollDraft(key, weekNo(now))); }
+  if (inSlot(now, 5, 5) && next.last!.tip !== key) {
+    next.last!.tip = key;
+    const t = await tipDraft(key, state.tips ?? []);
+    if (t) { next.tips = [...(state.tips ?? []), t.title].slice(-30); await run(t.draft); }
+  }
+  if (inSlot(now, 0, 13) && next.last!.spot !== key && chats.length) {
+    next.last!.spot = key;
+    const s = await spotlightDraft(db, key, state.lastSpot ?? null, now);
+    if (s) { next.lastSpot = s.userId; await run(s.draft); }
+  }
+  await stateRef.set(next);
+
   // drafts that waited because no admin had Telegram linked yet
-  for (const d of [...known.values()].filter((x) => x.status === "pending" && x.kind !== "test").slice(0, 5)) {
+  for (const d of [...known.values()].filter((x) => x.status === "pending" && x.kind !== "test" && x.text).slice(0, 5)) {
     if (!chats.length && process.env.TELEGRAM_CHANNEL_AUTO !== "1") break;
     if ((await dispatch(db, d, chats)) !== "pending") dispatched++;
   }
@@ -203,33 +492,50 @@ export async function handleChannelCallback(cb: { id: string; from?: { id: numbe
   const ref = db.doc(`channelDrafts/${m[2]}`);
   const d = (await ref.get()).data() as Draft | undefined;
   if (!d) { await answer("Post topilmadi"); return true; }
-  const done = async (status: Draft["status"], note: string) => {
+  const done = async (note: string) => {
     await answer(note);
     if (cb.message?.message_id) await tg("editMessageReplyMarkup", { chat_id: chat, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [] } });
     await tg("sendMessage", { chat_id: chat, text: note });
-    return status;
   };
   if (d.status === "posted" || d.status === "skipped") { await answer(d.status === "posted" ? "Allaqachon joylangan" : "Allaqachon o‘tkazib yuborilgan"); return true; }
-  if (m[1] === "skip") { await ref.set({ ...d, status: "skipped" }); await done("skipped", "O‘tkazib yuborildi."); return true; }
-  if (await postToChannel(d)) { await ref.set({ ...d, status: "posted", postedAt: new Date().toISOString() }); await done("posted", "Kanalga joylandi."); }
+  if (m[1] === "skip") { await ref.set({ ...d, status: "skipped" }); await done("O‘tkazib yuborildi."); return true; }
+  if (await postToChannel(d)) { await ref.set({ ...d, status: "posted", postedAt: stamp() }); await done("Kanalga joylandi."); }
   else await answer("Joylab bo‘lmadi: bot kanalda admin ekanini va TELEGRAM_CHANNEL_ID ni tekshiring");
   return true;
 }
 
-/** Admin-only chat commands: /kanal (test post) and /hafta (the weekly numbers as a draft now). */
+/** Admin-only chat commands. */
+const COMMANDS = ["/kanal", "/hafta", "/namuna", "/maslahat", "/sorov"];
 export async function handleChannelCommand(chatId: number, text: string) {
-  if (text !== "/kanal" && text !== "/hafta") return false;
+  if (!COMMANDS.includes(text)) return false;
   if (!adminReady() || !(await isAdminChat(adminDb(), chatId))) return false;
   const reply = (t: string) => tg("sendMessage", { chat_id: chatId, text: t });
   if (!channelReady()) { await reply("Kanal sozlanmagan: Cloudflare'da TELEGRAM_CHANNEL_ID ni kiriting."); return true; }
   const db = adminDb();
+  const now = Date.now();
+  if (text === "/namuna") {
+    const sample = { id: "sample", title: "Anhor bo‘yini birga tozalaymiz", location: "Anhor kanali bo‘yi, Toshkent", date: new Date(now + 3 * 86_400_000).toISOString(), duration: 180, capacity: 30, participantsCount: 12, rewardXP: 60, rewardPoints: 20, category: "water",
+      description: "Qo‘lqop va qoplarni tashkilot beradi. Kelib, 3 soat vaqtingizni bering: sohil toza bo‘ladi, sizga esa XP, Fixcoin va sertifikat qoladi." } as unknown as Mission;
+    const d = await missionDraft(sample);
+    await reply("Namuna post (kanalga chiqmaydi, haqiqiy ma’lumot emas). AI rasm yaratilyapti, 10–40 soniya…");
+    await sendDraft(chatId, d, { inline_keyboard: [[{ text: d.button, url: `${SITE()}/missions` }]] });
+    await reply(imageProblem() === "" ? "Rasm AI tomonidan yaratildi." : `AI rasm yaratilmadi, tayyor karta ishlatildi. Sabab: ${imageProblem()}`);
+    return true;
+  }
   if (text === "/kanal") {
-    const d: Draft = { id: `t_${Date.now()}`, kind: "test", text: "WORFIX kanali ulandi. Bu yerda yangi missiyalar va hafta natijalari chiqadi.", link: null, button: "", status: "pending", createdAt: new Date().toISOString() };
+    const d: Live = { id: `t_${now}`, kind: "test", text: "WORFIX kanali ulandi. Bu yerda yangi missiyalar, natijalar va hafta raqamlari chiqadi.", link: null, button: "", status: "pending", createdAt: stamp() };
     await reply((await postToChannel(d)) ? "Sinov posti kanalga joylandi." : "Joylab bo‘lmadi. Bot kanalda admin ekanini (Post messages) va TELEGRAM_CHANNEL_ID to‘g‘riligini tekshiring.");
     return true;
   }
-  const d = await weeklyDraft(db, `manual_${Date.now()}`);
-  await db.doc(`channelDrafts/${d.id}`).set(d);
-  await dispatch(db, d, [chatId]);
+  let d: Live | null = null;
+  if (text === "/hafta") d = await weeklyDraft(db, `manual_${now}`);
+  else if (text === "/sorov") d = pollDraft(`manual_${now}`, weekNo(now));
+  else if (text === "/maslahat") {
+    const state = ((await db.doc("channelState/main").get()).data() as State | undefined) ?? {};
+    const t = await tipDraft(`manual_${now}`, state.tips ?? []);
+    if (!t) { await reply("Maslahat yozilmadi: GEMINI_API_KEY yo‘q yoki AI band. Birozdan keyin qayta urinib ko‘ring."); return true; }
+    d = t.draft;
+  }
+  if (d) { await save(db, d, "pending"); await dispatch(db, d, [chatId]); }
   return true;
 }

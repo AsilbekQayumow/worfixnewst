@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Providers } from "@/components/providers";
 import { PwaRegister } from "@/components/pwa";
+import { UtmCapture } from "@/components/utm-capture";
 // Self-hosted (not next/font/google): a build in a sandboxed CI runner can't always reach
 // fonts.googleapis.com, and next/font/google's build-time fetch has no graceful fallback for that.
 // These npm packages bundle the actual woff2 files, so the build never touches the network for fonts.
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Providers>{children}</Providers>
         <PwaRegister />
+        <UtmCapture />
       </body>
     </html>
   );

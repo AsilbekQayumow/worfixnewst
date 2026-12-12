@@ -57,6 +57,10 @@ export interface UserProfile {
   /** v14 · proposal 27: who invited this person; the bonus is paid once, after their first approved mission */
   referredBy?: string | null;
   referralPaid?: boolean;
+  /** v15: agrees to be named (with level and results) and to have mission photos used in the official Telegram channel; adults only */
+  channelOk?: boolean;
+  /** v15: where the person came from, e.g. "tg:m_<missionId>" (a channel post), for the admin's sign-up count */
+  source?: string;
   id: string;
   email: string;
   emailVerified: boolean;
@@ -206,6 +210,8 @@ export interface Mission {
   emergencyId?: string | null;
   /** v14: a photo of the place, set by the organization */
   cover?: string | null;
+  /** v15: the organization lets WORFIX post this mission's result in the channel (with photos of volunteers who agreed) */
+  channelOk?: boolean;
 }
 
 export interface MissionParticipant {

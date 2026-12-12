@@ -50,7 +50,7 @@ export function SettingsView() {
   useEffect(() => setNative(isNative()), []);
 
   const [personal, setPersonal] = useState(() => ({
-    phone: me?.phone ?? "", birthYear: me?.birthYear ? String(me.birthYear) : "", privacy: (me?.privacy ?? "public") as PrivacyMode, feedVisible: me?.feedVisible ?? true,
+    phone: me?.phone ?? "", birthYear: me?.birthYear ? String(me.birthYear) : "", privacy: (me?.privacy ?? "public") as PrivacyMode, feedVisible: me?.feedVisible ?? true, channelOk: Boolean(me?.channelOk),
   }));
   const [pFields, setPFields] = useState<Record<string, string>>({});
   const [savingP, setSavingP] = useState(false);
@@ -80,7 +80,7 @@ export function SettingsView() {
     setPersonal(next);
     setSavingP(true); setPFields({});
     try {
-      await api.updatePersonal({ phone: next.phone, birthYear: next.birthYear ? Number(next.birthYear) : null, language: lang, privacy: next.privacy, feedVisible: next.feedVisible });
+      await api.updatePersonal({ phone: next.phone, birthYear: next.birthYear ? Number(next.birthYear) : null, language: lang, privacy: next.privacy, feedVisible: next.feedVisible, channelOk: next.channelOk });
       reload();
       toast(t("set.saved"));
     } catch (e) {
@@ -186,6 +186,8 @@ export function SettingsView() {
               ))}
             </div>
             <Checkbox checked={personal.feedVisible && personal.privacy !== "private"} onChange={(v) => void savePersonal({ feedVisible: v })}>{t("set.feed")}</Checkbox>
+            <Checkbox checked={personal.channelOk} onChange={(v) => void savePersonal({ channelOk: v })}>{t("ch.consent")}</Checkbox>
+            <p className="t-small muted">{t("ch.consentHint")}</p>
           </div>
         </Section>
       )}

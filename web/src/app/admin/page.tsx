@@ -67,6 +67,19 @@ function Overview() {
           ))}
         </div>
       </section>
+      <section className="stack g12">
+        <h2 className="t-h2">{t("ch.adminTitle")}</h2>
+        {d.channelSources.length === 0
+          ? <p className="t-small muted">{t("ch.adminEmpty")}</p>
+          : <div className="card pad stack g8">
+              {d.channelSources.map((s) => (
+                <div key={s.id} className="row between g12">
+                  <span className="t-small">{t(`ch.kind.${s.kind}`)}{s.title ? `: ${s.title}` : ""}</span>
+                  <span className="num" style={{ fontWeight: 600 }}>{s.n}</span>
+                </div>
+              ))}
+            </div>}
+      </section>
       <div className="grid cols-4">
         <Stat label={t("ad.users")} value={d.users} sub={t("ad.volunteers", { n: d.volunteers })} />
         <Stat label={t("ad.orgs")} value={d.organizations} sub={t("ad.pendingOrgs", { n: d.pendingOrganizations })} />

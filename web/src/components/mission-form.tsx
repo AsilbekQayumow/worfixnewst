@@ -10,7 +10,7 @@ import { coverFromFile, getPosition } from "@/lib/store/media";
 import { CATEGORY_ICON, Icon } from "./icons";
 import { PlaceSearch } from "./place-search";
 import { TileMap } from "./tile-map";
-import { Button, Coins, Field, Notice, TextArea, TextInput, useToast } from "./ui";
+import { Button, Checkbox, Coins, Field, Notice, TextArea, TextInput, useToast } from "./ui";
 
 const local = (iso: string) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 const inDays = (d: number, h: number) => { const x = new Date(Date.now() + d * 86_400_000); x.setHours(h, 0, 0, 0); return x.toISOString(); };
@@ -30,6 +30,7 @@ export function MissionForm({ existing }: { existing?: Mission }) {
     impactLabel: existing?.impactMetrics[0]?.label ?? "", impactAmount: String(existing?.impactMetrics[0]?.amountPerVolunteer ?? ""),
     radiusM: String(existing?.radiusM ?? 400), checklist: (existing?.checklist ?? []).join("\n"),
     cover: existing?.cover ?? null as string | null,
+    channelOk: existing?.channelOk ?? false,
   });
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +78,7 @@ export function MissionForm({ existing }: { existing?: Mission }) {
           </div>
           <span className="t-small muted">{t("cv.hint")}</span>
         </div>
+        <Checkbox checked={v.channelOk} onChange={(x) => setV((s) => ({ ...s, channelOk: x }))}>{t("ch.missionOk")}</Checkbox>
         <Field label={t("mf.category")}>
           <div className="row g8 wrap">
             {CATEGORIES.map((c) => (

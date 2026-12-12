@@ -563,7 +563,7 @@ export const api = {
   },
 
   /* ---- profile & settings ---- */
-  async updateProfile(input: Partial<ProfileInput>, extra: { avatar?: string | null; mapColor?: string | null; onboarded?: boolean; birthYear?: number | null; guardianConsent?: boolean; referredBy?: string | null } = {}) {
+  async updateProfile(input: Partial<ProfileInput>, extra: { avatar?: string | null; mapColor?: string | null; onboarded?: boolean; birthYear?: number | null; guardianConsent?: boolean; referredBy?: string | null; source?: string | null } = {}) {
     await ready();
     const data = unwrap(validateProfile(input));
     const before = readSession(getDB());
@@ -581,6 +581,8 @@ export const api = {
         const inviter = db.users.find((x) => x.username === extra.referredBy && x.id !== u.id && x.role === "volunteer");
         if (inviter) u.referredBy = inviter.id;
       }
+      // v15: the channel post this person came from (once)
+      if (extra.source && !u.source && /^tg:[a-z0-9_-]{3,80}$/i.test(extra.source)) u.source = extra.source;
       if (db.users.some((x) => x.id !== u.id && x.username === data.username)) throw new ValidationError({ username: "e.usernameTaken" });
       Object.assign(u, data, { updatedAt: nowIso() });
       if (extra.avatar !== undefined) u.avatar = extra.avatar;
@@ -750,7 +752,7 @@ export const api = {
         date: new Date(data.date).toISOString(), deadline: new Date(data.deadline).toISOString(), duration: data.duration, capacity: data.capacity,
         requirements: data.requirements, safety: data.safety, equipment: data.equipment,
         impactMetrics: data.impactLabel ? [{ label: data.impactLabel, amountPerVolunteer: data.impactAmount }] : [],
-        radiusM: data.radiusM, checklist: data.checklist, cover: data.cover ?? null, updatedAt: nowIso(),
+        radiusM: data.radiusM, checklist: data.checklist, cover: data.cover ?? null, channelOk: data.channelOk === true, updatedAt: nowIso(),
       };
       if (existingId) {
         const m = db.missions.find((x) => x.id === existingId);
@@ -1660,6 +1662,8 @@ export const api = {
       reportsOpen: db.reports.filter((r) => r.status === "open" || r.status === "reviewing").length,
       reportsLate: db.reports.filter((r) => (r.status === "open" || r.status === "reviewing") && Date.now() - Date.parse(r.createdAt) > 48 * 3_600_000).length,
       groups: db.groups.length, news: db.news.filter((n) => n.status === "published").length,
+      // v15: new volunteers by the Telegram channel post they came from
+      channelSources: channelSources(db),
     };
   },
   async adminUsers(): Promise<UserProfile[]> {
@@ -3196,4 +3200,16 @@ function payReferral(db: DB, volunteer: UserProfile) {
   inviter.points += REFERRAL_BONUS;
   notify(db, volunteer.id, "reward", "n.referralYou", { name: inviter.fullName, n: REFERRAL_BONUS }, "/app/shop");
   notify(db, inviter.id, "reward", "n.referralThem", { name: volunteer.fullName, n: REFERRAL_BONUS }, "/app/shop");
+}
+
+
+/** v15: sign-ups per channel post. Draft ids: m_ new mission, r_ last places, res_ result, w_ weekly numbers, v_ volunteer of the week, p_ poll, tip_ advice. */
+function channelSources(db: DB) {
+  const count = new Map<string, number>();
+  for (const u of db.users) if (u.source?.startsWith("tg:")) count.set(u.source.slice(3), (count.get(u.source.slice(3)) ?? 0) + 1);
+  const title = (id: string) => db.missions.find((m) => m.id === id)?.title ?? "";
+  return [...count.entries()].map(([id, n]) => {
+    const m = /^(m|r|res)_(.+)$/.exec(id);
+    return { id, n, kind: m ? m[1] : id.split("_")[0], title: m ? title(m[2]) : "" };
+  }).sort((a, b) => b.n - a.n).slice(0, 12);
 }

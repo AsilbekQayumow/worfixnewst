@@ -70,8 +70,10 @@ export function ProfileForm({ me, onboarding, onSaved }: { me: SelfUser; onboard
     }
     try {
       const ref = onboarding ? (() => { try { return localStorage.getItem("worfix.ref"); } catch { return null; } })() : null;
-      await api.updateProfile(form, { avatar, mapColor, onboarded: onboarding, referredBy: ref, ...(needAge ? { birthYear: Number(birthYear) || 0, guardianConsent: guardian } : {}) });
+      const src = onboarding ? (() => { try { return localStorage.getItem("worfix.utm"); } catch { return null; } })() : null;
+      await api.updateProfile(form, { avatar, mapColor, onboarded: onboarding, referredBy: ref, source: src, ...(needAge ? { birthYear: Number(birthYear) || 0, guardianConsent: guardian } : {}) });
       if (ref) try { localStorage.removeItem("worfix.ref"); } catch { /* private */ }
+      if (src) try { localStorage.removeItem("worfix.utm"); } catch { /* private */ }
       toast(t("pf.saved"));
       onSaved?.();
     } catch (err) {
