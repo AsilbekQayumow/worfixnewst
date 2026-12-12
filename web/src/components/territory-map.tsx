@@ -8,6 +8,7 @@ import type { Category, GeoPoint } from "@/lib/domain/types";
 import { useI18n } from "@/lib/i18n";
 import { renderToStaticMarkup } from "react-dom/server";
 import { shade } from "@/lib/map-colors";
+import { isLite } from "@/lib/perf";
 import { foldCredits } from "@/lib/map-credits";
 import { CATEGORY_ICON, Icon, type IconName } from "./icons";
 import { ChestArt, GiftArt } from "./game";
@@ -391,9 +392,9 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     const before = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
     const add = (layer: Parameters<MlMap["addLayer"]>[0]) => { m.addLayer(layer, before); };
     // The dark style ships without 3D buildings and place names; add them so it is as detailed as the light one.
-    if (m.getSource("openmaptiles") && !m.getLayer("building-3d")) {
+    if (m.getSource("openmaptiles") && !m.getLayer("building-3d") && !isLite()) {
       try {
-        m.addLayer({ id: "building-3d", type: "fill-extrusion", source: "openmaptiles", "source-layer": "building", minzoom: 14,
+        m.addLayer({ id: "building-3d", type: "fill-extrusion", source: "openmaptiles", "source-layer": "building", minzoom: 15.5,
           paint: { "fill-extrusion-color": "hsl(220,8%,26%)", "fill-extrusion-height": ["get", "render_height"], "fill-extrusion-base": ["get", "render_min_height"], "fill-extrusion-opacity": 0.85 } }, before);
         m.addLayer({ id: "poi-names", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 15.5,
           filter: ["all", ["==", ["geometry-type"], "Point"], ["<", ["get", "rank"], 12]],
@@ -469,7 +470,7 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     } catch { /* raster fallback has no glyphs */ }
     // v8: me as a 3D person (three.js in the map's own WebGL context); the flat dot stays if that cannot run
     const ml = lib.current;
-    if (ml && !m.getLayer("hero3d") && typeof WebGL2RenderingContext !== "undefined") {
+    if (ml && !m.getLayer("hero3d") && typeof WebGL2RenderingContext !== "undefined" && !isLite()) {
       void import("./winter/hero-layer").then(({ makeHeroLayer }) => {
         if (map.current !== m || m.getLayer("hero3d") || !m.getSource("areas")) return;
         try {

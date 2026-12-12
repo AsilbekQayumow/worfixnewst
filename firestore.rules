@@ -277,7 +277,7 @@ service cloud.firestore {
       allow update: if active() && (
         // the owner: name, description, colour, members (removing people), passing ownership on
         (resource.data.ownerId == uid() && !touches(['id', 'createdAt', 'flag'])
-          && request.resource.data.members.size() <= 30 && request.resource.data.members.toSet().hasAll([request.resource.data.ownerId])
+          && request.resource.data.members.size() <= 200 && request.resource.data.members.toSet().hasAll([request.resource.data.ownerId])
           && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0)
         // a member leaving (ownership passes to the oldest member when the owner leaves)
         || (uid() in resource.data.members && onlyTouches(['members', 'ownerId'])
@@ -286,7 +286,7 @@ service cloud.firestore {
         // joining with a code
         || (!(uid() in resource.data.members) && onlyTouches(['members'])
           && request.resource.data.members.toSet() == resource.data.members.toSet().union([uid()].toSet())
-          && request.resource.data.members.size() <= 30 && joinedWithCode(gid)));
+          && request.resource.data.members.size() <= 200 && joinedWithCode(gid)));
       allow delete: if active() && resource.data.members.size() <= 1 && uid() in resource.data.members;
     }
     match /groupCodes/{code} {
@@ -496,6 +496,13 @@ service cloud.firestore {
               && (request.resource.data.status == 'declined'
                   || (request.resource.data.status == 'active' && request.resource.data.scores[resource.data.players[0]] == 0 && request.resource.data.scores[resource.data.players[1]] == 0)))
             || (resource.data.from == uid() && onlyTouches(['status', 'updatedAt']) && request.resource.data.status == 'declined'));
+      allow delete: if false;
+    }
+    // v15: who is online and who is typing. One small document per person; only you write yours.
+    match /presence/{userId} {
+      allow read: if signedIn();
+      allow create, update: if active() && uid() == userId && request.resource.data.keys().hasOnly(['uid', 'lastSeen', 'typingTo', 'typingAt', 'hideSeen'])
+        && request.resource.data.uid == uid();
       allow delete: if false;
     }
   }

@@ -3,8 +3,9 @@ import { ReportDialog } from "./v6-bits";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useErrorText, useFmt, useI18n } from "@/lib/i18n";
-import { api, REACTIONS } from "@/lib/store/api";
+import { api, REACTIONS, MORE_REACTIONS } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
+import { isOnline, sendTyping, usePresence, useTyping } from "@/lib/store/presence";
 import { useRouter } from "next/navigation";
 import { celebrate } from "@/lib/fx";
 import type { Message } from "@/lib/domain/types";
@@ -132,8 +133,18 @@ function Thread({ id, base }: { id: string; base: string }) {
   const scroller = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const count = q.data?.messages.length ?? 0;
+  const isGroupChat = id.startsWith("g_");
+  const meId = q.data?.me ?? null;
+  const [morePanel, setMorePanel] = useState<string | null>(null);
+  const [whoFor, setWhoFor] = useState<string | null>(null);
+  const lastTap = useRef<{ id: string; at: number } | null>(null);
+  const typers = useTyping(isGroupChat ? id.slice(2) : meId, meId);
+  const other = usePresence(isGroupChat ? null : id);
+  // direct chat: others type "to me", so I write typingTo = their id; group: typingTo = group id
+  const typingTarget = isGroupChat ? id.slice(2) : id;
 
   useEffect(() => { void api.markChatRead(id); }, [id, count]);
+  useEffect(() => () => { sendTyping(null); }, [id]);
   useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight }); }, [count, id]);
   useEffect(() => { setSelected(null); setMode(null); setText(""); }, [id]);
   useEffect(() => {
@@ -157,6 +168,7 @@ function Thread({ id, base }: { id: string; base: string }) {
       else await api.sendMessage(id, text, mode?.kind === "reply" ? mode.id : null);
       setText("");
       setMode(null);
+      sendTyping(null);
     } catch (err) { toast(errText(err), "error"); } finally { setSending(false); }
   };
   const act = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (err) { toast(errText(err), "error"); } };
@@ -175,12 +187,19 @@ function Thread({ id, base }: { id: string; base: string }) {
     setTimeout(() => { delete el.dataset.flash; }, 1200);
   };
 
+  const typingLabel = typers.length === 0 ? null
+    : typers.length === 1 ? t("chat.typing1", { a: nameOf(typers[0]) })
+    : typers.length === 2 ? t("chat.typing2", { a: nameOf(typers[0]), b: nameOf(typers[1]) })
+    : t("chat.typingN", { a: nameOf(typers[0]), n: typers.length - 1 });
+  const seenLabel = other && !other.hideSeen && other.lastSeen
+    ? (isOnline(other) ? t("chat.online") : t("chat.lastSeen", { when: f.relative(new Date(other.lastSeen).toISOString()) }))
+    : null;
   const head = group ? (
     <>
       <GroupMark name={d.title} color={d.color ?? undefined} size={36} />
       <span className="stack" style={{ minWidth: 0 }}>
         <span className="truncate" style={{ fontWeight: 500 }}>{d.title}</span>
-        <span className="t-small muted">{t("gr.members", { n: d.group?.members ?? 0 })}</span>
+        <span className="t-small muted truncate" aria-live="polite" style={typingLabel ? { color: "var(--accent)" } : undefined}>{typingLabel ?? t("gr.members", { n: d.group?.members ?? 0 })}</span>
       </span>
     </>
   ) : (
@@ -188,7 +207,9 @@ function Thread({ id, base }: { id: string; base: string }) {
       <Avatar name={d.title} src={d.avatar} size={36} />
       <span className="stack" style={{ minWidth: 0 }}>
         <span className="truncate" style={{ fontWeight: 500 }}>{d.title}</span>
-        <span className="t-small muted">{d.otherIsAdmin ? t("chat.fromTeam") : d.person ? t("lvl.short", { n: d.person.level }) : ""}</span>
+        <span className="t-small muted truncate" aria-live="polite" style={typingLabel || (seenLabel && isOnline(other)) ? { color: "var(--accent)" } : undefined}>
+          {typingLabel ?? (d.otherIsAdmin ? t("chat.fromTeam") : (seenLabel ?? (d.person ? t("lvl.short", { n: d.person.level }) : "")))}
+        </span>
       </span>
     </>
   );
@@ -262,7 +283,13 @@ function Thread({ id, base }: { id: string; base: string }) {
               ) : (
                 <>
                   <button type="button" className={`bubble ${mine ? "bubble-me" : "bubble-them"}`} data-selected={selected === m.id || undefined}
-                    aria-haspopup="menu" aria-expanded={selected === m.id} onClick={() => setSelected((x) => (x === m.id ? null : m.id))}>
+                    aria-haspopup="menu" aria-expanded={selected === m.id}
+                    onClick={() => {
+                      const now = Date.now();
+                      if (lastTap.current?.id === m.id && now - lastTap.current.at < 320) { lastTap.current = null; setSelected(null); if (!(m.reactions?.["❤️"] ?? []).includes(d.me)) void act(() => api.reactToMessage(m.id, "❤️")); return; }
+                      lastTap.current = { id: m.id, at: now };
+                      window.setTimeout(() => { if (lastTap.current?.id === m.id && Date.now() - lastTap.current.at >= 300) setSelected((x) => (x === m.id ? null : m.id)); }, 330);
+                    }}>
                     {"via" in m && m.via === "admin" && !mine && <span className="bubble-admin"><Icon name="shield" size={12} />{t("chat.fromTeam")}</span>}
                     {m.replyTo && (
                       <span className="bubble-quote" role="link" tabIndex={-1} onClick={(e) => { e.stopPropagation(); jumpTo(m.replyTo!.id); }}>
@@ -283,6 +310,7 @@ function Thread({ id, base }: { id: string; base: string }) {
                           {e}{ids.length > 1 && <span className="num">{ids.length}</span>}
                         </button>
                       ))}
+                      <button type="button" className="reaction" onClick={() => setWhoFor(m.id)} aria-label={t("chat.whoReacted")} title={t("chat.whoReacted")}>…</button>
                     </span>
                   )}
                   {selected === m.id && (
@@ -292,7 +320,15 @@ function Thread({ id, base }: { id: string; base: string }) {
                           <button key={e} type="button" role="menuitem" data-on={(m.reactions?.[e] ?? []).includes(d.me) || undefined}
                             onClick={() => { setSelected(null); void act(() => api.reactToMessage(m.id, e)); }} aria-label={t("chat.react", { e })}>{e}</button>
                         ))}
+                        <button type="button" role="menuitem" onClick={() => setMorePanel(morePanel === m.id ? null : m.id)} aria-label={t("chat.moreReacts")} aria-expanded={morePanel === m.id}>+</button>
                       </div>
+                      {morePanel === m.id && (
+                        <div className="msg-reacts msg-reacts-more">
+                          {MORE_REACTIONS.map((e) => (
+                            <button key={e} type="button" role="menuitem" onClick={() => { setSelected(null); setMorePanel(null); void act(() => api.reactToMessage(m.id, e)); }} aria-label={t("chat.react", { e })}>{e}</button>
+                          ))}
+                        </div>
+                      )}
                       <div className="msg-cmds">
                         {d.canWrite && <button type="button" role="menuitem" onClick={() => startMode({ kind: "reply", id: m.id, text: m.text, from: m.from })}><Icon name="arrowLeft" size={16} />{t("chat.reply")}</button>}
                         <button type="button" role="menuitem" onClick={() => { void navigator.clipboard?.writeText(m.text); setSelected(null); toast(t("chat.copied")); }}><Icon name="copy" size={16} />{t("chat.copy")}</button>
@@ -320,8 +356,15 @@ function Thread({ id, base }: { id: string; base: string }) {
               <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => { setMode(null); if (mode.kind === "edit") setText(""); }} aria-label={t("a.cancel")}><Icon name="x" size={16} /></button>
             </div>
           )}
+          {!text && !mode && d.messages.length > 0 && d.messages[d.messages.length - 1].from !== d.me && (
+            <div className="quick-replies" role="group" aria-label={t("chat.quick")}>
+              {["chat.q1", "chat.q2", "chat.q3", "chat.q4"].map((k) => (
+                <button key={k} type="button" className="reaction" onClick={() => { void act(() => api.sendMessage(id, t(k), null)); }}>{t(k)}</button>
+              ))}
+            </div>
+          )}
           <form className="composer" onSubmit={send}>
-            <textarea ref={field} className="input composer-input" rows={1} value={text} onChange={(e) => setText(e.target.value)}
+            <textarea ref={field} className="input composer-input" rows={1} value={text} onChange={(e) => { setText(e.target.value); sendTyping(e.target.value ? typingTarget : null); }}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }}
               placeholder={t("chat.placeholder")} aria-label={t("chat.placeholder")} maxLength={1000} />
             <Button type="submit" variant="primary" iconOnly icon={mode?.kind === "edit" ? "check" : "send"} loading={sending} aria-label={mode?.kind === "edit" ? t("a.save") : t("chat.send")} disabled={!text.trim()} />
@@ -335,6 +378,14 @@ function Thread({ id, base }: { id: string; base: string }) {
         <Button variant="danger" onClick={() => { const mid = confirmDel!; setConfirmDel(null); if (mode?.id === mid) { setMode(null); setText(""); } void act(() => api.deleteMessage(mid)); }}>{t("chat.delete")}</Button>
       </>}>
         <p className="t-small secondary">{t("chat.deleteBody")}</p>
+      </Dialog>
+
+      <Dialog open={Boolean(whoFor)} onClose={() => setWhoFor(null)} title={t("chat.whoReacted")}>
+        <ul className="stack g8" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {Object.entries(d.messages.find((x) => x.id === whoFor)?.reactions ?? {}).flatMap(([e, ids]) => ids.map((uid) => (
+            <li key={`${e}${uid}`} className="row between g8"><span>{nameOf(uid)}</span><span style={{ fontSize: 20 }}>{e}</span></li>
+          )))}
+        </ul>
       </Dialog>
 
       <Dialog open={pick} onClose={() => setPick(false)} title={t("chat.inviteTitle")}>

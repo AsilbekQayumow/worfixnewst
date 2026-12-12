@@ -3,3 +3,14 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(self), camera=(self)
+
+/icons/*
+  Cache-Control: public, max-age=2592000, immutable
+/places/*
+  Cache-Control: public, max-age=604800
+/music/*
+  Cache-Control: public, max-age=2592000
+/channel/*
+  Cache-Control: public, max-age=604800
+/worfix-logo.svg
+  Cache-Control: public, max-age=604800

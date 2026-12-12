@@ -195,6 +195,24 @@ export async function writeDoc(name: string, id: string, data: object): Promise<
   await b.commit();
 }
 
+/** v15: listen to one document (presence). Fails quietly when the rules do not allow it yet. */
+export function watchDoc<T>(name: string, id: string, cb: (d: T | null) => void): () => void {
+  init();
+  try { return onSnapshot(doc(fs, name, id), (d) => cb(d.exists() ? (d.data() as T) : null), () => cb(null)); } catch { return () => undefined; }
+}
+/** v15: listen to a small query (who is typing in this chat). */
+export function watchWhere<T>(name: string, field: string, value: string, cb: (rows: T[]) => void): () => void {
+  init();
+  try { return onSnapshot(query(collection(fs, name), where(field, "==", value)), (q) => cb(q.docs.map((d) => d.data() as T)), () => cb([])); } catch { return () => undefined; }
+}
+/** v15: merge into one document, no read first. */
+export async function mergeDoc(name: string, id: string, data: object): Promise<void> {
+  init();
+  const b = writeBatch(fs);
+  b.set(doc(fs, name, id), data, { merge: true });
+  await b.commit();
+}
+
 /** The signed-in user's ID token, for the server functions. */
 export async function idToken() {
   return authUser ? authUser.getIdToken() : null;

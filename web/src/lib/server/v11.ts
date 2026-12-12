@@ -249,3 +249,57 @@ export async function handleClientErrors(req: Request): Promise<Response> {
     .filter((x) => Date.parse(x.lastAt) > since).sort((a, b) => Date.parse(b.lastAt) - Date.parse(a.lastAt)).slice(0, 100);
   return json({ list });
 }
+
+
+/* ───────────── 13 · how fast pages load on people's phones ───────────── */
+
+const bucket = (ms: number) => (ms < 1000 ? "b1" : ms < 2500 ? "b2" : ms < 4000 ? "b3" : "b4");
+
+/** A browser reports how long a page took (no sign-in; sampled by the browser, a few per minute per address). Only counts are kept. */
+export async function handleClientPerf(req: Request): Promise<Response> {
+  if (!adminReady()) return new Response(null, { status: 204 });
+  const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for") ?? "?";
+  if (tooMany(`perf:${ip}`, 12)) return new Response(null, { status: 204 });
+  const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 120_000 ? Math.round(v) : null);
+  const path = (typeof b?.path === "string" ? b.path : "/").replace(/[^a-zA-Z0-9/_-]/g, "").split("/").slice(0, 3).join("/").slice(0, 40) || "/";
+  const lcp = num(b?.lcp) ?? num(b?.load);
+  if (lcp === null) return new Response(null, { status: 204 });
+  const day = new Date().toISOString().slice(0, 10);
+  const db = adminDb();
+  try {
+    await db.runTransaction(async (tx) => {
+      const ref = db.doc(`perfStats/${day}_${path.replace(/\//g, "~") || "root"}`);
+      const old = (await tx.get(ref)).data() as Record<string, number> | undefined;
+      const k = bucket(lcp);
+      tx.set(ref, {
+        day, path, n: (old?.n ?? 0) + 1, sumLcp: (old?.sumLcp ?? 0) + lcp, maxLcp: Math.max(old?.maxLcp ?? 0, lcp),
+        sumTtfb: (old?.sumTtfb ?? 0) + (num(b?.ttfb) ?? 0), slow: (old?.slow ?? 0) + (b?.lite ? 1 : 0),
+        b1: (old?.b1 ?? 0) + (k === "b1" ? 1 : 0), b2: (old?.b2 ?? 0) + (k === "b2" ? 1 : 0), b3: (old?.b3 ?? 0) + (k === "b3" ? 1 : 0), b4: (old?.b4 ?? 0) + (k === "b4" ? 1 : 0),
+      });
+    });
+  } catch (e) { console.error("[client-perf]", (e as Error).message); }
+  return new Response(null, { status: 204 });
+}
+
+/** The admin's list: the slowest pages of the last 7 days (average and share of loads over 4 s). */
+export async function handlePerfStats(req: Request): Promise<Response> {
+  if (!adminReady()) return notConfigured();
+  const uid = await caller(req);
+  if (!uid) return json({ error: "e.signIn" }, 401);
+  const db = adminDb();
+  const me = (await db.doc(`users/${uid}`).get()).data() as UserProfile | undefined;
+  if (!me || me.status !== "active" || (me.role !== "admin" && me.role !== "super_admin")) return json({ error: "e.adminOnly" }, 403);
+  const since = new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10);
+  const rows = (await db.collection("perfStats").where("day", ">=", since).get()).docs.map((d) => d.data() as Record<string, number | string>);
+  const by = new Map<string, { path: string; n: number; sum: number; max: number; b4: number }>();
+  for (const r of rows) {
+    const k = String(r.path);
+    const x = by.get(k) ?? { path: k, n: 0, sum: 0, max: 0, b4: 0 };
+    x.n += Number(r.n); x.sum += Number(r.sumLcp); x.max = Math.max(x.max, Number(r.maxLcp)); x.b4 += Number(r.b4);
+    by.set(k, x);
+  }
+  const list = [...by.values()].filter((x) => x.n >= 3).map((x) => ({ path: x.path, n: x.n, avgMs: Math.round(x.sum / x.n), maxMs: x.max, slowPct: Math.round((100 * x.b4) / x.n) }))
+    .sort((a, b) => b.avgMs - a.avgMs).slice(0, 30);
+  return json({ list });
+}

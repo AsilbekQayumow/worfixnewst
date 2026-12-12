@@ -1,4 +1,5 @@
 "use client";
+import { startPresence } from "@/lib/store/presence";
 import { OfflineBar, QueryErrorBar } from "./offline-bar";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -144,6 +145,14 @@ function ShellInner({ area, children }: { area: Area; children: ReactNode }) {
     }, 600);
     return () => window.clearTimeout(id);
   }, [me?.id, me?.xp, me?.level]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // v15: "online" heartbeat (best effort; the rules for it are published separately)
+  useEffect(() => {
+    if (!me?.id) return;
+    let hide = false;
+    try { hide = localStorage.getItem("worfix.hideSeen") === "1"; } catch { /* ignore */ }
+    startPresence(hide);
+  }, [me?.id]);
 
   // v13: your game state is re-read from the server when the app opens and each time you come back to it
   useEffect(() => {

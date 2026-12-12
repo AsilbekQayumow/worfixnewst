@@ -292,3 +292,29 @@ export function AdminErrors() {
     </div>
   );
 }
+
+
+/** v15: the slowest pages of the last 7 days, from real phones (a sample of loads, no personal data). */
+export function AdminPerf() {
+  const q = useApi(async (): Promise<{ path: string; n: number; avgMs: number; maxMs: number; slowPct: number }[]> => {
+    if (!FIREBASE) return [];
+    const r = await cloud.callFunction("perf-stats", undefined, "GET");
+    if (!r.ok) throw new Error("e.generic");
+    return ((await r.json()) as { list: { path: string; n: number; avgMs: number; maxMs: number; slowPct: number }[] }).list;
+  }, []);
+  if (!q.data) return <Skeleton rows={3} />;
+  if (!q.data.length) return <Empty title="Hali ma'lumot yo'q" icon="check" />;
+  return (
+    <div className="stack g12">
+      <p className="t-small secondary">Oxirgi 7 kun, eng sekin sahifalar birinchi (kamida 3 ta namuna).</p>
+      <ul className="stack g8" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+        {q.data.map((e) => (
+          <li key={e.path} className="card pad row between g8">
+            <strong style={{ fontFamily: "var(--font-mono, monospace)", fontSize: 13 }}>{e.path}</strong>
+            <span className="t-small secondary num">o‘rtacha {(e.avgMs / 1000).toFixed(1)} s · eng sekin {(e.maxMs / 1000).toFixed(1)} s · 4 s dan ko‘p: {e.slowPct}% · {e.n} ta</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

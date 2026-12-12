@@ -12,7 +12,7 @@ import { handleEmergencyBroadcast } from "./v6";
 import { handlePlay } from "./v7";
 import { handleLoginName, handleUsernameCheck } from "./v8";
 import { handleContact, handleMailReset, handleMailVerify } from "./v9";
-import { handleClientError, handleClientErrors, handleFlagRemove, handleTerritoryCapture, handleTerritoryDefend } from "./v11";
+import { handleClientError, handleClientErrors, handleClientPerf, handlePerfStats, handleFlagRemove, handleTerritoryCapture, handleTerritoryDefend } from "./v11";
 
 import { handleChannelCards } from "./channel-panel";
 import { handleHealth } from "./health";
@@ -49,6 +49,9 @@ export const FUNCTIONS: Record<string, { method: "GET" | "POST"; run: (req: Requ
   // v12: errors from people's phones, and the admin's list of them
   "client-error": { method: "POST", run: handleClientError },
   "client-errors": { method: "GET", run: handleClientErrors },
+  // v15: how fast pages load, and the admin's list of the slowest
+  "client-perf": { method: "POST", run: handleClientPerf },
+  "perf-stats": { method: "GET", run: handlePerfStats },
   // v14
   "public-stats": { method: "GET", run: handlePublicStats },
   "telegram": { method: "POST", run: handleTelegram },

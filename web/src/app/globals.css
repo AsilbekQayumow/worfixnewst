@@ -1128,3 +1128,13 @@ a.mcard:hover { border-color: var(--line-strong); }
 .google-btn { width: 100%; gap: 12px; font-weight: 500; }
 .or-line { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
 .or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+/* v15: slow connection or data saver — lighter: no decorative animation, no blur */
+[data-lite] *, [data-lite] *::before, [data-lite] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+[data-lite] * { backdrop-filter: none !important; }
+
+/* v15: more reactions, quick replies */
+.msg-reacts-more { flex-wrap: wrap; max-width: 280px; padding-top: 4px; border-top: 1px solid var(--line); }
+.msg-reacts button[aria-label="+"], .msg-reacts button[aria-expanded] { font-size: 18px; color: var(--text-2); }
+.quick-replies { display: flex; gap: 6px; overflow-x: auto; padding: 6px 12px 0; scrollbar-width: none; }
+.quick-replies .reaction { height: 32px; padding: 0 12px; white-space: nowrap; cursor: pointer; }

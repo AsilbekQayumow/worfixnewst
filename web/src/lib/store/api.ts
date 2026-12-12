@@ -220,7 +220,9 @@ export function publicSubmission(s: Submission) {
 export type PublicSubmission = ReturnType<typeof publicSubmission>;
 
 const chatIdOf = (a: string, b: string) => [a, b].sort().join("_");
-export const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+export const REACTIONS = ["👍", "❤️", "😂", "🔥", "👏", "😮", "😢", "🙏"];
+/** v15: the "+" panel; frequent ones are the quick row above. */
+export const MORE_REACTIONS = ["😍", "🥳", "🤝", "💪", "🎉", "😊", "😎", "🤔", "😅", "🥹", "😡", "👀", "✅", "❌", "💯", "🌟", "🌱", "♻️", "🏆", "🫡", "😴", "🤗", "👌", "🙌"];
 
 /* ───────────────────────── api ───────────────────────── */
 
@@ -1470,7 +1472,7 @@ export const api = {
 
   async reactToMessage(messageId: string, emoji: string) {
     await ready();
-    if (!REACTIONS.includes(emoji)) return;
+    if (!REACTIONS.includes(emoji) && !MORE_REACTIONS.includes(emoji)) return;
     await commit((db) => {
       const u = actor(db);
       const m = findMessage(db, messageId);

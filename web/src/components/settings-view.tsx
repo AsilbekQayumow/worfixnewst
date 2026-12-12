@@ -1,4 +1,5 @@
 "use client";
+import { setHideSeen } from "@/lib/store/presence";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { LANGS, PRIVACY_MODES, type PrivacyMode } from "@/lib/domain/types";
@@ -188,6 +189,7 @@ export function SettingsView() {
             <Checkbox checked={personal.feedVisible && personal.privacy !== "private"} onChange={(v) => void savePersonal({ feedVisible: v })}>{t("set.feed")}</Checkbox>
             <Checkbox checked={personal.channelOk} onChange={(v) => void savePersonal({ channelOk: v })}>{t("ch.consent")}</Checkbox>
             <p className="t-small muted">{t("ch.consentHint")}</p>
+            <HideSeenToggle />
           </div>
         </Section>
       )}
@@ -275,5 +277,19 @@ function TelegramLink({ linked }: { linked: boolean }) {
       if (!url) { toast(t("tg.off"), "error"); return; }
       window.open(url, "_blank", "noopener");
     }}>{t("tg.link")}</Button>
+  );
+}
+
+
+/** v15: hide my "online / last seen" from others (and then I do not see theirs). Kept on this device and in my presence record. */
+function HideSeenToggle() {
+  const { t } = useI18n();
+  const [on, setOn] = useState(false);
+  useEffect(() => { try { setOn(localStorage.getItem("worfix.hideSeen") === "1"); } catch { /* ignore */ } }, []);
+  return (
+    <div className="stack g4">
+      <Checkbox checked={on} onChange={(v) => { setOn(v); try { localStorage.setItem("worfix.hideSeen", v ? "1" : "0"); } catch { /* ignore */ } setHideSeen(v); }}>{t("set.hideSeen")}</Checkbox>
+      <p className="t-small muted">{t("set.hideSeenBody")}</p>
+    </div>
   );
 }
