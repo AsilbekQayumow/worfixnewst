@@ -1,9 +1,10 @@
 "use client";
-import { Suspense } from "react";
-import { useParams } from "next/navigation";
-import { RoomsHub } from "@/components/rooms";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export default function RoomPage() {
   const { id } = useParams<{ id: string }>();
-  return <Suspense fallback={null}><RoomsHub openId={decodeURIComponent(id)} /></Suspense>;
+  const router = useRouter();
+  useEffect(() => { router.replace(`/app/chat/rm_${id}`); }, [id, router]);
+  return null;
 }

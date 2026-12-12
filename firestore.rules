@@ -186,6 +186,7 @@ service cloud.firestore {
         && request.resource.data.participants.size() == 2
         && request.resource.data.text.size() <= 2200
         && request.resource.data.get('deletedAt', null) == null
+        && (request.resource.data.get('audio', null) == null || request.resource.data.audio.data.size() <= 450000)
         && (request.resource.data.get('via', null) != 'admin' || isAdmin())
         // v3.1: a group invite is sent only by a member of that group, with that group's current code
         && (request.resource.data.get('kind', 'text') != 'group_invite'
@@ -308,7 +309,8 @@ service cloud.firestore {
       allow read: if signedIn() && memberOf(resource.data.groupId);
       allow create: if active() && request.resource.data.from == uid() && memberAfter(request.resource.data.groupId)
         && request.resource.data.text.size() <= 2200 && request.resource.data.get('deletedAt', null) == null
-        && request.resource.data.kind in ['text', 'signal', 'system'];
+        && request.resource.data.kind in ['text', 'signal', 'system', 'voice']
+        && (request.resource.data.get('audio', null) == null || request.resource.data.audio.data.size() <= 450000);
       // v3.2: a member answering a join request writes a system line too (covered above: kind 'system').
       allow update: if signedIn() && memberOf(resource.data.groupId) && (
         onlyTouches(['readBy', 'reactions'])
@@ -549,7 +551,8 @@ service cloud.firestore {
       allow read: if signedIn() && cgMember(resource.data.gid);
       allow create: if active() && request.resource.data.from == uid() && cgMember(request.resource.data.gid)
         && (get(/databases/$(db)/documents/chatGroups/$(request.resource.data.gid)).data.kind != 'channel' || cgAdmin(request.resource.data.gid))
-        && request.resource.data.text.size() <= 2200 && request.resource.data.kind in ['text', 'poll', 'system'] && request.resource.data.get('deletedAt', null) == null;
+        && request.resource.data.text.size() <= 2200 && request.resource.data.kind in ['text', 'poll', 'system', 'voice'] && request.resource.data.get('deletedAt', null) == null
+        && (request.resource.data.get('audio', null) == null || request.resource.data.audio.data.size() <= 450000);
       allow update: if signedIn() && cgMember(resource.data.gid) && (
         onlyTouches(['readBy', 'reactions', 'poll'])
         || (resource.data.from == uid() && onlyTouches(['text', 'editedAt', 'deletedAt']) && request.resource.data.text.size() <= 2200)

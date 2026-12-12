@@ -449,7 +449,9 @@ export interface Message {
   participants: [string, string];
   from: string;
   text: string;
-  kind: "text" | "invite" | "group_invite";
+  kind: "text" | "invite" | "group_invite" | "voice";
+  /** v15: a voice message (short, compressed, stored with the message) */
+  audio?: { data: string; dur: number } | null;
   missionId: string | null;
   readBy: string[];
   createdAt: string;
@@ -524,7 +526,8 @@ export interface GroupMessage {
   groupId: string;
   from: string;
   text: string;
-  kind: "text" | "signal" | "system";
+  kind: "text" | "signal" | "system" | "voice";
+  audio?: { data: string; dur: number } | null;
   signalId: string | null;
   readBy: string[];
   createdAt: string;

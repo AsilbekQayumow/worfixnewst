@@ -12,6 +12,7 @@ import { sendTyping, useTyping } from "@/lib/store/presence";
 import * as cloud from "@/lib/store/cloud";
 import { Icon } from "./icons";
 import { GroupMark } from "./group-bits";
+import { RecordingBar, VoiceBubble, canRecordVoice, useVoiceRecorder } from "./voice";
 import { Avatar, Button, Dialog, Empty, Field, Skeleton, useToast } from "./ui";
 
 /** Three-language text without touching the big dictionaries. */
@@ -29,12 +30,11 @@ const errMsg = (e: unknown, tr: ReturnType<typeof useTr>) => {
   return tr("Bajarilmadi. Biroz keyin urinib ko‘ring.", "Не получилось. Попробуйте позже.", "That didn’t work. Try again shortly.");
 };
 
-export function RoomsHub({ openId }: { openId: string | null }) {
+export function RoomsPane({ openId, onCreate }: { openId: string | null; onCreate: (kind: "group" | "channel") => void }) {
   const tr = useTr();
   const toast = useToast();
   const router = useRouter();
   const { rooms, denied } = useMyRooms();
-  const [creating, setCreating] = useState(false);
   const [finding, setFinding] = useState(false);
   useEffect(() => {
     if (!openId) return;
@@ -42,34 +42,33 @@ export function RoomsHub({ openId }: { openId: string | null }) {
     return () => { delete document.body.dataset.chatOpen; };
   }, [openId]);
   const openSaved = async () => {
-    try { router.push(`/app/rooms/${await cg.ensureSaved(rooms ?? [])}`); } catch (e) { toast(errMsg(e, tr), "error"); }
+    try { router.push(`/app/chat/rm_${await cg.ensureSaved(rooms ?? [])}`); } catch (e) { toast(errMsg(e, tr), "error"); }
   };
   return (
-    <div className="stack g16 chat-hub" data-open={Boolean(openId) || undefined}>
+    <>
       <div className="card chat" data-open={Boolean(openId)}>
         <div className="chat-list">
           <div className="row between g8" style={{ padding: "14px 16px 8px" }}>
             <h2 className="t-h3">{tr("Guruh chatlar", "Групповые чаты", "Group chats")}</h2>
             <span className="row g8">
               <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setFinding(true)} aria-label={tr("@havola bo‘yicha topish", "Найти по @ссылке", "Find by @handle")} title={tr("@havola bo‘yicha topish", "Найти по @ссылке", "Find by @handle")}><Icon name="search" size={16} /></button>
-              <button type="button" className="btn btn-primary btn-sm btn-icon" onClick={() => setCreating(true)} aria-label={tr("Yangi guruh", "Новая группа", "New room")} title={tr("Yangi guruh", "Новая группа", "New room")}><Icon name="plus" size={16} /></button>
+              <button type="button" className="btn btn-primary btn-sm btn-icon" onClick={() => onCreate("group")} aria-label={tr("Yangi guruh", "Новая группа", "New room")} title={tr("Yangi guruh", "Новая группа", "New room")}><Icon name="plus" size={16} /></button>
             </span>
           </div>
           <div style={{ padding: "0 12px 8px" }}>
             <button type="button" className="btn btn-ghost btn-sm" onClick={openSaved}><Icon name="check" size={16} />{tr("Saqlangan xabarlar", "Избранное", "Saved messages")}</button>
-            <Link href="/app/chat" className="btn btn-ghost btn-sm"><Icon name="message" size={16} />{tr("Shaxsiy chatlar", "Личные чаты", "Personal chats")}</Link>
           </div>
           {!rooms ? <div style={{ padding: 16 }}><Skeleton rows={3} height={48} /></div> : rooms.length === 0 ? (
             <div style={{ padding: 16 }}>
               <Empty icon="users" title={denied ? tr("Tez orada ishga tushadi", "Скоро заработает", "Coming online soon") : tr("Hali guruh yo‘q", "Групп пока нет", "No rooms yet")}
                 body={denied ? tr("Administrator qoidalarni yoqishi bilan guruhlar ochiladi.", "Группы откроются, когда администратор включит правила.", "Rooms open as soon as the administrator turns the rules on.") : tr("Yangi guruh oching yoki @havola bilan qo‘shiling.", "Создайте группу или присоединитесь по @ссылке.", "Create a room or join one with an @handle.")}
-                action={denied ? undefined : <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>{tr("Yangi guruh", "Новая группа", "New room")}</Button>} />
+                action={denied ? undefined : <Button variant="primary" icon="plus" onClick={() => onCreate("group")}>{tr("Yangi guruh", "Новая группа", "New room")}</Button>} />
             </div>
           ) : (
             <ul>
               {rooms.filter((r) => r.kind !== "saved").map((r) => (
                 <li key={r.id}>
-                  <Link href={`/app/rooms/${r.id}`} className="row g12 chat-row" aria-current={openId === r.id ? "page" : undefined}>
+                  <Link href={`/app/chat/rm_${r.id}`} className="row g12 chat-row" aria-current={openId === r.id ? "page" : undefined}>
                     <GroupMark name={r.name} color={r.color} size={40} />
                     <span className="stack grow" style={{ minWidth: 0 }}>
                       <span className="truncate" style={{ fontWeight: 500, fontSize: 14 }}>{r.name}</span>
@@ -86,20 +85,19 @@ export function RoomsHub({ openId }: { openId: string | null }) {
           {openId ? <RoomThread id={openId} /> : <div style={{ margin: "auto" }}><Empty icon="message" title={tr("Guruhni tanlang", "Выберите группу", "Pick a room")} body={tr("Do‘stlar, jamoa yoki mahalla bilan alohida chat.", "Отдельный чат с друзьями, командой или районом.", "A separate chat for friends, a crew or a neighbourhood.")} /></div>}
         </div>
       </div>
-      {creating && <CreateRoom onClose={() => setCreating(false)} onDone={(id) => { setCreating(false); router.push(`/app/rooms/${id}`); }} />}
       {finding && <FindRoom onClose={() => setFinding(false)} />}
-    </div>
+    </>
   );
 }
 
-function CreateRoom({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
+export function CreateRoom({ onClose, onDone, initialKind = "group" }: { onClose: () => void; onDone: (id: string) => void; initialKind?: "group" | "channel" }) {
   const tr = useTr();
   const toast = useToast();
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
   const [touched, setTouched] = useState(false);
   const [description, setDescription] = useState("");
-  const [kind, setKind] = useState<"group" | "channel">("group");
+  const [kind, setKind] = useState<"group" | "channel">(initialKind);
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [busy, setBusy] = useState(false);
   const h = touched ? handle : slug(name);
@@ -132,7 +130,7 @@ function CreateRoom({ onClose, onDone }: { onClose: () => void; onDone: (id: str
   );
 }
 
-function FindRoom({ onClose }: { onClose: () => void }) {
+export function FindRoom({ onClose }: { onClose: () => void }) {
   const tr = useTr();
   const [q, setQ] = useState("");
   const [res, setRes] = useState<Room | null | undefined>(undefined);
@@ -166,8 +164,8 @@ export function RoomCard({ room, onDone }: { room: Room; onDone?: () => void }) 
   const run = async () => {
     setBusy(true);
     try {
-      if (member) { router.push(`/app/rooms/${room.id}`); onDone?.(); return; }
-      if (room.visibility === "public") { await cg.join(room); router.push(`/app/rooms/${room.id}`); onDone?.(); }
+      if (member) { router.push(`/app/chat/rm_${room.id}`); onDone?.(); return; }
+      if (room.visibility === "public") { await cg.join(room); router.push(`/app/chat/rm_${room.id}`); onDone?.(); }
       else { await cg.requestJoin(room); setAsked(true); }
     } catch (e) { toast(errMsg(e, tr), "error"); } finally { setBusy(false); }
   };
@@ -204,6 +202,10 @@ function RoomThread({ id }: { id: string }) {
   const scroller = useRef<HTMLDivElement>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const typers = useTyping(`cg:${id}`, me);
+  const voice = useVoiceRecorder(
+    async (v) => { if (room) { try { await cg.sendVoice(room, v); } catch (e) { toast(errMsg(e, tr), "error"); } } },
+    (k) => toast(k === "denied" ? tr("Mikrofonga ruxsat bering (sozlamalardan)", "Разрешите доступ к микрофону в настройках", "Allow microphone access in settings") : tr("Ovoz yozilmadi", "Не удалось записать", "Couldn’t record"), "error"),
+  );
   const count = msgs?.length ?? 0;
   useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight }); }, [count, id]);
   useEffect(() => { setMode(null); setText(""); setSelected(null); return () => sendTyping(null); }, [id]);
@@ -232,7 +234,7 @@ function RoomThread({ id }: { id: string }) {
   return (
     <>
       <div className="row g12" style={{ padding: "12px 16px", borderBottom: "1px solid var(--line)" }}>
-        <Link href="/app/rooms" className="btn btn-ghost btn-sm btn-icon chat-back" aria-label={tr("Orqaga", "Назад", "Back")}><Icon name="arrowLeft" size={16} /></Link>
+        <Link href="/app/chat?tab=rooms" className="btn btn-ghost btn-sm btn-icon chat-back" aria-label={tr("Orqaga", "Назад", "Back")}><Icon name="arrowLeft" size={16} /></Link>
         <button type="button" className="row g12 grow" style={{ minWidth: 0, textAlign: "left", background: "none", border: 0, padding: 0, color: "inherit", cursor: "pointer" }} onClick={() => setInfo(true)}>
           <GroupMark name={room.name} color={room.color} size={36} />
           <span className="stack" style={{ minWidth: 0 }}>
@@ -273,7 +275,7 @@ function RoomThread({ id }: { id: string }) {
                       window.setTimeout(() => { if (lastTap.current?.id === m.id && Date.now() - lastTap.current.at >= 300) setSelected((x) => (x === m.id ? null : m.id)); }, 330);
                     }}>
                     {m.replyTo && <span className="bubble-quote"><span className="bubble-quote-name">{nm(m.replyTo.from)}</span><span className="truncate">{m.replyTo.text}</span></span>}
-                    {m.kind === "poll" && m.poll ? <PollView m={m} me={me} onVote={(i) => act(() => cg.vote(m, i))} /> : <span className="bubble-text">{m.text}</span>}
+                    {m.kind === "poll" && m.poll ? <PollView m={m} me={me} onVote={(i) => act(() => cg.vote(m, i))} /> : m.kind === "voice" && m.audio ? <VoiceBubble audio={m.audio} mine={mine} /> : <span className="bubble-text">{m.text}</span>}
                     <span className="bubble-time" style={{ textAlign: "right" }}>{m.editedAt ? `${tr("tahrirlangan", "изменено", "edited")} · ` : ""}{time}{mine && m.readBy.length > 1 ? ` · ${m.readBy.length - 1}✓` : ""}</span>
                   </button>
                   {Object.keys(m.reactions ?? {}).length > 0 && (
@@ -315,11 +317,21 @@ function RoomThread({ id }: { id: string }) {
             </div>
           )}
           <form className="composer" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-            {!saved && <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setPoll(true)} aria-label={tr("So‘rovnoma", "Опрос", "Poll")} title={tr("So‘rovnoma", "Опрос", "Poll")}><Icon name="plus" size={18} /></button>}
-            <textarea className="input composer-input" rows={1} value={text} maxLength={1000} placeholder={tr("Xabar yozing", "Сообщение", "Message")}
-              onChange={(e) => { setText(e.target.value); sendTyping(e.target.value ? `cg:${id}` : null); }}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }} />
-            <Button type="submit" variant="primary" iconOnly icon={mode?.kind === "edit" ? "check" : "send"} disabled={!text.trim()} aria-label={tr("Yuborish", "Отправить", "Send")} />
+            {voice.recording ? (
+              <RecordingBar secs={voice.secs} onCancel={voice.cancel} onSend={voice.stop} labels={{ cancel: tr("Bekor", "Отмена", "Cancel"), send: tr("Yuborish", "Отправить", "Send"), recording: tr("Yozilmoqda…", "Запись…", "Recording…") }} />
+            ) : (
+              <>
+                {!saved && <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setPoll(true)} aria-label={tr("So‘rovnoma", "Опрос", "Poll")} title={tr("So‘rovnoma", "Опрос", "Poll")}><Icon name="plus" size={18} /></button>}
+                <textarea className="input composer-input" rows={1} value={text} maxLength={1000} placeholder={tr("Xabar yozing", "Сообщение", "Message")}
+                  onChange={(e) => { setText(e.target.value); sendTyping(e.target.value ? `cg:${id}` : null); }}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }} />
+                {!text.trim() && !mode && canRecordVoice() ? (
+                  <Button type="button" variant="primary" iconOnly icon="mic" onClick={() => void voice.start()} aria-label={tr("Ovozli xabar", "Голосовое сообщение", "Voice message")} />
+                ) : (
+                  <Button type="submit" variant="primary" iconOnly icon={mode?.kind === "edit" ? "check" : "send"} disabled={!text.trim()} aria-label={tr("Yuborish", "Отправить", "Send")} />
+                )}
+              </>
+            )}
           </form>
         </div>
       ) : <p className="t-small muted" style={{ padding: 16, borderTop: "1px solid var(--line)" }}>{tr("Bu kanalda faqat adminlar yozadi.", "В этом канале пишут только админы.", "Only admins post in this channel.")}</p>}
@@ -422,6 +434,7 @@ function RoomInfo({ room, msgs, onClose }: { room: Room; msgs: RoomMessage[]; on
             <label className="row g8 t-small"><input type="checkbox" checked={room.visibility === "public"} onChange={(e) => void act(() => cg.update(room, { visibility: e.target.checked ? "public" : "private" }))} />{tr("Ochiq (havola bilan bir bosishda qo‘shiladi)", "Открытая (вступление по ссылке)", "Public (join in one tap with the link)")}</label>
           </div>
         )}
+        {isAdmin && room.kind !== "saved" && <AddFriends room={room} />}
         {reqs.length > 0 && (
           <div className="stack g8">
             <strong>{tr("Qo‘shilish so‘rovlari", "Запросы на вступление", "Join requests")}</strong>
@@ -452,7 +465,7 @@ function RoomInfo({ room, msgs, onClose }: { room: Room; msgs: RoomMessage[]; on
             </div>
           ))}
         </div>
-        {!isOwner && <Button variant="danger" onClick={() => act(async () => { await cg.leave(room); onClose(); router.push("/app/rooms"); })}>{tr("Guruhdan chiqish", "Выйти из группы", "Leave")}</Button>}
+        {!isOwner && <Button variant="danger" onClick={() => act(async () => { await cg.leave(room); onClose(); router.push("/app/chat?tab=rooms"); })}>{tr("Guruhdan chiqish", "Выйти из группы", "Leave")}</Button>}
       </div>
     </Dialog>
   );
@@ -471,6 +484,31 @@ function ShareTargets({ text, exceptRoom, onDone }: { text: string; exceptRoom: 
       {friends.map((c) => <button key={c.person.id} type="button" className="row g8 btn btn-ghost btn-sm" onClick={() => send(() => api.sendMessage(c.person.id, text, null))}><Avatar name={c.person.fullName} src={c.person.avatar} size={24} />{c.person.fullName}</button>)}
       {(rooms ?? []).filter((r) => r.id !== exceptRoom && r.kind !== "saved" && (r.kind === "group" || r.admins.includes(cloud.currentUid() ?? ""))).map((r) => <button key={r.id} type="button" className="row g8 btn btn-ghost btn-sm" onClick={() => send(() => cg.send(r, text))}><GroupMark name={r.name} color={r.color} size={24} />{r.name}</button>)}
       {friends.length === 0 && (rooms ?? []).length < 2 && <p className="t-small muted">{tr("Hali do‘st yoki boshqa guruh yo‘q", "Пока нет друзей или других групп", "No friends or other rooms yet")}</p>}
+    </div>
+  );
+}
+
+
+/** Admins pick friends and add them to the room in one go. */
+function AddFriends({ room }: { room: Room }) {
+  const tr = useTr();
+  const toast = useToast();
+  const f = useApi(() => api.friendsOverview());
+  const [open, setOpen] = useState(false);
+  const [pick, setPick] = useState<string[]>([]);
+  const candidates = (f.data?.friends ?? []).filter((x) => !room.members.includes(x.id));
+  if (!f.data || candidates.length === 0) return null;
+  return (
+    <div className="stack g8">
+      <Button size="sm" icon="plus" onClick={() => setOpen((o) => !o)}>{tr("Do‘stlarni qo‘shish", "Добавить друзей", "Add friends")}</Button>
+      {open && (
+        <div className="card pad stack g8" style={{ maxHeight: 220, overflow: "auto" }}>
+          {candidates.map((x) => (
+            <label key={x.id} className="row g8"><input type="checkbox" checked={pick.includes(x.id)} onChange={(e) => setPick((p) => (e.target.checked ? [...p, x.id] : p.filter((y) => y !== x.id)))} /><Avatar name={x.fullName} src={x.avatar} size={24} />{x.fullName}</label>
+          ))}
+          <Button variant="primary" size="sm" disabled={pick.length === 0} onClick={async () => { try { await cg.addMembers(room, pick); setPick([]); setOpen(false); toast(tr("Qo‘shildi", "Добавлено", "Added")); } catch (e) { toast(errMsg(e, tr), "error"); } }}>{tr(`${pick.length} kishini qo‘shish`, `Добавить: ${pick.length}`, `Add ${pick.length}`)}</Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useErrorText, useFmt, useI18n } from "@/lib/i18n";
 import { api, REACTIONS, MORE_REACTIONS } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
+import { RecordingBar, VoiceBubble, canRecordVoice, useVoiceRecorder } from "./voice";
 import { isOnline, sendTyping, usePresence, useTyping } from "@/lib/store/presence";
 import { useRouter } from "next/navigation";
 import { celebrate } from "@/lib/fx";
@@ -106,6 +107,7 @@ export function ChatView({ openId, base = "/app/chat", kind = "direct", onPickKi
 
 function previewOf(m: { kind: string; text: string; deletedAt?: string | null }, t: (k: string, v?: Record<string, string | number>) => string, from = "") {
   if (m.deletedAt) return t("chat.deleted");
+  if (m.kind === "voice") return `🎤 ${t("chat.voiceMsg")}`;
   if (m.kind === "invite") return t("chat.inviteShort", { title: m.text });
   if (m.kind === "group_invite") return t("gi.preview", { group: m.text });
   if (m.kind === "signal") return `${t("sg.short")}: ${m.text}`;
@@ -142,6 +144,10 @@ function Thread({ id, base }: { id: string; base: string }) {
   const other = usePresence(isGroupChat ? null : id);
   // direct chat: others type "to me", so I write typingTo = their id; group: typingTo = group id
   const typingTarget = isGroupChat ? id.slice(2) : id;
+  const voice = useVoiceRecorder(
+    async (v) => { try { await api.sendMessage(id, "", null, v); } catch (err) { toast(errText(err), "error"); } },
+    (k) => toast(k === "denied" ? t("chat.micDenied") : t("chat.micFailed"), "error"),
+  );
 
   useEffect(() => { void api.markChatRead(id); }, [id, count]);
   useEffect(() => () => { sendTyping(null); }, [id]);
@@ -297,7 +303,7 @@ function Thread({ id, base }: { id: string; base: string }) {
                         <span className="truncate">{m.replyTo.text || t("chat.deleted")}</span>
                       </span>
                     )}
-                    <span className="bubble-text">{m.text}</span>
+                    {m.kind === "voice" && m.audio ? <VoiceBubble audio={m.audio} mine={mine} /> : <span className="bubble-text">{m.text}</span>}
                     <span className="bubble-time" style={{ textAlign: "right" }}>
                       {m.editedAt ? `${t("chat.edited")} · ` : ""}{f.time(m.createdAt)}{mine && m.readBy.length > 1 ? ` · ${group ? t("chat.readN", { n: m.readBy.length - 1 }) : t("chat.read")}` : ""}
                     </span>
@@ -356,18 +362,21 @@ function Thread({ id, base }: { id: string; base: string }) {
               <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => { setMode(null); if (mode.kind === "edit") setText(""); }} aria-label={t("a.cancel")}><Icon name="x" size={16} /></button>
             </div>
           )}
-          {!text && !mode && d.messages.length > 0 && d.messages[d.messages.length - 1].from !== d.me && (
-            <div className="quick-replies" role="group" aria-label={t("chat.quick")}>
-              {["chat.q1", "chat.q2", "chat.q3", "chat.q4"].map((k) => (
-                <button key={k} type="button" className="reaction" onClick={() => { void act(() => api.sendMessage(id, t(k), null)); }}>{t(k)}</button>
-              ))}
-            </div>
-          )}
           <form className="composer" onSubmit={send}>
-            <textarea ref={field} className="input composer-input" rows={1} value={text} onChange={(e) => { setText(e.target.value); sendTyping(e.target.value ? typingTarget : null); }}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }}
-              placeholder={t("chat.placeholder")} aria-label={t("chat.placeholder")} maxLength={1000} />
-            <Button type="submit" variant="primary" iconOnly icon={mode?.kind === "edit" ? "check" : "send"} loading={sending} aria-label={mode?.kind === "edit" ? t("a.save") : t("chat.send")} disabled={!text.trim()} />
+            {voice.recording ? (
+              <RecordingBar secs={voice.secs} onCancel={voice.cancel} onSend={voice.stop} labels={{ cancel: t("a.cancel"), send: t("chat.send"), recording: t("chat.recording") }} />
+            ) : (
+              <>
+                <textarea ref={field} className="input composer-input" rows={1} value={text} onChange={(e) => { setText(e.target.value); sendTyping(e.target.value ? typingTarget : null); }}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) { e.preventDefault(); void send(); } }}
+                  placeholder={t("chat.placeholder")} aria-label={t("chat.placeholder")} maxLength={1000} />
+                {!text.trim() && !mode && canRecordVoice() ? (
+                  <Button type="button" variant="primary" iconOnly icon="mic" aria-label={t("chat.voice")} title={t("chat.voice")} onClick={() => void voice.start()} />
+                ) : (
+                  <Button type="submit" variant="primary" iconOnly icon={mode?.kind === "edit" ? "check" : "send"} loading={sending} aria-label={mode?.kind === "edit" ? t("a.save") : t("chat.send")} disabled={!text.trim()} />
+                )}
+              </>
+            )}
           </form>
         </div>
       ) : <p className="t-small muted" style={{ padding: 16, borderTop: "1px solid var(--line)" }}>{t("chat.notFriend")}</p>}

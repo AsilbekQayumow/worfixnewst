@@ -1,16 +1,16 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useErrorText, useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 import { ChatView } from "./chat-view";
+import { CreateRoom, FindRoom, RoomsPane } from "./rooms";
 import { Icon } from "./icons";
 import { PersonRow } from "./person-row";
 import { Button, Empty, Skeleton, Tabs, useToast } from "./ui";
 
-type Tab = "chats" | "groups";
+type Tab = "chats" | "rooms" | "groups";
 
 /** Look someone up by name or username, on demand — no standing list of everyone on the platform. */
 function PeopleSearch({ onClose }: { onClose: () => void }) {
@@ -52,7 +52,11 @@ function Hub({ openId }: { openId: string | null }) {
   const router = useRouter();
   const params = useSearchParams();
   const raw = params.get("tab");
-  const tab: Tab = openId ? (openId.startsWith("g_") ? "groups" : "chats") : raw === "groups" ? raw : "chats";
+  const tab: Tab = openId ? (openId.startsWith("rm_") ? "rooms" : openId.startsWith("g_") ? "groups" : "chats") : raw === "groups" || raw === "rooms" ? raw : "chats";
+  const roomId = openId?.startsWith("rm_") ? openId.slice(3) : null;
+  const [fab, setFab] = useState(false);
+  const [creating, setCreating] = useState<"group" | "channel" | null>(null);
+  const [finding, setFinding] = useState(false);
   // v14: the game moved out of Chat to its own page; old links (notifications, widgets) still arrive
   useEffect(() => { if (raw === "play") router.replace(`/app/play${params.get("p") ? `?p=${params.get("p")}` : ""}`); }, [raw, params, router]);
   const [searching, setSearching] = useState(params.get("find") === "1");
@@ -67,12 +71,27 @@ function Hub({ openId }: { openId: string | null }) {
       <div className="chat-hub-tabs row g8">
         <div className="grow"><Tabs value={tab} onChange={go} items={[
           { value: "chats", label: t("chat.personal"), count: unreadDirect },
-          { value: "groups", label: t("chat.groups"), count: unreadGroups },
+          { value: "rooms", label: "Guruhlar" },
+          { value: "groups", label: "Jamoa", count: unreadGroups },
         ]} /></div>
-        <Link href="/app/rooms" className="btn btn-secondary btn-sm btn-icon" aria-label="Guruh chatlar" title="Guruh chatlar"><Icon name="users" size={16} /></Link>
         {!searching && <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setSearching(true)} aria-label={t("fr.find")} title={t("fr.find")}><Icon name="search" size={16} /></button>}
       </div>
-      {searching ? <PeopleSearch onClose={() => setSearching(false)} /> : <ChatView openId={openId} kind={tab === "groups" ? "group" : "direct"} />}
+      {searching ? <PeopleSearch onClose={() => setSearching(false)} />
+        : tab === "rooms" ? <RoomsPane openId={roomId} onCreate={(k) => setCreating(k)} />
+        : <ChatView openId={openId} kind={tab === "groups" ? "group" : "direct"} />}
+      {!openId && !searching && (
+        <>
+          {fab && <div className="fab-menu" role="menu">
+            <button type="button" role="menuitem" onClick={() => { setFab(false); router.push("/app/chat?tab=rooms"); setCreating("group"); }}><Icon name="users" size={18} />Yangi guruh</button>
+            <button type="button" role="menuitem" onClick={() => { setFab(false); router.push("/app/chat?tab=rooms"); setCreating("channel"); }}><Icon name="message" size={18} />Yangi kanal</button>
+            <button type="button" role="menuitem" onClick={() => { setFab(false); setFinding(true); }}><Icon name="search" size={18} />@havola bilan qo‘shilish</button>
+            <button type="button" role="menuitem" onClick={() => { setFab(false); setSearching(true); }}><Icon name="userPlus" size={18} />Do‘st qo‘shish</button>
+          </div>}
+          <button type="button" className="fab" onClick={() => setFab((v) => !v)} aria-expanded={fab} aria-label="Yangi"><Icon name={fab ? "x" : "plus"} size={20} />Yangi</button>
+        </>
+      )}
+      {creating && <CreateRoom initialKind={creating} onClose={() => setCreating(null)} onDone={(id) => { setCreating(null); router.push(`/app/chat/rm_${id}`); }} />}
+      {finding && <FindRoom onClose={() => setFinding(false)} />}
     </div>
   );
 }

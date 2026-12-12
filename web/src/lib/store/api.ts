@@ -1412,10 +1412,11 @@ export const api = {
     };
   },
 
-  async sendMessage(to: string, text: string, replyToId: string | null = null) {
+  async sendMessage(to: string, text: string, replyToId: string | null = null, audio: { data: string; dur: number } | null = null) {
     await ready();
-    const body = text.trim();
+    const body = audio ? "🎤" : text.trim();
     if (!body) return;
+    if (audio && (audio.data.length > 420_000 || audio.dur > 65)) throw new ValidationError({ text: "v.message" });
     if (body.length > 1000) throw new ValidationError({ text: "v.message" });
     await commit((db) => {
       const u = actor(db);
@@ -1424,7 +1425,7 @@ export const api = {
         if (!g || !g.members.includes(u.id)) throw new DomainError("forbidden", "e.groupMembersOnly");
         const ref = replyToId ? db.groupMessages.find((m) => m.id === replyToId && m.groupId === g.id && !m.deletedAt) : null;
         db.groupMessages.push({
-          id: uid(), groupId: g.id, from: u.id, text: body, kind: "text", signalId: null, readBy: [u.id], createdAt: nowIso(), reactions: {},
+          id: uid(), groupId: g.id, from: u.id, text: body, kind: audio ? "voice" : "text", ...(audio ? { audio } : {}), signalId: null, readBy: [u.id], createdAt: nowIso(), reactions: {},
           replyTo: ref ? { id: ref.id, from: ref.from, text: ref.text.slice(0, 140) } : null, editedAt: null, deletedAt: null,
         });
         return;
@@ -1436,7 +1437,7 @@ export const api = {
       const chatId = chatIdOf(u.id, to);
       const ref = replyToId ? db.messages.find((m) => m.id === replyToId && m.chatId === chatId && !m.deletedAt) : null;
       db.messages.push({
-        id: uid(), chatId, participants: [u.id, to].sort() as [string, string], from: u.id, text: body, kind: "text", missionId: null,
+        id: uid(), chatId, participants: [u.id, to].sort() as [string, string], from: u.id, text: body, kind: audio ? "voice" : "text", ...(audio ? { audio } : {}), missionId: null,
         readBy: [u.id], createdAt: nowIso(), reactions: {}, replyTo: ref ? { id: ref.id, from: ref.from, text: ref.text.slice(0, 140) } : null,
         editedAt: null, deletedAt: null, via: isAdmin(u.role) ? "admin" : null,
       });

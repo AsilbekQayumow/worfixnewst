@@ -16,4 +16,9 @@ export const R15: Record<string, [string, string, string]> = {
   "chat.q4": ["Yaxshi, kelishdik", "Хорошо, договорились", "Okay, deal"],
   "set.hideSeen": ["Oxirgi ko‘rilganni yashirish", "Скрыть время последнего посещения", "Hide last seen"],
   "set.hideSeenBody": ["Yashirsangiz, boshqalarning online holatini ham ko‘rmaysiz.", "Если скроете, вы тоже не увидите статус других.", "If you hide yours, you won’t see anyone else’s."],
+  "chat.voice": ["Ovozli xabar", "Голосовое сообщение", "Voice message"],
+  "chat.voiceMsg": ["Ovozli xabar", "Голосовое сообщение", "Voice message"],
+  "chat.recording": ["Yozilmoqda…", "Запись…", "Recording…"],
+  "chat.micDenied": ["Mikrofonga ruxsat bering (sozlamalardan)", "Разрешите доступ к микрофону в настройках", "Allow microphone access in settings"],
+  "chat.micFailed": ["Ovoz yozilmadi. Qayta urinib ko‘ring.", "Не удалось записать. Попробуйте ещё раз.", "Couldn’t record. Try again."],
 };

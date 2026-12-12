@@ -16,7 +16,7 @@ export interface Room {
 }
 export interface PollOption { t: string; votes: string[] }
 export interface RoomMessage {
-  id: string; gid: string; from: string; text: string; kind: "text" | "poll" | "system"; createdAt: number;
+  id: string; gid: string; from: string; text: string; kind: "text" | "poll" | "system" | "voice"; audio?: { data: string; dur: number } | null; createdAt: number;
   replyTo: { id: string; from: string; text: string } | null; reactions: Record<string, string[]>; readBy: string[];
   editedAt?: number | null; deletedAt?: number | null; poll?: { question: string; options: PollOption[]; multi: boolean } | null;
 }
@@ -159,6 +159,17 @@ export const cg = {
     if (!me || !t) return;
     const id = newId();
     await cloud.writeMany([{ path: ["chatGroupMessages", id], data: { id, gid: r.id, from: me, text: t, kind: "text", createdAt: Date.now(), replyTo: replyTo ? { id: replyTo.id, from: replyTo.from, text: replyTo.text.slice(0, 120) } : null, reactions: {}, readBy: [me], editedAt: null, deletedAt: null, poll: null } }]);
+  },
+  async sendVoice(r: Room, audio: { data: string; dur: number }) {
+    const me = uid();
+    if (!me || audio.data.length > 420_000) return;
+    const id = newId();
+    await cloud.writeMany([{ path: ["chatGroupMessages", id], data: { id, gid: r.id, from: me, text: "🎤", kind: "voice", audio, createdAt: Date.now(), replyTo: null, reactions: {}, readBy: [me], editedAt: null, deletedAt: null, poll: null } }]);
+  },
+  async addMembers(r: Room, ids: string[]) {
+    const next = [...new Set([...r.members, ...ids])];
+    if (next.length > ROOM_MAX) throw new Error("e.groupFull");
+    await cloud.mergeDoc("chatGroups", r.id, { members: next });
   },
   async sendPoll(r: Room, question: string, options: string[], multi: boolean) {
     const me = uid();

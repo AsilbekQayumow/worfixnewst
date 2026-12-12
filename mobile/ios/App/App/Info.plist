@@ -35,6 +35,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>WORFIX uses the microphone to record voice messages in chats.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Photos of your mission go into the report. / Missiya suratlari hisobotga qo'shiladi.</string>
 	<key>NSFaceIDUsageDescription</key>

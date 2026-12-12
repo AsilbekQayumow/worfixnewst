@@ -1,7 +1,10 @@
 "use client";
-import { Suspense } from "react";
-import { RoomsHub } from "@/components/rooms";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
+/** Group chats now live inside the Chat menu. */
 export default function Rooms() {
-  return <Suspense fallback={null}><RoomsHub openId={null} /></Suspense>;
+  const router = useRouter();
+  useEffect(() => { router.replace("/app/chat?tab=rooms"); }, [router]);
+  return null;
 }
