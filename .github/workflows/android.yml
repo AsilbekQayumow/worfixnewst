@@ -29,6 +29,10 @@ jobs:
           npx cap sync android
       - name: Build debug APK
         working-directory: mobile/android
+        env:
+          # A rising number per build: the app compares it with the published one and offers the update.
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.${{ github.run_number }}
         run: ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4
         with:
@@ -43,6 +47,8 @@ jobs:
           cp mobile/android/app/build/outputs/apk/debug/app-debug.apk WORFIX.apk
           gh release view app-latest >/dev/null 2>&1 || gh release create app-latest --title "WORFIX Android (latest)" --notes "Latest Android build, installable APK. Updated on every release of the app."
           gh release upload app-latest WORFIX.apk --clobber
+          # The installed app reads "build N" from the release notes to learn that a newer APK exists.
+          gh release edit app-latest --notes "Latest Android build, installable APK. build ${{ github.run_number }}"
 
   # v14 · proposal 19: the Google Play build (signed .aab). Runs only when the upload key is in the repository secrets:
   # ANDROID_KEYSTORE_BASE64 (base64 of the .jks), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.

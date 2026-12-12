@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { initScrollFades } from "@/lib/scroll-fade";
 import { initErrorReporting } from "@/lib/error-report";
 import { initPerf } from "@/lib/perf";
+import { UpdatePrompt } from "./update-prompt";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 let deferred: InstallEvent | null = null;
@@ -21,7 +22,7 @@ export function PwaRegister() {
     const stopPerf = initPerf();
     return () => { window.removeEventListener("beforeinstallprompt", onPrompt); window.removeEventListener("appinstalled", onInstalled); stopFades(); stopErrors(); stopPerf(); };
   }, []);
-  return null;
+  return <UpdatePrompt />;
 }
 
 export type InstallState = "installed" | "ready" | "ios" | "manual";

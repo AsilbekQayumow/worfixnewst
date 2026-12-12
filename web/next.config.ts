@@ -1,8 +1,14 @@
 import path from "node:path";
+import { writeFileSync } from "node:fs";
 import type { NextConfig } from "next";
+
+// One id per deploy (the commit in CI), baked into the client and published as /version.json so open apps can notice a newer release.
+const BUILD_ID = (process.env.GITHUB_SHA ?? "dev").slice(0, 10);
+try { writeFileSync(path.join(__dirname, "public/version.json"), JSON.stringify({ id: BUILD_ID })); } catch { /* read-only checkout */ }
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID },
   // Lint runs in the editor/CI; the production build only type-checks.
   eslint: { ignoreDuringBuilds: true },
   images: { unoptimized: true },
