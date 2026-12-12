@@ -49,6 +49,9 @@ jobs:
           npx next build
           mv /tmp/cloudflare.env.keep cloudflare.env
 
+      - name: "Speed budget (JavaScript per page)"
+        run: node scripts/perf-budget.mjs
+
       - name: "Phone check (360 px light, 390 px dark, every role)"
         run: |
           npm i --no-save playwright@1.63.0

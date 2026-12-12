@@ -15,6 +15,13 @@ export async function handleHealth(): Promise<Response> {
       if (age === null || age > 90) { out.cron = "stale"; ok = false; } else out.cron = "ok";
     } catch (e) { out.database = "error"; out.error = (e as Error).message.slice(0, 120); ok = false; }
   }
+  // v15: how fast the map tiles answer from here (a quick check of the tile host)
+  try {
+    const t1 = Date.now();
+    const r = await fetch("https://tiles.openfreemap.org/styles/liberty", { method: "GET", signal: AbortSignal.timeout(2500) });
+    out.mapTiles = r.ok ? "ok" : `http ${r.status}`;
+    out.mapTilesMs = Date.now() - t1;
+  } catch { out.mapTiles = "slow or unreachable"; }
   out.ms = Date.now() - t0;
   return Response.json({ ok, ...out }, { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } });
 }
