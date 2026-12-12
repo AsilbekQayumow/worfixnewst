@@ -505,5 +505,57 @@ service cloud.firestore {
         && request.resource.data.uid == uid();
       allow delete: if false;
     }
+    // ── v15: chat groups (separate from the territory "jamoa"): many per person, a @handle, public or private, roles, channels ──
+    function cgMember(gid) { return uid() in get(/databases/$(db)/documents/chatGroups/$(gid)).data.members; }
+    function cgAdmin(gid) { return uid() in get(/databases/$(db)/documents/chatGroups/$(gid)).data.admins; }
+    match /chatHandles/{h} {
+      allow read: if signedIn();
+      allow create: if active() && !exists(/databases/$(db)/documents/chatHandles/$(h))
+        && h.matches('^[a-z0-9_]{4,32}$') && request.resource.data.keys().hasOnly(['gid', 'ownerId'])
+        && request.resource.data.ownerId == uid()
+        && getAfter(/databases/$(db)/documents/chatGroups/$(request.resource.data.gid)).data.handle == h;
+      allow update, delete: if false;
+    }
+    match /chatGroups/{gid} {
+      allow read: if signedIn();
+      allow create: if active() && request.resource.data.ownerId == uid() && request.resource.data.members == [uid()] && request.resource.data.admins == [uid()]
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+        && request.resource.data.kind in ['group', 'channel', 'saved'] && request.resource.data.visibility in ['public', 'private']
+        && request.resource.data.handle is string
+        && (request.resource.data.handle == '' || getAfter(/databases/$(db)/documents/chatHandles/$(request.resource.data.handle)).data.gid == gid);
+      allow update: if active() && (
+        // an admin edits the room or adds / removes members (up to 200)
+        (uid() in resource.data.admins && onlyTouches(['name', 'description', 'visibility', 'pinned', 'members', 'admins']) && request.resource.data.members.size() <= 200
+          && request.resource.data.admins.hasAll([resource.data.ownerId]) && request.resource.data.members.hasAll([resource.data.ownerId])
+          && (resource.data.ownerId == uid() || request.resource.data.admins.toSet() == resource.data.admins.toSet()))
+        // anyone leaves
+        || (uid() in resource.data.members && uid() != resource.data.ownerId && onlyTouches(['members', 'admins']) && !(uid() in request.resource.data.members)
+            && request.resource.data.members.size() == resource.data.members.size() - 1
+            && request.resource.data.members.toSet().hasAll(resource.data.members.toSet().difference([uid()].toSet())))
+        // anyone joins a public room in one tap
+        || (resource.data.visibility == 'public' && resource.data.kind != 'saved' && !(uid() in resource.data.members) && onlyTouches(['members'])
+            && request.resource.data.members.toSet() == resource.data.members.toSet().union([uid()].toSet()) && request.resource.data.members.size() <= 200));
+      allow delete: if false;
+    }
+    // asking to join a private room
+    match /chatJoins/{id} {
+      allow read: if signedIn() && (resource.data.userId == uid() || cgAdmin(resource.data.gid));
+      allow create: if active() && request.resource.data.userId == uid() && id == request.resource.data.gid + '_' + uid() && request.resource.data.status == 'pending';
+      allow update: if signedIn() && ((resource.data.userId == uid() && request.resource.data.status == 'cancelled') || cgAdmin(resource.data.gid))
+        && onlyTouches(['status']);
+      allow delete: if false;
+    }
+    match /chatGroupMessages/{id} {
+      allow read: if signedIn() && cgMember(resource.data.gid);
+      allow create: if active() && request.resource.data.from == uid() && cgMember(request.resource.data.gid)
+        && (get(/databases/$(db)/documents/chatGroups/$(request.resource.data.gid)).data.kind != 'channel' || cgAdmin(request.resource.data.gid))
+        && request.resource.data.text.size() <= 2200 && request.resource.data.kind in ['text', 'poll', 'system'] && request.resource.data.get('deletedAt', null) == null;
+      allow update: if signedIn() && cgMember(resource.data.gid) && (
+        onlyTouches(['readBy', 'reactions', 'poll'])
+        || (resource.data.from == uid() && onlyTouches(['text', 'editedAt', 'deletedAt']) && request.resource.data.text.size() <= 2200)
+        || (cgAdmin(resource.data.gid) && onlyTouches(['deletedAt'])));
+      allow delete: if false;
+    }
+
   }
 }

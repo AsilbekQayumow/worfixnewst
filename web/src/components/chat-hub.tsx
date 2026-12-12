@@ -1,5 +1,6 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useErrorText, useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
@@ -68,6 +69,7 @@ function Hub({ openId }: { openId: string | null }) {
           { value: "chats", label: t("chat.personal"), count: unreadDirect },
           { value: "groups", label: t("chat.groups"), count: unreadGroups },
         ]} /></div>
+        <Link href="/app/rooms" className="btn btn-secondary btn-sm btn-icon" aria-label="Guruh chatlar" title="Guruh chatlar"><Icon name="users" size={16} /></Link>
         {!searching && <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setSearching(true)} aria-label={t("fr.find")} title={t("fr.find")}><Icon name="search" size={16} /></button>}
       </div>
       {searching ? <PeopleSearch onClose={() => setSearching(false)} /> : <ChatView openId={openId} kind={tab === "groups" ? "group" : "direct"} />}

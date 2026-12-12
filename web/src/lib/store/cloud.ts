@@ -12,7 +12,7 @@ import {
   GoogleAuthProvider, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
   updatePassword, type Auth, type User,
 } from "firebase/auth";
-import { collection, connectFirestoreEmulator, doc, getDocFromServer, getFirestore, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, query, waitForPendingWrites, where, writeBatch, type Firestore, type Query, type Unsubscribe } from "firebase/firestore";
+import { collection, connectFirestoreEmulator, doc, getDocFromServer, getFirestore, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, query, waitForPendingWrites, limit as fsLimit, where, writeBatch, type Firestore, type Query, type Unsubscribe } from "firebase/firestore";
 import { clearWaiting } from "./outbox";
 
 const config = {
@@ -204,6 +204,21 @@ export function watchDoc<T>(name: string, id: string, cb: (d: T | null) => void)
 export function watchWhere<T>(name: string, field: string, value: string, cb: (rows: T[]) => void): () => void {
   init();
   try { return onSnapshot(query(collection(fs, name), where(field, "==", value)), (q) => cb(q.docs.map((d) => d.data() as T)), () => cb([])); } catch { return () => undefined; }
+}
+/** v15: listen to a query on an array field or equality; `op` is "==" or "array-contains". Calls back with rows or null when not allowed. */
+export function watchQuery<T>(name: string, field: string, op: "==" | "array-contains", value: string, cb: (rows: T[] | null) => void, max = 0): () => void {
+  init();
+  try {
+    const q = max ? query(collection(fs, name), where(field, op, value), fsLimit(max)) : query(collection(fs, name), where(field, op, value));
+    return onSnapshot(q, (r) => cb(r.docs.map((d) => d.data() as T)), () => cb(null));
+  } catch { return () => undefined; }
+}
+/** v15: several writes in one go. `set` writes whole docs, `merge` merges. */
+export async function writeMany(ops: { path: [string, string]; data: object; merge?: boolean }[]): Promise<void> {
+  init();
+  const b = writeBatch(fs);
+  for (const o of ops) b.set(doc(fs, o.path[0], o.path[1]), o.data, o.merge ? { merge: true } : {});
+  await b.commit();
 }
 /** v15: merge into one document, no read first. */
 export async function mergeDoc(name: string, id: string, data: object): Promise<void> {
