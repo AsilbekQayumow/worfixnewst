@@ -24,7 +24,7 @@ export default function DownloadPage() {
   );
   const ios = (
     <section className="card stack g12 dl-card" data-first={os === "ios"}>
-      <div className="row g12"><span className="dl-ico"><Icon name="phone" size={22} /></span><div><h2 className="h3">{t("dl.ios")}</h2><p className="muted t-small">{t("dl.iosSub")}</p></div></div>
+      <div className="row g12"><span className="dl-ico"><Icon name="smartphone" size={22} /></span><div><h2 className="h3">{t("dl.ios")}</h2><p className="muted t-small">{t("dl.iosSub")}</p></div></div>
       {state === "ready" ? <button className="btn btn-primary btn-lg" onClick={() => void install()}><Icon name="download" size={18} />{t("dl.add")}</button> : null}
       <ol className="dl-steps t-small">
         <li>{t("dl.i1")}</li><li>{t("dl.i2")}</li><li>{t("dl.i3")}</li>

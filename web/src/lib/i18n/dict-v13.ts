@@ -91,4 +91,7 @@ export const R13: Record<string, T> = {
   "dl.promoAll": ["Barcha variantlar", "Все варианты", "All options"],
   "dl.promoOther": ["Telefon uchun yuklab olish", "Скачать для телефона", "Download for your phone"],
   "dl.later": ["Keyinroq", "Позже", "Later"],
+  // v14: audit fixes
+  "chat.noChatsStaff": ["Ko'ngillilar sizga yozganda suhbatlar shu yerda chiqadi", "Здесь появятся переписки, когда волонтёры вам напишут", "Chats appear here when volunteers write to you"],
+  "di.walksLabel": ["Hudud yurishlari", "Обходы района", "Area walks"],
 };

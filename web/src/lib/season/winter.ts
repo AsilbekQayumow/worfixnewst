@@ -11,13 +11,13 @@ export function tashkent(now = Date.now()) {
   return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours() };
 }
 
-/** The season runs from 20 November to 14 January. */
+/** The season runs from 20 November to 2 January; from 3 January (Tashkent) the site is back to its official look. */
 export function isWinter(now = Date.now()) {
   const { m, d } = tashkent(now);
-  return (m === 11 && d >= 20) || m === 12 || (m === 1 && d <= 14);
+  return (m === 11 && d >= 20) || m === 12 || (m === 1 && d <= 2);
 }
 
-/** The coming midnight of 1 January in Tashkent (or the one just passed, during the first two weeks of January). */
+/** The coming midnight of 1 January in Tashkent (or the one just passed, in the first days of January). */
 export function newYearAt(now = Date.now()) {
   const { y, m } = tashkent(now);
   const year = m === 1 ? y : y + 1;
@@ -47,8 +47,13 @@ export const HEROES = ["worfix", "santa", "snowmaiden", "snowman", "elf", "chopo
 export type HeroId = (typeof HEROES)[number];
 export const isHero = (v: unknown): v is HeroId => typeof v === "string" && (HEROES as readonly string[]).includes(v);
 const HERO_KEY = "worfix.hero";
+const FESTIVE_HEROES: readonly HeroId[] = ["santa", "snowmaiden", "snowman", "elf"];
 export function savedHero(): HeroId {
-  try { const v = localStorage.getItem(HERO_KEY); if (isHero(v)) return v; } catch { /* private mode */ }
+  try {
+    const v = localStorage.getItem(HERO_KEY);
+    // out of season the festive heroes (saved during the winter) give way to the official WORFIX one
+    if (isHero(v) && (isWinter() || !FESTIVE_HEROES.includes(v))) return v;
+  } catch { /* private mode */ }
   return isWinter() ? "santa" : "worfix";
 }
 export function saveHero(h: HeroId) {
@@ -57,4 +62,4 @@ export function saveHero(h: HeroId) {
 }
 
 /* ── the head script: set data-season before paint so nothing flashes ── */
-export const SEASON_SCRIPT = `try{var n=new Date(Date.now()+18e6),m=n.getUTCMonth()+1,d=n.getUTCDate(),w=(m==11&&d>=20)||m==12||(m==1&&d<=14);if(w&&localStorage.getItem("worfix.season")!=="off")document.documentElement.dataset.season="winter"}catch(e){}`;
+export const SEASON_SCRIPT = `try{var n=new Date(Date.now()+18e6),m=n.getUTCMonth()+1,d=n.getUTCDate(),w=(m==11&&d>=20)||m==12||(m==1&&d<=2);if(w&&localStorage.getItem("worfix.season")!=="off")document.documentElement.dataset.season="winter"}catch(e){}`;

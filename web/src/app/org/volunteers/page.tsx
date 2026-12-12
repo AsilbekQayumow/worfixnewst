@@ -7,6 +7,7 @@ import { SKILL_GROUPS, SKILL_LEVELS, SKILLS, skillName, type SkillLevel } from "
 import { useErrorText, useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { api6 } from "@/lib/store/api6";
+import { provinceLabel } from "@/lib/game/places";
 import { useApi } from "@/lib/store/hooks";
 
 /** v6 · feature 11: approved organizations find volunteers who opted in, by skill, level and province. */
@@ -38,7 +39,7 @@ export default function FindVolunteers() {
         </Select>
         <Select aria-label={t("sk.province")} value={province} onChange={(e) => setProvince(e.target.value)}>
           <option value="">{t("sk.anyProvince")}</option>
-          {provinces.map((p) => <option key={p} value={p}>{p}</option>)}
+          {provinces.map((p) => <option key={p} value={p}>{provinceLabel(p, lang)}</option>)}
         </Select>
         {open.length > 0 && (
           <Select aria-label={t("sk.forMission")} value={missionId} onChange={(e) => setTarget(e.target.value)}>
@@ -56,7 +57,7 @@ export default function FindVolunteers() {
                 <Avatar name={p.fullName} src={p.avatar} size={44} />
                 <span className="stack grow" style={{ minWidth: 0 }}>
                   <strong className="truncate">{p.fullName}</strong>
-                  <span className="t-small muted">{t("lvl.short", { n: p.level })}{p.province ? ` · ${p.province}` : ""}</span>
+                  <span className="t-small muted">{t("lvl.short", { n: p.level })}{p.province ? ` · ${provinceLabel(p.province, lang)}` : ""}</span>
                 </span>
                 {trusted && <Status tone="ok">{t("rat.trusted")}</Status>}
               </div>

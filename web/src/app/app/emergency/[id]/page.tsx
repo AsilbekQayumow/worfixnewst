@@ -7,6 +7,7 @@ import { Avatar, Button, Checkbox, Dialog, Empty, Notice, Select, Skeleton, Stat
 import { EmergencyNumbers, SkillChips } from "@/components/v6-bits";
 import { EMERGENCY_ROLES, type EmergencyRole } from "@/lib/domain/emergency";
 import { skillName } from "@/lib/domain/skills";
+import { provinceLabel } from "@/lib/game/places";
 import { useErrorText, useFmt, useI18n } from "@/lib/i18n";
 import { api6 } from "@/lib/store/api6";
 import { useApi } from "@/lib/store/hooks";
@@ -74,7 +75,7 @@ export default function EmergencyPage() {
                   <Avatar name={r.name} src={r.avatar} size={36} />
                   <span className="stack grow" style={{ minWidth: 160 }}>
                     <strong>{r.name}</strong>
-                    <span className="t-small muted">{t(`em.role.${r.role}`)}{r.point ? ` · ${r.point}` : ""} · {r.province}</span>
+                    <span className="t-small muted">{t(`em.role.${r.role}`)}{r.point ? ` · ${r.point}` : ""} · {provinceLabel(r.province, lang)}</span>
                     <SkillChips ids={r.skills.slice(0, 4)} />
                   </span>
                   {!resolved && <Checkbox checked={Boolean(r.confirmed)} onChange={(v) => run(`c${r.id}`, () => api6.confirmResponder(e.id, r.id, v))}>{t("em.confirm")}</Checkbox>}

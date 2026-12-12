@@ -14,6 +14,8 @@ export const DISTRICTS = (data.districts as District[]);
 export const PLACES_SOURCE = data.source as string;
 
 export const regionByProvince = (province: string) => REGIONS.find((r) => r.p === province) ?? null;
+/** The stored province key ("Samarqand Region") as people read it in their language ("Samarqand viloyati"). */
+export const provinceLabel = (province: string, lang: string) => { const r = regionByProvince(province); return r ? placeName(r, lang) : province; };
 export const districtsOf = (regionId: number) => DISTRICTS.filter((d) => d.r === regionId);
 export const districtById = (id: number | string | null | undefined) => DISTRICTS.find((d) => String(d.id) === String(id)) ?? null;
 export const placeName = (x: { uz: string; ru: string }, lang: string) => (lang === "ru" && x.ru ? x.ru : x.uz);

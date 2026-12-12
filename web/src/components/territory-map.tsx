@@ -1,5 +1,6 @@
 "use client";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { quietMissingIcons } from "@/lib/geo/map-icons";
 import type { GeoJSONSource, Map as MlMap, Marker as MlMarker, StyleSpecification } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import type { Shape } from "@/lib/domain/territory";
@@ -300,6 +301,7 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
         container: box.current, style: STYLE[styleNow()], center: [c.lng, c.lat], zoom: 16, pitch: 42, maxPitch: 60, attributionControl: { compact: true },
         dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 0,
       });
+      quietMissingIcons(m);
       m.touchZoomRotate.disableRotation();
       m.addControl(new ml.NavigationControl({ showCompass: false }), "bottom-right");
       m.on("error", (e) => {

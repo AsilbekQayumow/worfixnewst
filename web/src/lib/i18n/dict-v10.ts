@@ -103,7 +103,7 @@ export const R10: Record<string, T> = {
   "tm.r.neighbor": ["Qo‘shni {name}: {sign}{pct}%", "Сосед {name}: {sign}{pct}%", "Neighbour {name}: {sign}{pct}%"],
   "tm.border": ["{name} bilan chegara: {sign}{pct}%", "Граница с {name}: {sign}{pct}%", "Border with {name}: {sign}{pct}%"],
   "tm.revengeTitle": ["Qasos vaqti", "Время мести", "Revenge time"],
-  "ny.captionAfter": ["Bayram davom etadi: 14-yanvargacha sovg'alar va qishki bezaklar siz bilan", "Праздник продолжается: подарки и зимние украшения — до 14 января", "The holiday goes on: gifts and winter decorations until 14 January"],
+  "ny.captionAfter": ["Bayram davom etadi: 2-yanvargacha sovg'alar va qishki bezaklar siz bilan", "Праздник продолжается: подарки и зимние украшения — до 2 января", "The holiday goes on: gifts and winter decorations until 2 January"],
   "ny.sceneTitleAfter": ["Yangi yil yaxshi ishlar bilan boshlandi", "Новый год начался с добрых дел", "The New Year began with good deeds"],
   "ny.hubTitleAfter": ["{year}-yil muborak!", "С Новым {year} годом!", "Happy New Year {year}!"],
   "adv.over": ["Taqvim yakunlandi — keyingisi dekabrda", "Календарь завершён — следующий в декабре", "The calendar is over — the next one opens in December"],

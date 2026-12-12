@@ -44,6 +44,7 @@ export function SiteHeader() {
           ) : (
             <>
               <Link href="/login" className="btn btn-ghost btn-sm hide-sm">{t("site.login")}</Link>
+              <Link href="/login" className="btn btn-ghost btn-sm btn-icon only-sm" aria-label={t("site.login")} title={t("site.login")}><Icon name="user" size={18} /></Link>
               <Link href="/register" className="btn btn-ink btn-sm">{t("site.join")}</Link>
             </>
           )}

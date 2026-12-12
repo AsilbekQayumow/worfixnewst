@@ -48,7 +48,7 @@ export default function GroupPage() {
             {d.isMember && <ButtonLink href={`/app/chat/g_${g.id}`} icon="message">{t("gr.chat")}</ButtonLink>}
             {d.isMember && <ButtonLink href="/app/signals?new=1" icon="zap">{t("sg.call")}</ButtonLink>}
             {d.isOwner && <Button icon="edit" variant="ghost" onClick={() => setEdit(true)}>{t("a.edit")}</Button>}
-            {!d.isOwner && <ReportButton type="group" id={g.id} />}
+            {!d.isOwner && <ReportButton type="group" id={g.id} label small className="report-quiet" />}
           </div>
         </div>
         <div className="grid gstats" style={{ marginTop: 20 }}>

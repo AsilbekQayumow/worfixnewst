@@ -31,7 +31,10 @@ export default function DiaryPage() {
           <section className="grid cols-4">
             <Stat label={t("di.hours")} value={<span className="num">{f.num(d.summary.hours)}</span>} />
             <Stat label={t("di.missions")} value={<span className="num">{d.summary.missions}</span>} />
-            <Stat label={t("di.impact")} value={<span className="num">{f.num(d.summary.impact)}</span>} />
+            {/* v14: "Impact 0" read as "you did nothing"; without measured impact the card shows the area walks instead */}
+            {d.summary.impact > 0
+              ? <Stat label={t("di.impact")} value={<span className="num">{f.num(d.summary.impact)}</span>} />
+              : <Stat label={t("di.walksLabel")} value={<span className="num">{f.num(d.walks)}</span>} />}
             <Stat label={t("di.streak")} value={<span className="num">{d.streak}</span>} sub={t("di.days")} />
           </section>
           <section className="card pad stack g12" aria-label={t("di.byMonth")}>

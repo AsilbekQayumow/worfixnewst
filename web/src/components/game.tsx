@@ -130,8 +130,9 @@ export function QuestList({ g, which = "both" }: { g: GameView; which?: "daily" 
     <div key={q.id} className="quest7" data-done={q.claimed || undefined}>
       <span className="quest7-ic"><Icon name={METRIC_ICON[q.metric] ?? "target"} size={18} /></span>
       <span className="stack g4 grow" style={{ minWidth: 0 }}>
-        <span className="row between g8" style={{ alignItems: "flex-start" }}><span className="quest7-t">{t(`q.${q.metric}`, { n: f.num(q.goal) })}</span><span className="t-small num secondary">{f.num(Math.min(q.value, q.goal))}/{f.num(q.goal)}</span></span>
-        <Progress value={Math.min(1, q.value / q.goal)} />
+        <span className="quest7-t">{t(`q.${q.metric}`, { n: f.num(q.goal) })}</span>
+        {/* v14: the count sits beside the bar, so a long goal (40 000 m²) never squeezes the title into one word per line */}
+        <span className="row g8 quest7-bar"><Progress value={Math.min(1, q.value / q.goal)} /><span className="t-small num secondary">{f.num(Math.min(q.value, q.goal))}/{f.num(q.goal)}</span></span>
       </span>
       {q.claimed ? <Status tone="ok">{t("q.claimed")}</Status>
         : <Button size="sm" variant={q.done ? "primary" : "ghost"} disabled={!q.done} loading={busy === q.id} onClick={() => run(q.id, { t: "quest", id: q.id })}>+{q.xp} XP</Button>}

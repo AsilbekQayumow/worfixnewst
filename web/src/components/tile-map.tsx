@@ -1,4 +1,5 @@
 "use client";
+import { quietMissingIcons } from "@/lib/geo/map-icons";
 import { foldCredits } from "@/lib/map-credits";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as MlMap, Marker as MlMarker, StyleSpecification } from "maplibre-gl";
@@ -83,6 +84,7 @@ export function TileMap({ markers, route, height = 320, onPick, animateRoute = t
         touchPitch: false,
         fadeDuration: 0,
       });
+      quietMissingIcons(m);
       m.touchZoomRotate.disableRotation();
       m.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       m.on("error", (e) => {

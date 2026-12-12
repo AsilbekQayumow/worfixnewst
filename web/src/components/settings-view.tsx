@@ -15,7 +15,7 @@ import { ProfileForm } from "./profile-form";
 import { useMe, useTheme } from "./providers";
 import { useInstall } from "./pwa";
 import { PageHead } from "./shell";
-import { Button, Checkbox, Dialog, Notice, PasswordInput, Segmented, Tabs, TextInput, useToast } from "./ui";
+import { Button, ButtonLink, Checkbox, Dialog, Notice, PasswordInput, Segmented, Tabs, TextInput, useToast } from "./ui";
 
 /** v13: settings are five tabs instead of one long page; a Section shows only inside its own tab. */
 type SetTab = "general" | "profile" | "privacy" | "notifications" | "account";
@@ -109,7 +109,6 @@ export function SettingsView() {
       <Section group="general" id="contact" title={t("set.contact")} sub={t("set.contactSub")}>
         <div className="row g8 wrap">
           <a className="btn btn-secondary" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("WORFIX: " + (me?.fullName ?? ""))}`}><Icon name="mail" size={16} />{SUPPORT_EMAIL}</a>
-          <a className="btn btn-secondary" href="/download"><Icon name="download" size={16} />{t("dl.nav")}</a>
           <a className="btn btn-secondary" href="/contact"><Icon name="message" size={16} />{t("set.contactForm")}</a>
         </div>
       </Section>
@@ -137,7 +136,8 @@ export function SettingsView() {
         </Section>
       ) : <Section group="general" id="install" title={t("set.install")} sub={t("set.installSub")}>
         {pwa.state === "ready" ? <Button variant="primary" icon="download" onClick={() => void pwa.install()}>{t("set.installBtn")}</Button>
-          : <p className="t-small secondary">{pwa.state === "installed" ? t("set.installed") : pwa.state === "ios" ? t("set.installIos") : t("set.installManual")}</p>}
+          : pwa.state === "installed" ? <p className="t-small secondary">{t("set.installed")}</p>
+          : <ButtonLink href="/download" variant="secondary" icon="download">{t("dl.nav")}</ButtonLink>}
       </Section>}
 
       {volunteer && (

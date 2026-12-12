@@ -10,8 +10,9 @@ const T = (iso: string) => Date.parse(iso);
 test("v8: the season window and the countdown run on Tashkent time", () => {
   assert.equal(isWinter(T("2026-11-19T18:59:00Z")), false, "19 Nov 23:59 Tashkent");
   assert.equal(isWinter(T("2026-11-19T19:00:00Z")), true, "20 Nov 00:00 Tashkent");
-  assert.equal(isWinter(T("2027-01-14T18:00:00Z")), true);
-  assert.equal(isWinter(T("2027-01-14T19:00:00Z")), false, "15 Jan 00:00 Tashkent");
+  assert.equal(isWinter(T("2027-01-02T18:59:00Z")), true, "2 Jan 23:59 Tashkent: still festive");
+  assert.equal(isWinter(T("2027-01-02T19:00:00Z")), false, "3 Jan 00:00 Tashkent: back to the official look");
+  assert.equal(isWinter(T("2027-01-14T18:00:00Z")), false);
   // midnight of 1 January 2027 in Tashkent is 31 Dec 19:00 UTC
   assert.equal(new Date(newYearAt(T("2026-11-27T12:00:00Z"))).toISOString(), "2026-12-31T19:00:00.000Z");
   assert.equal(comingYear(T("2026-11-27T12:00:00Z")), 2027);

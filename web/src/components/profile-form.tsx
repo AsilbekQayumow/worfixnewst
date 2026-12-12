@@ -140,7 +140,7 @@ export function ProfileForm({ me, onboarding, onSaved }: { me: SelfUser; onboard
         <div className={uz ? "grid cols-2" : "grid cols-3"}>
           <Select label={t("org.country")} value={form.country} onChange={(e) => setForm((f) => ({ ...f, country: e.target.value, province: "", districtId: null, mahallaId: null }))} error={fields.country}>
             {!geo.length && <option>{form.country}</option>}
-            {geo.map((g) => <option key={g.c} value={g.n}>{g.n}</option>)}
+            {geo.map((g) => <option key={g.c} value={g.n}>{g.n === "Uzbekistan" ? t("sc.uzbekistan") : g.n}</option>)}
           </Select>
           {!uz && (
             <Select label={t("pf.province")} value={form.province} onChange={(e) => set("province", e.target.value)} disabled={!provinces.length}>

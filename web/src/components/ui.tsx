@@ -120,7 +120,7 @@ export function Status({ tone, children }: { tone: "ok" | "warn" | "bad" | "info
   return <span className={`status s-${tone}`}>{children}</span>;
 }
 
-export const MISSION_STATUS_TONE: Record<MissionStatus, "ok" | "warn" | "neutral" | "bad" | "info"> = { draft: "neutral", pending_review: "warn", published: "ok", closed: "info", cancelled: "bad" };
+export const MISSION_STATUS_TONE: Record<MissionStatus, "ok" | "warn" | "neutral" | "bad" | "info"> = { draft: "neutral", pending_review: "warn", published: "ok", closed: "neutral", cancelled: "bad" };
 
 export const VERIFICATION_TONE: Record<VerificationStatus, "ok" | "warn" | "bad" | "info"> = { pending: "warn", approved: "ok", rejected: "bad", needs_more_info: "info" };
 
