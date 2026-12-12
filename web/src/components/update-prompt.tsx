@@ -4,7 +4,6 @@
  * published → "Download". Nothing happens without a tap, and a dismissed prompt stays away for a day.
  */
 import { useEffect, useState } from "react";
-import { useI18n } from "@/lib/i18n";
 import { APK_URL } from "@/lib/downloads";
 import { appPlugin, isNative, platform } from "@/lib/native";
 
@@ -17,7 +16,9 @@ const snooze = (k: string) => { try { localStorage.setItem(`${SNOOZE}.${k}`, Str
 type Kind = "web" | "apk";
 
 export function UpdatePrompt() {
-  const { lang } = useI18n();
+  // Mounted above the i18n provider: read the language the page already carries.
+  const [lang, setLang] = useState("uz");
+  useEffect(() => { setLang((document.documentElement.lang || "uz").slice(0, 2)); }, [kind]);
   const tr = (uz: string, ru: string, en: string) => (lang === "ru" ? ru : lang === "en" ? en : uz);
   const [kind, setKind] = useState<Kind | null>(null);
 
