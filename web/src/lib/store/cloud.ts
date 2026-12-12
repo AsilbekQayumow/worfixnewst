@@ -183,6 +183,7 @@ function stopGroups() {
 
 /** One document straight from the server (null when missing or not readable). */
 export async function fetchDoc<T>(name: string, id: string): Promise<T | null> {
+  if (!FIREBASE_ENABLED) return null;
   init();
   try { const d = await getDocFromServer(doc(fs, name, id)); return d.exists() ? (d.data() as T) : null; } catch { return null; }
 }
@@ -197,16 +198,19 @@ export async function writeDoc(name: string, id: string, data: object): Promise<
 
 /** v15: listen to one document (presence). Fails quietly when the rules do not allow it yet. */
 export function watchDoc<T>(name: string, id: string, cb: (d: T | null) => void): () => void {
+  if (!FIREBASE_ENABLED) { cb(null); return () => undefined; }
   init();
   try { return onSnapshot(doc(fs, name, id), (d) => cb(d.exists() ? (d.data() as T) : null), () => cb(null)); } catch { return () => undefined; }
 }
 /** v15: listen to a small query (who is typing in this chat). */
 export function watchWhere<T>(name: string, field: string, value: string, cb: (rows: T[]) => void): () => void {
+  if (!FIREBASE_ENABLED) { cb([]); return () => undefined; }
   init();
   try { return onSnapshot(query(collection(fs, name), where(field, "==", value)), (q) => cb(q.docs.map((d) => d.data() as T)), () => cb([])); } catch { return () => undefined; }
 }
 /** v15: listen to a query on an array field or equality; `op` is "==" or "array-contains". Calls back with rows or null when not allowed. */
 export function watchQuery<T>(name: string, field: string, op: "==" | "array-contains", value: string, cb: (rows: T[] | null) => void, max = 0): () => void {
+  if (!FIREBASE_ENABLED) { cb([]); return () => undefined; }
   init();
   try {
     const q = max ? query(collection(fs, name), where(field, op, value), fsLimit(max)) : query(collection(fs, name), where(field, op, value));
@@ -215,6 +219,7 @@ export function watchQuery<T>(name: string, field: string, op: "==" | "array-con
 }
 /** v15: several writes in one go. `set` writes whole docs, `merge` merges. */
 export async function writeMany(ops: { path: [string, string]; data: object; merge?: boolean }[]): Promise<void> {
+  if (!FIREBASE_ENABLED) throw new Error("e.generic");
   init();
   const b = writeBatch(fs);
   for (const o of ops) b.set(doc(fs, o.path[0], o.path[1]), o.data, o.merge ? { merge: true } : {});
@@ -222,6 +227,7 @@ export async function writeMany(ops: { path: [string, string]; data: object; mer
 }
 /** v15: merge into one document, no read first. */
 export async function mergeDoc(name: string, id: string, data: object): Promise<void> {
+  if (!FIREBASE_ENABLED) throw new Error("e.generic");
   init();
   const b = writeBatch(fs);
   b.set(doc(fs, name, id), data, { merge: true });

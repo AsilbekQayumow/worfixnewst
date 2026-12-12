@@ -7,5 +7,5 @@ import { useI18n } from "@/lib/i18n";
 export function PlayRatingTabs({ active }: { active: "play" | "rating" }) {
   const { t } = useI18n();
   const router = useRouter();
-  return <Tabs value={active} onChange={(v) => router.push(v === "play" ? "/app/play" : "/app/rating")} items={[{ value: "play", label: t("nav.play") }, { value: "rating", label: t("nav.rating") }]} />;
+  return <Tabs value={active} onChange={(v) => router.push(v === "play" ? "/app/play" : "/app/rating")} items={[{ value: "rating", label: t("nav.rating") }, { value: "play", label: t("nav.play") }]} />;
 }

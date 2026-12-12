@@ -235,7 +235,7 @@ export function Thread({ id, base }: { id: string; base: string }) {
           </Button>
         )}
         {d.isFriend && <Button size="sm" icon="flag" onClick={() => setPick(true)}><span className="hide-sm">{t("chat.inviteBtn")}</span></Button>}
-        {group && <ButtonLink size="sm" icon="zap" href="/app/signals?new=1">{t("sg.call")}</ButtonLink>}
+        {group && <ButtonLink size="sm" icon="zap" href="/app/signals?new=1" aria-label={t("sg.call")}><span className="hide-sm">{t("sg.call")}</span></ButtonLink>}
       </div>
       {group && <div className="chat-requests"><JoinRequests groupId={d.group!.id} compact /></div>}
       <div ref={scroller} className="chat-scroll">

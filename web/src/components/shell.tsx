@@ -36,7 +36,7 @@ function navItems(area: Area, t: (k: string) => string, b: Badges | undefined): 
     main: [
       { href: "/app", label: t("nav.home"), icon: "home", mobile: true, exact: true, badge: b?.signals },
       { href: "/app/map", label: t("nav.map"), icon: "map", mobile: true, also: ["/app/missions", "/app/explore"] },
-      { href: "/app/play", label: t("nav.playRating"), icon: "trophy", mobile: true, also: ["/app/rating", "/app/newyear", "/app/flags"] },
+      { href: "/app/play", label: t("nav.rating"), icon: "trophy", mobile: true, also: ["/app/rating", "/app/newyear", "/app/flags"] },
       { href: "/app/chat", label: t("nav.chat"), icon: "message", badge: b?.messages, mobile: true, also: ["/app/friends", "/app/groups", "/app/people", "/app/join", "/app/rooms", "/app/g"] },
       { href: "/app/shop", label: t("nav.shop"), icon: "bag" },
       { href: "/app/profile", label: t("nav.profile"), icon: "user", mobile: true, also: ["/app/wrapped"] },

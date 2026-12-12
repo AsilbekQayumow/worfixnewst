@@ -41,7 +41,7 @@ export function useMyRooms(): { rooms: Room[] | null; denied: boolean } {
   const [rooms, setRooms] = useState<Room[] | null>(null);
   const [denied, setDenied] = useState(false);
   useEffect(() => {
-    if (!me) return;
+    if (!me) { setRooms([]); return; }
     return cloud.watchQuery<Room>("chatGroups", "members", "array-contains", me, (r) => { if (r === null) { setDenied(true); setRooms([]); } else setRooms(r.map(fromDoc).sort((a, b) => b.createdAt - a.createdAt)); });
   }, [me]);
   return { rooms, denied };
