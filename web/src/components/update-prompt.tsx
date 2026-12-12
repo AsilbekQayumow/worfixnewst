@@ -18,7 +18,7 @@ type Kind = "web" | "apk";
 export function UpdatePrompt() {
   // Mounted above the i18n provider: read the language the page already carries.
   const [lang, setLang] = useState("uz");
-  useEffect(() => { setLang((document.documentElement.lang || "uz").slice(0, 2)); }, [kind]);
+  useEffect(() => { setLang((document.documentElement.lang || "uz").slice(0, 2)); }, []);
   const tr = (uz: string, ru: string, en: string) => (lang === "ru" ? ru : lang === "en" ? en : uz);
   const [kind, setKind] = useState<Kind | null>(null);
 
