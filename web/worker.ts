@@ -50,6 +50,8 @@ interface Ctx { waitUntil(p: Promise<unknown>): void; passThroughOnException?():
 /** Exposes the Worker's vars and secrets as process.env, where the shared server code reads them. */
 function useEnv(env: Env) {
   for (const [k, v] of Object.entries(env)) if (typeof v === "string") process.env[k] = v;
+  // Workers AI binding (free daily allowance): the channel draws its post pictures with it
+  (globalThis as { __worfixAI?: unknown }).__worfixAI = env.AI;
 }
 
 const FN = /^\/\.netlify\/functions\/([a-z-]+)\/?$/;

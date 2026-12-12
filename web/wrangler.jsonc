@@ -25,5 +25,7 @@
     "SITE_URL": "https://worfix.site",
     "MAIL_TO": "support@worfix.site"
   },
+  // Workers AI: FLUX.1 schnell pictures for the Telegram channel (free 10,000 neurons/day, no key)
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 }

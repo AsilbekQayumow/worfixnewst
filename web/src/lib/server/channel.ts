@@ -19,6 +19,7 @@
  * messages", and at least one admin who linked Telegram in Settings. Optional: GEMINI_API_KEY (text and pictures),
  * TELEGRAM_CHANNEL_AI_IMAGES=0 (no AI pictures), TELEGRAM_CHANNEL_AUTO=1.
  */
+import cards from "./channel-cards.json";
 import type { Firestore } from "./firestore-rest";
 import { aggregateStats } from "../domain/stats";
 import type { Mission, Submission, UserProfile } from "../domain/types";
@@ -119,10 +120,29 @@ export const imageProblem = () => lastImageError;
 const artPrompt = (scene: string) =>
   `Flat vector illustration, wide 16:9 composition, calm green palette (deep green #086B2E to fresh lime #4DAA27) with soft off-white and a warm yellow accent, clean friendly shapes, optimistic mood. Absolutely no text, no letters, no numbers, no logos, no watermarks, and no realistic faces (use simple faceless figures). Scene: ${scene}`;
 
-async function genImage(prompt: string): Promise<Uint8Array | null> {
+type Img = { bytes: Uint8Array; mime: string };
+type AiBinding = { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+const aiBinding = () => (globalThis as { __worfixAI?: AiBinding }).__worfixAI;
+const unb64 = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+
+/** Cloudflare Workers AI, FLUX.1 schnell: free daily allowance, no key (the "AI" binding in wrangler.jsonc). */
+async function fluxImage(prompt: string): Promise<{ img: Img | null; err: string }> {
+  const ai = aiBinding();
+  if (!ai) return { img: null, err: "FLUX: AI binding yo‘q" };
+  try {
+    const out = await Promise.race([
+      ai.run("@cf/black-forest-labs/flux-1-schnell", { prompt: prompt.replace(/Absolutely no[^.]*\./, "").slice(0, 1800), steps: 4 }),
+      new Promise<never>((_, rej) => setTimeout(() => rej(new Error("vaqt tugadi")), 45_000)),
+    ]);
+    const b64 = (out as { image?: string } | null)?.image;
+    return b64 ? { img: { bytes: unb64(b64), mime: "image/jpeg" }, err: "" } : { img: null, err: "FLUX: rasm qaytmadi" };
+  } catch (e) { return { img: null, err: `FLUX: ${e instanceof Error ? e.message.slice(0, 140) : "xato"}` }; }
+}
+
+async function geminiImage(prompt: string): Promise<{ img: Img | null; err: string }> {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) { lastImageError = "GEMINI_API_KEY yo‘q"; return null; }
-  if (process.env.TELEGRAM_CHANNEL_AI_IMAGES === "0") { lastImageError = "AI rasmlar o‘chirilgan"; return null; }
+  if (!key) return { img: null, err: "Gemini: kalit yo‘q" };
+  let err = "";
   for (const model of ["gemini-2.5-flash-image", "gemini-2.5-flash-image-preview"]) {
     for (const withRatio of [true, false]) {
       try {
@@ -131,19 +151,38 @@ async function genImage(prompt: string): Promise<Uint8Array | null> {
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ["IMAGE"], ...(withRatio ? { imageConfig: { aspectRatio: "16:9" } } : {}) } }),
         });
         const j = (await r.json().catch(() => null)) as { error?: { message?: string }; candidates?: { content?: { parts?: { inlineData?: { data?: string } }[] } }[] } | null;
-        if (!r.ok) { lastImageError = `${model}: ${r.status} ${(j?.error?.message ?? "").slice(0, 140)}`; if (r.status === 400 && withRatio) continue; break; }
+        if (!r.ok) { err = `Gemini ${model}: ${r.status} ${(j?.error?.message ?? "").slice(0, 120)}`; if (r.status === 400 && withRatio) continue; break; }
         const b64 = j?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData?.data;
-        if (b64) { lastImageError = ""; return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); }
-        lastImageError = `${model}: rasm qaytmadi`; break;
-      } catch (e) { lastImageError = `${model}: ${e instanceof Error ? e.message : "xato"}`; break; }
+        if (b64) return { img: { bytes: unb64(b64), mime: "image/png" }, err: "" };
+        err = `Gemini ${model}: rasm qaytmadi`; break;
+      } catch (e) { err = `Gemini ${model}: ${e instanceof Error ? e.message : "xato"}`; break; }
     }
   }
+  return { img: null, err };
+}
+
+/** FLUX first (free), Gemini as the second source; null means "use a branded card". */
+export async function genImage(prompt: string): Promise<Img | null> {
+  if (process.env.TELEGRAM_CHANNEL_AI_IMAGES === "0") { lastImageError = "AI rasmlar o‘chirilgan"; return null; }
+  const f = await fluxImage(prompt);
+  if (f.img) { lastImageError = ""; return f.img; }
+  const g = await geminiImage(prompt);
+  if (g.img) { lastImageError = ""; return g.img; }
+  lastImageError = `${f.err}; ${g.err}`;
   return null;
 }
 
 /* ───────────── drafts ───────────── */
 const stamp = () => new Date().toISOString();
-const staticCard = (cat?: string) => `/channel/${cat && CAT_UZ[cat] ? cat : "generic"}.jpg`;
+/** Branded fallback cards: public/channel/<pool>-<n>.jpg, drawn by scripts/channel-cards.mjs. The seed picks one, so a feed varies. */
+const POOLS = (cards as { pools: Record<string, unknown[]> }).pools;
+export function pickCard(pool: string, seed: string): string {
+  const n = POOLS[pool]?.length ?? 0;
+  if (!n) return "/channel/generic.jpg";
+  let h = 7; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return `/channel/${pool}-${(h % n) + 1}.jpg`;
+}
+const staticCard = (cat: string | undefined, seed: string) => (cat && POOLS[cat] && CAT_UZ[cat] ? pickCard(cat, seed) : "/channel/generic.jpg");
 const coverOf = (m: Mission) => (typeof m.cover === "string" && m.cover.startsWith("data:image/jpeg") ? m.cover : null);
 
 export async function missionDraft(m: Mission): Promise<Draft> {
@@ -164,7 +203,7 @@ export async function missionDraft(m: Mission): Promise<Draft> {
   const cover = coverOf(m);
   return {
     id: `m_${m.id}`, kind: "mission", text: fitCaption(head, m.description, tail), link: `/missions/${m.id}`, button: "Qo‘shilish",
-    photo: cover ?? staticCard(m.category), ...(cover ? {} : { aiPrompt: artPrompt(`${CAT_SCENE[m.category] ?? CAT_SCENE.environment}; theme: ${clip(m.title, 80)}`) }),
+    photo: cover ?? staticCard(m.category, m.id), ...(cover ? {} : { aiPrompt: artPrompt(`${CAT_SCENE[m.category] ?? CAT_SCENE.environment}; theme: ${clip(m.title, 80)}`) }),
     status: "pending", createdAt: stamp(),
   };
 }
@@ -184,7 +223,7 @@ export function reminderDraft(m: Mission): Draft {
   const cover = coverOf(m);
   return {
     id: `r_${m.id}`, kind: "reminder", text: fitCaption(head, "", tail), link: `/missions/${m.id}`, button: "Joyni band qilish",
-    photo: cover ?? staticCard(m.category), ...(cover ? {} : { aiPrompt: artPrompt(`${CAT_SCENE[m.category] ?? CAT_SCENE.environment}; the evening before, a clock and a few empty chairs waiting for volunteers`) }),
+    photo: cover ?? pickCard("reminder", m.id), ...(cover ? {} : { aiPrompt: artPrompt(`${CAT_SCENE[m.category] ?? CAT_SCENE.environment}; the evening before, a clock and a few empty chairs waiting for volunteers`) }),
     status: "pending", createdAt: stamp(),
   };
 }
@@ -208,7 +247,7 @@ export async function resultDraft(db: Firestore, m: Mission, now = Date.now()): 
   const intro = await hook("Mission finished", `${m.title}; ${people.size} volunteers; ${Math.round(hours)} hours`);
   const lines = Object.entries(impact).filter(([, v]) => v > 0).slice(0, 3).map(([k, v]) => `🌱 ${num(v)} ${UNIT_UZ[k] ?? k}`);
   const d: Live = {
-    id: `res_${m.id}`, kind: "result", link: "/missions", button: "Yangi missiyalar", photo: staticCard(m.category), albumData: albumData.length ? albumData : undefined,
+    id: `res_${m.id}`, kind: "result", link: "/missions", button: "Yangi missiyalar", photo: pickCard("result", m.id), albumData: albumData.length ? albumData : undefined,
     text: "", status: "pending", createdAt: stamp(),
   };
   const head = [
@@ -245,7 +284,7 @@ export async function weeklyDraft(db: Firestore, key: string): Promise<Draft> {
     "", "👉 Hammasi ochiq statistikada: pastdagi tugma", "", "#worfix #statistika #ko_ngillilik",
   ];
   return {
-    id: `w_${key}`, kind: "weekly", text: lines.join("\n"), link: "/stats", button: "Batafsil statistika", photo: "/channel/weekly.jpg",
+    id: `w_${key}`, kind: "weekly", text: lines.join("\n"), link: "/stats", button: "Batafsil statistika", photo: pickCard("weekly", key),
     aiPrompt: artPrompt("young green sprouts growing out of a simple rising bar chart, a sunrise behind, symbolizing growth of community volunteering"), status: "pending", createdAt: stamp(),
   };
 }
@@ -274,7 +313,7 @@ export async function tipDraft(key: string, seen: string[]): Promise<{ draft: Dr
     const title = clip(String(o?.title ?? ""), 60), text = clip(String(o?.text ?? ""), 400);
     if (title.length < 4 || text.length < 40) return null;
     const lines = [`💡 <b>${esc(title)}</b>`, "", esc(text), "", "👉 Bu hafta bitta missiyaga yoziling: pastdagi tugma", "", "#maslahat #worfix #ko_ngillilik"];
-    return { title, draft: { id: `tip_${key}`, kind: "tip", text: lines.join("\n"), link: "/missions", button: "Missiyalarni ko‘rish", photo: "/channel/environment.jpg", aiPrompt: artPrompt(`${clip(String(o?.scene ?? title), 160)}; calm and simple`), status: "pending", createdAt: stamp() } };
+    return { title, draft: { id: `tip_${key}`, kind: "tip", text: lines.join("\n"), link: "/missions", button: "Missiyalarni ko‘rish", photo: pickCard(Number(key.replace(/\D/g, "")) % 2 ? "season" : "tip", key), aiPrompt: artPrompt(`${clip(String(o?.scene ?? title), 160)}; calm and simple`), status: "pending", createdAt: stamp() } };
   } catch { return null; }
 }
 
@@ -302,7 +341,7 @@ export async function spotlightDraft(db: Firestore, key: string, skipUser: strin
     `⏱ Jami: ${Math.round(u.totalVolunteerHours)} soat · ${num(u.xp)} XP`, "",
     "Rahmat sizga! Siz ham qo‘shiling:", "", "#worfix #haftaning_kongillisi",
   ];
-  return { userId: best[0], draft: { id: `v_${key}`, kind: "spotlight", text: lines.join("\n"), link: "/missions", button: "Missiyalarni ko‘rish", photo: "/channel/generic.jpg", aiPrompt: artPrompt("a golden medal with a green leaf, soft confetti and light rays, celebration of a volunteer"), status: "pending", createdAt: stamp() } };
+  return { userId: best[0], draft: { id: `v_${key}`, kind: "spotlight", text: lines.join("\n"), link: "/missions", button: "Missiyalarni ko‘rish", photo: pickCard("spotlight", key), aiPrompt: artPrompt("a golden medal with a green leaf, soft confetti and light rays, celebration of a volunteer"), status: "pending", createdAt: stamp() } };
 }
 
 /* ───────────── sending ───────────── */
@@ -346,7 +385,7 @@ async function sendDraft(chat: number | string, d: Live, markup?: Markup, toChan
   let media: { id?: string; bytes?: Uint8Array; url?: string; mime?: string } | null = null;
   if (d.photoId) media = { id: d.photoId };
   else {
-    if (d.aiPrompt) { const prompt = d.aiPrompt; d.aiPrompt = undefined; const b = await genImage(prompt); if (b) media = { bytes: b, mime: "image/png" }; }
+    if (d.aiPrompt) { const prompt = d.aiPrompt; d.aiPrompt = undefined; const b = await genImage(prompt); if (b) media = { bytes: b.bytes, mime: b.mime }; }
     if (!media && d.photo?.startsWith("data:")) media = { bytes: bytesOf(d.photo), mime: mimeOf(d.photo) };
     if (!media && d.photo) media = { url: d.photo.startsWith("http") ? d.photo : `${SITE()}${d.photo}` };
   }

@@ -18,7 +18,7 @@ test("a mission draft carries the facts and a link, nothing about people", async
   assert.match(d.text, /8 ta bo‘sh joy/);
   assert.match(d.text, /09:30/);
   assert.match(d.text, /<b>Sohilni tozalash<\/b>/);
-  assert.equal(d.photo, "/channel/community.jpg");
+  assert.match(d.photo ?? "", /^\/channel\/community-\d+\.jpg$/);
   assert.ok(d.text.length <= 1024);
 });
 
@@ -28,11 +28,11 @@ test("a long description is trimmed so the photo caption never passes 1024 chara
   const d = await missionDraft(m);
   assert.ok(d.text.length <= 1024, String(d.text.length));
   assert.match(d.text, /A &lt;b&gt; &amp; B/);
-  assert.equal(d.photo, "/channel/water.jpg");
+  assert.match(d.photo ?? "", /^\/channel\/water-\d+\.jpg$/);
 });
 
 /* ───────────── drafts that show people, and the job ───────────── */
-import { linkUrl, pollDraft, reminderDraft, resultDraft, runChannelJob, spotlightDraft } from "./channel";
+import { genImage, imageProblem, pickCard, linkUrl, pollDraft, reminderDraft, resultDraft, runChannelJob, spotlightDraft } from "./channel";
 import type { Firestore } from "./firestore-rest";
 
 type Doc = Record<string, unknown>;
@@ -130,4 +130,32 @@ test("the job: new mission and a last-places reminder go to the admin with butto
     assert.equal((db.data.get("channelDrafts/m_m1") as { status: string }).status, "sent");
     assert.equal((db.data.get("channelDrafts/m_m1") as { photoId?: string }).photoId, "F1", "the picture's file_id is kept");
   } finally { globalThis.fetch = realFetch; }
+});
+
+/* ───────────── pictures: FLUX first, branded cards ───────────── */
+test("FLUX picture comes from the AI binding; a failing binding without Gemini reports the reason", async () => {
+  const g = globalThis as { __worfixAI?: unknown };
+  delete process.env.GEMINI_API_KEY;
+  g.__worfixAI = { run: async () => ({ image: Buffer.from("jpegbytes").toString("base64") }) };
+  const ok = await genImage("a green park");
+  assert.equal(ok?.mime, "image/jpeg");
+  assert.equal(new TextDecoder().decode(ok?.bytes), "jpegbytes");
+  assert.equal(imageProblem(), "");
+  g.__worfixAI = { run: async () => { throw new Error("limit"); } };
+  assert.equal(await genImage("a green park"), null);
+  assert.match(imageProblem(), /FLUX: limit/);
+  delete g.__worfixAI;
+  assert.equal(await genImage("x"), null);
+  assert.match(imageProblem(), /AI binding yo‘q/);
+});
+
+test("every branded card exists on disk and pickCard varies by seed", async () => {
+  const fs = await import("node:fs");
+  const spec = JSON.parse(fs.readFileSync(new URL("./channel-cards.json", import.meta.url), "utf8")) as { pools: Record<string, unknown[]> };
+  let total = 0;
+  for (const [pool, list] of Object.entries(spec.pools)) for (let i = 1; i <= list.length; i++) { total++; assert.ok(fs.existsSync(new URL(`../../../public/channel/${pool}-${i}.jpg`, import.meta.url)), `${pool}-${i}`); }
+  assert.ok(total >= 100, String(total));
+  const seen = new Set(Array.from({ length: 40 }, (_, i) => pickCard("environment", `m${i}`)));
+  assert.ok(seen.size >= 5, String(seen.size));
+  assert.equal(pickCard("nope", "x"), "/channel/generic.jpg");
 });

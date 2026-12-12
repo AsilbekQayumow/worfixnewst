@@ -1,0 +1,438 @@
+{
+ "pools": {
+  "environment": [
+   {
+    "icon": "trees",
+    "title": "Daraxt ekamiz"
+   },
+   {
+    "icon": "leaf",
+    "title": "Tabiatni asraymiz"
+   },
+   {
+    "icon": "sprout",
+    "title": "Yashil kelajak"
+   },
+   {
+    "icon": "mountain",
+    "title": "Tog‘ yo‘llari"
+   },
+   {
+    "icon": "tent",
+    "title": "Tabiat bag‘rida"
+   },
+   {
+    "icon": "sun",
+    "title": "Toza havo"
+   },
+   {
+    "icon": "flower-2",
+    "title": "Gullar bog‘i"
+   },
+   {
+    "icon": "wind",
+    "title": "Toza shamol"
+   },
+   {
+    "icon": "bird",
+    "title": "Qushlar uchun"
+   },
+   {
+    "icon": "bike",
+    "title": "Yashil harakat"
+   }
+  ],
+  "community": [
+   {
+    "icon": "users",
+    "title": "Birgalikda kuchlimiz"
+   },
+   {
+    "icon": "house",
+    "title": "Mahallamiz"
+   },
+   {
+    "icon": "handshake",
+    "title": "Hamjihatlik"
+   },
+   {
+    "icon": "heart-handshake",
+    "title": "Mehr va hamkorlik"
+   },
+   {
+    "icon": "building-2",
+    "title": "Shahrimiz"
+   },
+   {
+    "icon": "map-pin",
+    "title": "Hududimiz"
+   },
+   {
+    "icon": "party-popper",
+    "title": "Mahalla tadbiri"
+   },
+   {
+    "icon": "hand-heart",
+    "title": "Yordam qo‘li"
+   },
+   {
+    "icon": "smile",
+    "title": "Quvonch ulashamiz"
+   },
+   {
+    "icon": "megaphone",
+    "title": "Ovozimiz"
+   }
+  ],
+  "animals": [
+   {
+    "icon": "paw-print",
+    "title": "Hayvonlar do‘stlari"
+   },
+   {
+    "icon": "dog",
+    "title": "Yordam kerak"
+   },
+   {
+    "icon": "cat",
+    "title": "Mushuklar uchun"
+   },
+   {
+    "icon": "bird",
+    "title": "Qushlar"
+   },
+   {
+    "icon": "fish",
+    "title": "Baliqlar"
+   },
+   {
+    "icon": "bone",
+    "title": "G‘amxo‘rlik"
+   },
+   {
+    "icon": "rabbit",
+    "title": "Mehr ko‘rsating"
+   },
+   {
+    "icon": "turtle",
+    "title": "Tabiat aholisi"
+   }
+  ],
+  "education": [
+   {
+    "icon": "book-open",
+    "title": "Ta’lim"
+   },
+   {
+    "icon": "graduation-cap",
+    "title": "Bilim ulashamiz"
+   },
+   {
+    "icon": "pencil",
+    "title": "Dars va ijod"
+   },
+   {
+    "icon": "library",
+    "title": "Kutubxona"
+   },
+   {
+    "icon": "lightbulb",
+    "title": "G‘oyalar"
+   },
+   {
+    "icon": "school",
+    "title": "Maktab"
+   },
+   {
+    "icon": "languages",
+    "title": "Til o‘rganamiz"
+   },
+   {
+    "icon": "brain",
+    "title": "Ko‘nikma"
+   },
+   {
+    "icon": "presentation",
+    "title": "Master-klass"
+   },
+   {
+    "icon": "book-heart",
+    "title": "Kitob sovg‘a"
+   }
+  ],
+  "water": [
+   {
+    "icon": "droplet",
+    "title": "Suv — hayot"
+   },
+   {
+    "icon": "waves",
+    "title": "Sohil tozaligi"
+   },
+   {
+    "icon": "droplets",
+    "title": "Toza suv"
+   },
+   {
+    "icon": "sailboat",
+    "title": "Ko‘l bo‘yi"
+   },
+   {
+    "icon": "cloud-rain",
+    "title": "Yomg‘ir suvi"
+   },
+   {
+    "icon": "glass-water",
+    "title": "Suvni tejaymiz"
+   },
+   {
+    "icon": "fish",
+    "title": "Daryo hayoti"
+   },
+   {
+    "icon": "shower-head",
+    "title": "Tejamkorlik"
+   }
+  ],
+  "recycling": [
+   {
+    "icon": "recycle",
+    "title": "Qayta ishlash"
+   },
+   {
+    "icon": "trash-2",
+    "title": "Axlatni saralaymiz"
+   },
+   {
+    "icon": "package",
+    "title": "Ikkinchi hayot"
+   },
+   {
+    "icon": "shirt",
+    "title": "Eski kiyimlar"
+   },
+   {
+    "icon": "cup-soda",
+    "title": "Plastikni kamaytiring"
+   },
+   {
+    "icon": "battery-charging",
+    "title": "Batareya yig‘amiz"
+   },
+   {
+    "icon": "newspaper",
+    "title": "Qog‘ozni yig‘amiz"
+   },
+   {
+    "icon": "shopping-bag",
+    "title": "Sumka olib keling"
+   }
+  ],
+  "reminder": [
+   {
+    "icon": "clock",
+    "title": "Oxirgi joylar"
+   },
+   {
+    "icon": "hourglass",
+    "title": "Vaqt tugayapti"
+   },
+   {
+    "icon": "bell-ring",
+    "title": "Eslatma"
+   },
+   {
+    "icon": "alarm-clock",
+    "title": "Ertaga boshlanadi"
+   },
+   {
+    "icon": "ticket",
+    "title": "Joyingizni band qiling"
+   },
+   {
+    "icon": "zap",
+    "title": "Shoshiling"
+   }
+  ],
+  "result": [
+   {
+    "icon": "trophy",
+    "title": "Missiya yakunlandi"
+   },
+   {
+    "icon": "party-popper",
+    "title": "Rahmat!"
+   },
+   {
+    "icon": "circle-check",
+    "title": "Bajarildi"
+   },
+   {
+    "icon": "camera",
+    "title": "Kun lavhalari"
+   },
+   {
+    "icon": "medal",
+    "title": "Faxrlanamiz"
+   },
+   {
+    "icon": "sparkles",
+    "title": "Natija"
+   },
+   {
+    "icon": "heart",
+    "title": "Siz bilan"
+   },
+   {
+    "icon": "flag",
+    "title": "Marra"
+   }
+  ],
+  "weekly": [
+   {
+    "icon": "chart-column",
+    "title": "Haftalik hisobot"
+   },
+   {
+    "icon": "trending-up",
+    "title": "O‘sish"
+   },
+   {
+    "icon": "calendar-days",
+    "title": "Hafta yakunlari"
+   },
+   {
+    "icon": "target",
+    "title": "Maqsadlar"
+   },
+   {
+    "icon": "list-checks",
+    "title": "Qilingan ishlar"
+   },
+   {
+    "icon": "gauge",
+    "title": "Faollik"
+   }
+  ],
+  "poll": [
+   {
+    "icon": "vote",
+    "title": "So‘rovnoma"
+   },
+   {
+    "icon": "message-circle-question",
+    "title": "Fikringiz muhim"
+   },
+   {
+    "icon": "thumbs-up",
+    "title": "Ovoz bering"
+   },
+   {
+    "icon": "scale",
+    "title": "Tanlov"
+   },
+   {
+    "icon": "messages-square",
+    "title": "Muhokama"
+   },
+   {
+    "icon": "circle-help",
+    "title": "Savol"
+   }
+  ],
+  "tip": [
+   {
+    "icon": "lamp-desk",
+    "title": "Kunlik maslahat"
+   },
+   {
+    "icon": "notebook-pen",
+    "title": "Kichik odat"
+   },
+   {
+    "icon": "footprints",
+    "title": "Qadam-baqadam"
+   },
+   {
+    "icon": "plug-zap",
+    "title": "Energiyani tejang"
+   },
+   {
+    "icon": "shopping-basket",
+    "title": "Ongli xarid"
+   },
+   {
+    "icon": "utensils",
+    "title": "Ovqat isrofi"
+   },
+   {
+    "icon": "thermometer-sun",
+    "title": "Iqlim"
+   },
+   {
+    "icon": "train-front",
+    "title": "Jamoat transporti"
+   }
+  ],
+  "spotlight": [
+   {
+    "icon": "award",
+    "title": "Haftaning ko‘ngillisi"
+   },
+   {
+    "icon": "crown",
+    "title": "Yulduz"
+   },
+   {
+    "icon": "star",
+    "title": "Faol ko‘ngilli"
+   },
+   {
+    "icon": "badge-check",
+    "title": "Ishonchli"
+   },
+   {
+    "icon": "flame",
+    "title": "Seriya"
+   },
+   {
+    "icon": "rocket",
+    "title": "Tez o‘sish"
+   }
+  ],
+  "season": [
+   {
+    "icon": "snowflake",
+    "title": "Qish faslida"
+   },
+   {
+    "icon": "flower",
+    "title": "Bahor kelmoqda"
+   },
+   {
+    "icon": "sun",
+    "title": "Yoz faolligi"
+   },
+   {
+    "icon": "tree-deciduous",
+    "title": "Kuz fasli"
+   },
+   {
+    "icon": "gift",
+    "title": "Yangi yil"
+   },
+   {
+    "icon": "sunrise",
+    "title": "Navro‘z"
+   },
+   {
+    "icon": "globe",
+    "title": "Yer sayyorasi"
+   },
+   {
+    "icon": "hand-heart",
+    "title": "Ko‘ngillilar kuni"
+   }
+  ]
+ }
+}
