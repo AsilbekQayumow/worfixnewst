@@ -306,7 +306,12 @@ export const api = {
   async usernameFree(name: string) { await ready(); return usernameFree(name, readSession(getDB())?.id ?? ""); },
   async me(): Promise<SelfUser | null> {
     await ready();
-    const u = readSession(getDB());
+    let u = readSession(getDB());
+    // Speed: the app opens after 3.5 s even when profiles are still coming in; a signed-in person must not be sent to /login meanwhile.
+    for (let i = 0; FIREBASE && !u && cloud.currentUid() && !cloud.profilesArrived() && i < 200; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      u = readSession(getDB());
+    }
     return u ? strip(u) : null;
   },
 

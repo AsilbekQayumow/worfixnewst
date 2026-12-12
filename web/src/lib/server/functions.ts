@@ -14,6 +14,8 @@ import { handleLoginName, handleUsernameCheck } from "./v8";
 import { handleContact, handleMailReset, handleMailVerify } from "./v9";
 import { handleClientError, handleClientErrors, handleFlagRemove, handleTerritoryCapture, handleTerritoryDefend } from "./v11";
 
+import { handleChannelCards } from "./channel-panel";
+import { handleHealth } from "./health";
 import { handlePublicStats, handleTelegram, handleTelegramLink, handleTranslate } from "./v14";
 
 export const FUNCTIONS: Record<string, { method: "GET" | "POST"; run: (req: Request) => Promise<Response> }> = {
@@ -52,4 +54,8 @@ export const FUNCTIONS: Record<string, { method: "GET" | "POST"; run: (req: Requ
   "telegram": { method: "POST", run: handleTelegram },
   "telegram-link": { method: "POST", run: handleTelegramLink },
   "translate": { method: "POST", run: handleTranslate },
+  // the admin's card editor (a Telegram Mini App), signed in with Telegram initData
+  "channel-cards": { method: "POST", run: handleChannelCards },
+  // uptime: the site, the database and the cron's heartbeat
+  "health": { method: "GET", run: handleHealth },
 };

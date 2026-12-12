@@ -1,10 +1,15 @@
 "use client";
+import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * v13: the screen you see while the app signs you in and loads. Brand green, the logo breathing inside an orbiting ring,
  * a light sweep across the mark, and soft leaves rising. Pure CSS (no JS timers), calm under "reduce motion".
  */
 export function BootSplash() {
+  const { t } = useI18n();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const id = window.setTimeout(() => setSlow(true), 7000); return () => window.clearTimeout(id); }, []);
   return (
     <div className="boot" role="status" aria-label="WORFIX" aria-busy>
       <div className="boot-leaves" aria-hidden>
@@ -20,6 +25,7 @@ export function BootSplash() {
       </div>
       <div className="boot-word" aria-hidden>WORFIX</div>
       <div className="boot-bar" aria-hidden><span /></div>
+      {slow && <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 20, color: "#fff", borderColor: "rgba(255,255,255,.5)" }} onClick={() => location.reload()}>{t("st.retry")}</button>}
     </div>
   );
 }

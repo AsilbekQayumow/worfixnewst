@@ -123,15 +123,21 @@ function rememberDenied(uid: string, name: string) {
   } catch { /* private mode */ }
 }
 
+const FIRST_CAP_MS = 3500;
+let usersArrived = false;
+/** True once the profiles have come in at least once (until then a missing profile means "not here yet", not "none"). */
+export const profilesArrived = () => usersArrived;
 function listen(name: SyncedName, uid?: string, refs: Query[] = refsFor(name, uid)) {
   let done!: () => void;
-  const first = new Promise<void>((r) => (done = r));
+  // Speed: a slow or stuck collection never holds the whole app on the splash; after 3.5 s the screens open with what is
+  // there and the data fills in as it arrives (every screen re-reads the store when it changes).
+  const first = new Promise<void>((r) => { done = r; setTimeout(r, FIRST_CAP_MS); });
   let unsub: Unsubscribe = () => {};
   const skip = uid && refs.length > 1 && Date.now() - (deniedMemo(uid)[name] ?? 0) < DENIED_TTL ? 1 : 0;
   const attempt = (i: number) => {
     unsub = onSnapshot(
       refs[i],
-      (snap) => { handlers.onData(name, snap.docs.map((d) => d.data() as Doc)); done(); },
+      (snap) => { if (name === "users") usersArrived = true; handlers.onData(name, snap.docs.map((d) => d.data() as Doc)); done(); },
       (err) => {
         if (err.code === "permission-denied" && i + 1 < refs.length) { if (uid && i === 0) rememberDenied(uid, name); attempt(i + 1); return; }
         if (err.code !== "permission-denied") console.warn(`[worfix] listener "${name}" failed:`, err.message);

@@ -17,7 +17,7 @@
  *
  * Needs: TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID (@name or -100…), the bot an admin of the channel with "Post
  * messages", and at least one admin who linked Telegram in Settings. Optional: GEMINI_API_KEY (text and pictures),
- * TELEGRAM_CHANNEL_AI_IMAGES=0 (no AI pictures), TELEGRAM_CHANNEL_AUTO=1.
+ * TELEGRAM_CHANNEL_AI_IMAGES=1 (AI pictures; off by default, the branded cards are used), TELEGRAM_CHANNEL_AUTO=1.
  */
 import cards from "./channel-cards.json";
 import type { Firestore } from "./firestore-rest";
@@ -27,16 +27,16 @@ import { gemini } from "../ai/server";
 import { adminDb, adminReady } from "./admin";
 
 const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN ?? "";
-const CHANNEL = () => (process.env.TELEGRAM_CHANNEL_ID ?? "").trim();
-const SITE = () => process.env.SITE_URL || "https://worfix.site";
+export const CHANNEL = () => (process.env.TELEGRAM_CHANNEL_ID ?? "").trim();
+export const SITE = () => process.env.SITE_URL || "https://worfix.site";
 export const channelReady = () => Boolean(TOKEN() && CHANNEL());
 
 type TgReply = { ok?: boolean; result?: any; description?: string }; // eslint-disable-line @typescript-eslint/no-explicit-any
-async function tg(method: string, body: Record<string, unknown>): Promise<TgReply | null> {
+export async function tg(method: string, body: Record<string, unknown>): Promise<TgReply | null> {
   const r = await fetch(`https://api.telegram.org/bot${TOKEN()}/${method}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   return r ? ((await r.json().catch(() => null)) as TgReply | null) : null;
 }
-async function tgForm(method: string, form: FormData): Promise<TgReply | null> {
+export async function tgForm(method: string, form: FormData): Promise<TgReply | null> {
   const r = await fetch(`https://api.telegram.org/bot${TOKEN()}/${method}`, { method: "POST", body: form }).catch(() => null);
   return r ? ((await r.json().catch(() => null)) as TgReply | null) : null;
 }
@@ -75,6 +75,9 @@ export function uzDate(iso: string) {
 }
 const clip = (s: string, n: number) => { const t = s.replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t; };
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const CAT_EMOJI: Record<string, string> = { environment: "🌿", community: "🤝", animals: "🐾", education: "📚", water: "💧", recycling: "♻️" };
+const OPENERS = ["✨ Yangi missiya sizni kutmoqda!", "🚀 Yangi imkoniyat: birga yaxshilik qilamiz!", "🌟 Shahrimiz uchun bir soat ajrating!", "💚 Yangi missiya: qo‘shiling, farq qiling!", "🙌 Jamoaga qo‘shiling: yangi missiya ochildi!"];
+const opener = (seed: string) => { let h = 3; for (const c of seed) h = (h * 33 + c.charCodeAt(0)) >>> 0; return OPENERS[h % OPENERS.length]; };
 const CAT_UZ: Record<string, string> = { environment: "Tabiat", community: "Mahalla", animals: "Hayvonlar", education: "Ta’lim", water: "Suv", recycling: "Qayta ishlash" };
 const CAT_TAG: Record<string, string> = { environment: "#tabiat", community: "#mahalla", animals: "#hayvonlar", education: "#talim", water: "#suv", recycling: "#qayta_ishlash" };
 const CAT_SCENE: Record<string, string> = {
@@ -163,7 +166,7 @@ async function geminiImage(prompt: string): Promise<{ img: Img | null; err: stri
 
 /** FLUX first (free), Gemini as the second source; null means "use a branded card". */
 export async function genImage(prompt: string): Promise<Img | null> {
-  if (process.env.TELEGRAM_CHANNEL_AI_IMAGES === "0") { lastImageError = "AI rasmlar o‘chirilgan"; return null; }
+  if (process.env.TELEGRAM_CHANNEL_AI_IMAGES !== "1") { lastImageError = "AI rasmlar o‘chirilgan"; return null; }
   const f = await fluxImage(prompt);
   if (f.img) { lastImageError = ""; return f.img; }
   const g = await geminiImage(prompt);
@@ -190,16 +193,17 @@ export async function missionDraft(m: Mission): Promise<Draft> {
   const intro = await hook("New mission", `${m.title}; ${m.location}; ${clip(m.description, 200)}`);
   const hours = m.duration >= 60 ? `${Math.round((m.duration / 60) * 10) / 10} soat` : `${m.duration} daqiqa`;
   const head = [
-    `🌿 <b>Yangi missiya</b> · ${esc(CAT_UZ[m.category] ?? "")}`, "",
-    `<b>${esc(clip(m.title, 120))}</b>`,
-    ...(intro ? ["", `<i>${esc(intro)}</i>`] : []), "",
-    `📍 ${esc(clip(m.location, 100))}`,
-    `🗓 ${uzDate(m.date)} · ${hours}`,
-    `👥 ${left} ta bo‘sh joy (${m.participantsCount}/${m.capacity})`,
-    `🎯 +${m.rewardXP} XP · +${m.rewardPoints} Fixcoin`,
-    "📸 Surat va GPS bilan tasdiqlanadi",
+    `${opener(m.id)}`, `${CAT_EMOJI[m.category] ?? "🌿"} <b>${esc(CAT_UZ[m.category] ?? "Missiya")}</b>`, "",
+    `🔥 <b>${esc(clip(m.title, 120))}</b>`,
+    ...(intro ? ["", `💬 <i>${esc(intro)}</i>`] : []), "",
+    `📍 <b>Qayerda:</b> ${esc(clip(m.location, 100))}`,
+    `🗓 <b>Qachon:</b> ${uzDate(m.date)}`,
+    `⏱ <b>Davomiyligi:</b> ${hours}`,
+    `👥 <b>Joylar:</b> ${left} ta bo‘sh (${m.participantsCount}/${m.capacity})${left > 0 && left <= 5 ? " 🔥 tez band bo‘ladi!" : ""}`,
+    `🎁 <b>Mukofot:</b> +${m.rewardXP} XP ⭐ · +${m.rewardPoints} Fixcoin 🪙`,
+    "📸 Surat va GPS bilan tasdiqlanadi ✅",
   ];
-  const tail = ["👉 Qo‘shilish uchun pastdagi tugmani bosing", "", `${CAT_TAG[m.category] ?? "#ko_ngillilik"} #worfix #ko_ngillilik`];
+  const tail = ["👇 Qo‘shilish uchun pastdagi tugmani bosing", "💪 Birgalikda kuchlimiz!", "", `${CAT_TAG[m.category] ?? "#ko_ngillilik"} #worfix #ko_ngillilik`];
   const cover = coverOf(m);
   return {
     id: `m_${m.id}`, kind: "mission", text: fitCaption(head, m.description, tail), link: `/missions/${m.id}`, button: "Qo‘shilish",
@@ -348,14 +352,19 @@ export async function spotlightDraft(db: Firestore, key: string, skipUser: strin
 type Markup = { inline_keyboard: { text: string; url?: string; callback_data?: string }[][] };
 const fileIdOf = (r: TgReply | null) => { const p = r?.result?.photo; return Array.isArray(p) && p.length ? (p[p.length - 1].file_id as string) : undefined; };
 const bytesOf = (dataUrl: string) => Uint8Array.from(atob(dataUrl.split(",")[1] ?? ""), (c) => c.charCodeAt(0));
-const blob = (b: Uint8Array, type: string) => new Blob([b as unknown as BlobPart], { type });
+export const blob = (b: Uint8Array, type: string) => new Blob([b as unknown as BlobPart], { type });
 const mimeOf = (dataUrl: string) => /^data:(image\/[a-z]+);/.exec(dataUrl)?.[1] ?? "image/jpeg";
 
 /** One draft to one chat. A bad picture never blocks a post: it falls back to the next picture, then to plain text. */
 async function sendDraft(chat: number | string, d: Live, markup?: Markup, toChannel = false): Promise<boolean> {
   if (d.poll) {
-    if (toChannel) return Boolean((await tg("sendPoll", { chat_id: chat, question: d.poll.question, options: d.poll.options, is_anonymous: true }))?.ok);
-    return Boolean((await tg("sendMessage", { chat_id: chat, text: d.text, ...(markup ? { reply_markup: markup } : {}) }))?.ok);
+    // A real Telegram poll (anonymous, one answer): first a branded card with the question, then the poll to tap on.
+    const q = d.poll.question.slice(0, 300), opts = d.poll.options.slice(0, 10).map((o) => o.slice(0, 100));
+    const cardUrl = `${SITE()}${d.photo ?? pickCard("poll", d.id)}`;
+    await tg("sendPhoto", { chat_id: chat, photo: cardUrl, caption: `📊 <b>So‘rovnoma</b>\n\n${esc(q)}\n\n👇 Pastdagi so‘rovnomada ovoz bering!\n\n#sorovnoma #worfix`, parse_mode: "HTML" });
+    const ok = Boolean((await tg("sendPoll", { chat_id: chat, question: q, options: opts, is_anonymous: true, allows_multiple_answers: false }))?.ok);
+    if (ok && !toChannel && markup) await tg("sendMessage", { chat_id: chat, text: "Shu so‘rovnomani kanalga joylaymizmi?", reply_markup: markup });
+    return ok;
   }
   const html = { parse_mode: "HTML", ...(markup ? { reply_markup: markup } : {}) };
 
@@ -415,7 +424,7 @@ async function save(db: Firestore, d: Live, status?: Draft["status"]) {
   await db.doc(`channelDrafts/${d.id}`).set({ ...rest, ...(status ? { status } : {}) });
 }
 
-async function adminChats(db: Firestore): Promise<number[]> {
+export async function adminChats(db: Firestore): Promise<number[]> {
   const out = new Set<number>();
   for (const role of ["admin", "super_admin"]) {
     const snap = await db.collection("users").where("role", "==", role).get();
@@ -515,7 +524,7 @@ export async function runChannelJob(now = Date.now(), given?: Firestore) {
 }
 
 /* ───────────── what the bot does with the admin's taps and commands ───────────── */
-async function isAdminChat(db: Firestore, chatId: number) {
+export async function isAdminChat(db: Firestore, chatId: number) {
   const snap = await db.collection("users").where("telegramChatId", "==", chatId).limit(5).get();
   return snap.docs.some((x) => { const u = x.data() as UserProfile; return (u.role === "admin" || u.role === "super_admin") && u.status === "active"; });
 }
@@ -544,11 +553,18 @@ export async function handleChannelCallback(cb: { id: string; from?: { id: numbe
 }
 
 /** Admin-only chat commands. */
-const COMMANDS = ["/kanal", "/hafta", "/namuna", "/maslahat", "/sorov"];
+const COMMANDS = ["/kanal", "/hafta", "/namuna", "/maslahat", "/sorov", "/panel", "/kartalar"];
 export async function handleChannelCommand(chatId: number, text: string) {
   if (!COMMANDS.includes(text)) return false;
   if (!adminReady() || !(await isAdminChat(adminDb(), chatId))) return false;
   const reply = (t: string) => tg("sendMessage", { chat_id: chatId, text: t });
+  if (text === "/panel" || text === "/kartalar") {
+    const url = `${SITE()}/tg/cards`;
+    await tg("setChatMenuButton", { chat_id: chatId, menu_button: { type: "web_app", text: "Kartalar", web_app: { url } } });
+    await tg("sendMessage", { chat_id: chatId, text: "🎨 Kartochka muharriri: matn, ikonka, rasm, rang, shablon. Tayyor kartani saqlang yoki kanalga joylang.", reply_markup: { inline_keyboard: [[{ text: "🎨 Muharrirni ochish", web_app: { url } }]] } });
+    if (!channelReady()) await reply("Eslatma: kanalga joylash uchun Cloudflare'da TELEGRAM_CHANNEL_ID kerak.");
+    return true;
+  }
   if (!channelReady()) { await reply("Kanal sozlanmagan: Cloudflare'da TELEGRAM_CHANNEL_ID ni kiriting."); return true; }
   const db = adminDb();
   const now = Date.now();
@@ -556,9 +572,8 @@ export async function handleChannelCommand(chatId: number, text: string) {
     const sample = { id: "sample", title: "Anhor bo‘yini birga tozalaymiz", location: "Anhor kanali bo‘yi, Toshkent", date: new Date(now + 3 * 86_400_000).toISOString(), duration: 180, capacity: 30, participantsCount: 12, rewardXP: 60, rewardPoints: 20, category: "water",
       description: "Qo‘lqop va qoplarni tashkilot beradi. Kelib, 3 soat vaqtingizni bering: sohil toza bo‘ladi, sizga esa XP, Fixcoin va sertifikat qoladi." } as unknown as Mission;
     const d = await missionDraft(sample);
-    await reply("Namuna post (kanalga chiqmaydi, haqiqiy ma’lumot emas). AI rasm yaratilyapti, 10–40 soniya…");
+    await reply("Namuna post (kanalga chiqmaydi, haqiqiy ma’lumot emas).");
     await sendDraft(chatId, d, { inline_keyboard: [[{ text: d.button, url: `${SITE()}/missions` }]] });
-    await reply(imageProblem() === "" ? "Rasm AI tomonidan yaratildi." : `AI rasm yaratilmadi, tayyor karta ishlatildi. Sabab: ${imageProblem()}`);
     return true;
   }
   if (text === "/kanal") {

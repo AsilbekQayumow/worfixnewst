@@ -17,12 +17,20 @@ const nextConfig: NextConfig = {
   // Same security headers on every host (Netlify: netlify.toml; Cloudflare static files: public/_headers).
   async headers() {
     return [{
-      source: "/:path*",
+      // The Telegram Mini App (/tg/*) may be framed by Telegram Web; everything else may not.
+      source: "/((?!tg/).*)",
       headers: [
         { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "geolocation=(self), camera=(self)" },
+      ],
+    }, {
+      source: "/tg/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors https://web.telegram.org https://*.telegram.org" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       ],
     }];
   },

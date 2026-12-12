@@ -14,6 +14,8 @@ import { runTerritoryDecay } from "./src/lib/server/handlers";
 import { runDefenseReminders, runGiftReminders, runStreakReminders } from "./src/lib/server/push";
 import { runMissionReminders } from "./src/lib/server/v6";
 import { runGameTick } from "./src/lib/server/v7";
+import { runAdminWatch } from "./src/lib/server/admin-bot";
+import { adminDb } from "./src/lib/server/admin";
 import { runChannelJob } from "./src/lib/server/channel";
 
 /**
@@ -103,6 +105,7 @@ export default {
     // v7: the game tick (heat map, mahalla battles, duels) runs on the same cron
     else if (event.cron === "*/30 * * * *") {
       ctx.waitUntil(runDefenseReminders().then((r) => console.log("[defense-reminders]", JSON.stringify(r))).catch((e) => console.error("[defense-reminders]", e)));
+      ctx.waitUntil(Promise.resolve().then(() => runAdminWatch(adminDb())).then((r) => console.log("[admin-watch]", JSON.stringify(r))).catch((e) => console.error("[admin-watch]", e)));
       ctx.waitUntil(runChannelJob().then((r) => console.log("[channel]", JSON.stringify(r))).catch((e) => console.error("[channel]", e)));
       ctx.waitUntil(runMissionReminders().then((r) => console.log("[mission-reminders]", JSON.stringify(r))));
       ctx.waitUntil(runGameTick().then((r) => console.log("[game-tick]", JSON.stringify(r))).catch((e) => console.error("[game-tick]", e)));

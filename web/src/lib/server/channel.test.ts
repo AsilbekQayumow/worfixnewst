@@ -15,7 +15,7 @@ test("a mission draft carries the facts and a link, nothing about people", async
   assert.equal(d.id, "m_m1");
   assert.equal(d.link, "/missions/m1");
   assert.match(d.text, /Sohilni tozalash/);
-  assert.match(d.text, /8 ta bo‘sh joy/);
+  assert.match(d.text, /8 ta bo‘sh/);
   assert.match(d.text, /09:30/);
   assert.match(d.text, /<b>Sohilni tozalash<\/b>/);
   assert.match(d.photo ?? "", /^\/channel\/community-\d+\.jpg$/);
@@ -135,6 +135,7 @@ test("the job: new mission and a last-places reminder go to the admin with butto
 /* ───────────── pictures: FLUX first, branded cards ───────────── */
 test("FLUX picture comes from the AI binding; a failing binding without Gemini reports the reason", async () => {
   const g = globalThis as { __worfixAI?: unknown };
+  process.env.TELEGRAM_CHANNEL_AI_IMAGES = "1";
   delete process.env.GEMINI_API_KEY;
   g.__worfixAI = { run: async () => ({ image: Buffer.from("jpegbytes").toString("base64") }) };
   const ok = await genImage("a green park");
@@ -158,4 +159,12 @@ test("every branded card exists on disk and pickCard varies by seed", async () =
   const seen = new Set(Array.from({ length: 40 }, (_, i) => pickCard("environment", `m${i}`)));
   assert.ok(seen.size >= 5, String(seen.size));
   assert.equal(pickCard("nope", "x"), "/channel/generic.jpg");
+});
+
+test("AI pictures are off unless TELEGRAM_CHANNEL_AI_IMAGES=1", async () => {
+  delete process.env.TELEGRAM_CHANNEL_AI_IMAGES;
+  (globalThis as { __worfixAI?: unknown }).__worfixAI = { run: async () => ({ image: "AAAA" }) };
+  assert.equal(await genImage("x"), null);
+  assert.match(imageProblem(), /o‘chirilgan/);
+  delete (globalThis as { __worfixAI?: unknown }).__worfixAI;
 });
