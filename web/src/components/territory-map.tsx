@@ -13,7 +13,7 @@ import { CATEGORY_ICON, Icon, type IconName } from "./icons";
 import { ChestArt, GiftArt } from "./game";
 import { SleighArt } from "./winter/sleigh";
 import { FLAG_ICON } from "@/lib/game/season";
-import { bboxOf, centerOf, insideOf } from "@/lib/domain/territory";
+import { bboxOf, centerOf, insideOf, subtractShape } from "@/lib/domain/territory";
 import { isPixelFlag, pixelFlagSvg, readFlag } from "@/lib/game/pixel-flag";
 import { savedHero, type HeroId } from "@/lib/season/winter";
 import type { HeroLayer } from "./winter/hero-layer";
@@ -59,6 +59,47 @@ const areaFeature = (a: MapArea): GeoJSON.Feature => ({
   type: "Feature", id: a.id, properties: { id: a.id, relation: a.relation, name: a.name, color: a.color, line: shade(a.color), pattern: a.pattern ?? "", tier: a.tier ?? "" },
   geometry: { type: "MultiPolygon", coordinates: a.shape },
 });
+
+/**
+ * Where two areas overlap the colours used to mix into mud. Each patch of ground is drawn once, in its owner's colour:
+ * the player's own area wins, then the group's, then the others'; between equals the one listed later is on top.
+ */
+const RANK = { other: 0, group: 1, mine: 2 } as const;
+function exclusive(areas: MapArea[]): MapArea[] {
+  const boxes = areas.map((a) => (a.shape.length ? bboxOf(a.shape) : null));
+  return areas.map((a, i) => {
+    let shape = a.shape;
+    if (!boxes[i]) return a;
+    for (let j = 0; j < areas.length && shape.length; j++) {
+      if (j === i || !boxes[j]) continue;
+      const above = RANK[areas[j].relation] > RANK[a.relation] || (RANK[areas[j].relation] === RANK[a.relation] && j > i);
+      if (!above) continue;
+      const [w1, s1, e1, n1] = boxes[i]!, [w2, s2, e2, n2] = boxes[j]!;
+      if (w1 > e2 || w2 > e1 || s1 > n2 || s2 > n1) continue;
+      try { shape = subtractShape(shape, areas[j].shape) ?? []; } catch { /* keep what is left */ }
+    }
+    return shape === a.shape ? a : { ...a, shape };
+  });
+}
+
+/** The tapped area, alone and glowing, above everything else on the map. */
+function applySelection(m: MlMap, areas: MapArea[], selRef: { current: string | null }, timer: { current: ReturnType<typeof setInterval> | null }) {
+  const src = m.getSource("area-sel") as GeoJSONSource | undefined;
+  if (!src) return;
+  if (timer.current) { clearInterval(timer.current); timer.current = null; }
+  const a = selRef.current ? areas.find((x) => x.id === selRef.current) : undefined;
+  src.setData(fc(a ? [areaFeature(a)] : []));
+  if (!a || typeof window === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  let t = 0;
+  timer.current = setInterval(() => {
+    t += 0.18;
+    const k = 0.5 + 0.5 * Math.sin(t);
+    if (!m.getLayer("sel-glow")) return;
+    m.setPaintProperty("sel-glow", "line-opacity", 0.45 + 0.4 * k);
+    m.setPaintProperty("sel-glow", "line-width", 18 + 10 * k);
+    m.setPaintProperty("sel-fill", "fill-opacity", 0.4 + 0.2 * k);
+  }, 60);
+}
 
 const svgCache = new Map<Category, string>();
 const iconSvg = (c: Category) => {
@@ -256,6 +297,9 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
   const [failed, setFailed] = useState(false);
   const pick = useRef(onMission);
   pick.current = onMission;
+  const selRef = useRef<string | null>(null);
+  const selTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => () => { if (selTimer.current) clearInterval(selTimer.current); }, []);
   const tapRef = useRef(onTap);
   tapRef.current = onTap;
   const latest = useRef({ areas, me, myColor });
@@ -309,7 +353,13 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
         if (!raster && /style|Failed to fetch|NetworkError|404|AJAXError/i.test(msg) && !m.isStyleLoaded()) { raster = true; m.setStyle(RASTER); }
       });
       m.on("style.load", () => setReady((n) => n + 1));
-      m.on("click", (e) => tapRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
+      m.on("click", (e) => {
+        // a tap on somebody's area lights it up on its own; a tap anywhere else puts the light out
+        const hit = m.getLayer("areas-fill") ? m.queryRenderedFeatures(e.point, { layers: ["areas-fill"] })[0] : undefined;
+        selRef.current = hit ? String(hit.properties?.id ?? "") || null : null;
+        applySelection(m, exclusive(latest.current.areas), selRef, selTimer);
+        tapRef.current?.({ lat: e.lngLat.lat, lng: e.lngLat.lng });
+      });
       // v12: the credits stay one tap away (ⓘ) instead of covering the bottom of the map; MapLibre opens them on load and after a restyle
       foldCredits(box.current);
       map.current = m;
@@ -355,6 +405,7 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
       } catch { /* a style without these sources keeps its own look */ }
     }
     m.addSource("areas", { type: "geojson", data: fc([]) });
+    m.addSource("area-sel", { type: "geojson", data: fc([]) });
     // v12: one name per area, at its centre (a multi-part area used to get a label on every part)
     m.addSource("area-names", { type: "geojson", data: fc([]) });
     m.addSource("flash", { type: "geojson", data: fc([]) });
@@ -368,11 +419,11 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     } });
     add({ id: "areas-fill", type: "fill", source: "areas", paint: {
       "fill-color": ["get", "color"],
-      "fill-opacity": ["match", ["get", "relation"], "mine", 0.26, "group", 0.2, 0.13],
+      "fill-opacity": ["match", ["get", "relation"], "mine", 0.5, "group", 0.42, 0.36],
     } });
     add({ id: "areas-line", type: "line", source: "areas", filter: ["==", ["get", "pattern"], ""], layout: { "line-join": "round" }, paint: {
-      "line-color": ["get", "line"], "line-width": ["match", ["get", "relation"], "mine", 2.6, 1.6],
-      "line-dasharray": ["match", ["get", "relation"], "other", ["literal", [2, 1.5]], ["literal", [1, 0]]],
+      "line-color": ["get", "line"], "line-width": ["match", ["get", "relation"], "mine", 3, 2.4],
+      "line-dasharray": ["literal", [1, 0]],
     } });
     // v7: border patterns from the game (one layer each: dash arrays cannot vary per feature)
     const pat = (id: string, paint: Record<string, unknown>, layout: Record<string, unknown> = { "line-join": "round" }) =>
@@ -387,6 +438,10 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     add({ id: "areas-pa_garland2", type: "line", source: "areas", filter: ["==", ["get", "pattern"], "pa_garland"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffc93c", "line-width": 6, "line-dasharray": [0.1, 2.4], "line-offset": 3 } });
     add({ id: "areas-pa_garland3", type: "line", source: "areas", filter: ["==", ["get", "pattern"], "pa_garland"], paint: { "line-color": ["get", "line"], "line-width": 1.2, "line-opacity": 0.8 } });
     // v10: the front line with a neighbour, and the loop being planned
+    add({ id: "sel-glow", type: "line", source: "area-sel", layout: { "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 22, "line-opacity": 0.7, "line-blur": 12 } });
+    add({ id: "sel-fill", type: "fill", source: "area-sel", paint: { "fill-color": ["get", "color"], "fill-opacity": 0.5 } });
+    add({ id: "sel-line", type: "line", source: "area-sel", layout: { "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 3, "line-opacity": 0.95 } });
+    add({ id: "sel-line2", type: "line", source: "area-sel", layout: { "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 7, "line-opacity": 0.9, "line-blur": 1 } });
     add({ id: "borders-glow", type: "line", source: "borders", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ff3b30", "line-width": 12, "line-opacity": 0.35, "line-blur": 6 } });
     add({ id: "borders-line", type: "line", source: "borders", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ff3b30", "line-width": 3, "line-dasharray": [1.2, 1] } });
     add({ id: "plan-fill", type: "fill", source: "plan", filter: ["==", ["get", "k"], "poly"], paint: { "fill-color": accent, "fill-opacity": 0.18 } });
@@ -440,7 +495,9 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
   useEffect(() => {
     const src = map.current?.getSource("areas") as GeoJSONSource | undefined;
     if (!src) return;
-    src.setData(fc(areas.map(areaFeature)));
+    const shown = exclusive(areas);
+    src.setData(fc(shown.map(areaFeature)));
+    if (map.current) applySelection(map.current, shown, selRef, selTimer);
     (map.current?.getSource("area-names") as GeoJSONSource | undefined)?.setData(fc(areas.filter((a) => a.shape.length).map((a) => {
       const c = insideOf(a.shape);
       return { type: "Feature" as const, properties: { name: a.name }, geometry: { type: "Point" as const, coordinates: [c.lng, c.lat] } };
