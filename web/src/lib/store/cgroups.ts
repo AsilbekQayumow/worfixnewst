@@ -12,7 +12,7 @@ export type RoomKind = "group" | "channel" | "saved";
 export interface Room {
   id: string; name: string; handle: string; description: string; kind: RoomKind; visibility: "public" | "private";
   ownerId: string; admins: string[]; members: string[]; color: string; createdAt: number;
-  pinned: { id: string; text: string } | null;
+  pinned: { id: string; text: string } | null; last?: { text: string; from: string; at: number } | null;
 }
 export interface PollOption { t: string; votes: string[] }
 export interface RoomMessage {
@@ -32,7 +32,7 @@ const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? c
 const fromDoc = (r: Partial<Room> & { id: string }): Room => ({
   id: r.id, name: r.name ?? "", handle: r.handle ?? "", description: r.description ?? "", kind: (r.kind as RoomKind) ?? "group",
   visibility: r.visibility ?? "private", ownerId: r.ownerId ?? "", admins: r.admins ?? [], members: r.members ?? [], color: r.color ?? ROOM_COLORS[0],
-  createdAt: r.createdAt ?? 0, pinned: r.pinned ?? null,
+  createdAt: r.createdAt ?? 0, pinned: r.pinned ?? null, last: r.last ?? null,
 });
 
 /** My rooms, live. `null` while loading, `denied` if the rules are not published yet. */
@@ -86,6 +86,25 @@ export function usePeople(): (id: string) => { name: string; avatar: string | nu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v]);
 }
+
+/** Per-device "seen" and "muted" marks for rooms (no server round trip, no extra rules). */
+const SEEN = "cg-seen:", MUTE = "cg-mute:";
+const lsGet = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k: string, v: string | null) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); window.dispatchEvent(new Event("cg-marks")); } catch { /* private mode */ } };
+export const seenAt = (gid: string) => Number(lsGet(SEEN + gid) ?? 0);
+export const markSeen = (gid: string) => lsSet(SEEN + gid, String(Date.now()));
+export const isMuted = (gid: string) => lsGet(MUTE + gid) === "1";
+export const setMuted = (gid: string, on: boolean) => lsSet(MUTE + gid, on ? "1" : null);
+export function useMarks(): number {
+  const [v, setV] = useState(0);
+  useEffect(() => { const f = () => setV((x) => x + 1); window.addEventListener("cg-marks", f); return () => window.removeEventListener("cg-marks", f); }, []);
+  return v;
+}
+export const roomUnread = (r: Room, me: string) => !!r.last && r.last.from !== me && r.last.at > seenAt(r.id) && !isMuted(r.id);
+const touchLast = (r: Room, text: string) => {
+  const me = uid();
+  if (me) void cloud.mergeDoc("chatGroups", r.id, { last: { text: text.slice(0, 80), from: me, at: Date.now() } }).catch(() => undefined);
+};
 
 const clean = (s: string, n: number) => s.replace(/\s+/g, " ").trim().slice(0, n);
 
@@ -159,12 +178,14 @@ export const cg = {
     if (!me || !t) return;
     const id = newId();
     await cloud.writeMany([{ path: ["chatGroupMessages", id], data: { id, gid: r.id, from: me, text: t, kind: "text", createdAt: Date.now(), replyTo: replyTo ? { id: replyTo.id, from: replyTo.from, text: replyTo.text.slice(0, 120) } : null, reactions: {}, readBy: [me], editedAt: null, deletedAt: null, poll: null } }]);
+    touchLast(r, t);
   },
   async sendVoice(r: Room, audio: { data: string; dur: number }) {
     const me = uid();
     if (!me || audio.data.length > 420_000) return;
     const id = newId();
     await cloud.writeMany([{ path: ["chatGroupMessages", id], data: { id, gid: r.id, from: me, text: "🎤", kind: "voice", audio, createdAt: Date.now(), replyTo: null, reactions: {}, readBy: [me], editedAt: null, deletedAt: null, poll: null } }]);
+    touchLast(r, "🎤");
   },
   async addMembers(r: Room, ids: string[]) {
     const next = [...new Set([...r.members, ...ids])];
@@ -177,6 +198,7 @@ export const cg = {
     if (!me || !clean(question, 200) || opts.length < 2) throw new Error("cg.pollNeeds");
     const id = newId();
     await cloud.writeMany([{ path: ["chatGroupMessages", id], data: { id, gid: r.id, from: me, text: clean(question, 200), kind: "poll", createdAt: Date.now(), replyTo: null, reactions: {}, readBy: [me], editedAt: null, deletedAt: null, poll: { question: clean(question, 200), options: opts.map((t) => ({ t, votes: [] })), multi } } }]);
+    touchLast(r, `📊 ${clean(question, 60)}`);
   },
   async vote(m: RoomMessage, index: number) {
     const me = uid();

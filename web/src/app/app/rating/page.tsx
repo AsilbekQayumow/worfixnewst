@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { GroupMark } from "@/components/group-bits";
 import { Icon } from "@/components/icons";
 import { PageHead } from "@/components/shell";
+import { PlayRatingTabs } from "@/components/play-rating-tabs";
 import { Avatar, ButtonLink, Empty, Notice, Segmented, Skeleton, Tabs } from "@/components/ui";
 import { SCOPES, type Scope } from "@/lib/domain/community";
 import { useFmt, useI18n } from "@/lib/i18n";
@@ -30,6 +31,7 @@ function Rating() {
 
   return (
     <div className="stack g20 enter">
+      <PlayRatingTabs active="rating" />
       <PageHead title={t("rt.title")} sub={t("rt.sub")} />
       <div className="row g12 wrap between">
         <Segmented value={entity} onChange={(v) => set("entity", v)} label={t("rt.who")} items={[{ value: "volunteers", label: t("rt.volunteers") }, { value: "groups", label: t("rt.groups") }, { value: "schools", label: t("sl.tab") }]} />

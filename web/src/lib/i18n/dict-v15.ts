@@ -16,6 +16,7 @@ export const R15: Record<string, [string, string, string]> = {
   "chat.q4": ["Yaxshi, kelishdik", "Хорошо, договорились", "Okay, deal"],
   "set.hideSeen": ["Oxirgi ko‘rilganni yashirish", "Скрыть время последнего посещения", "Hide last seen"],
   "set.hideSeenBody": ["Yashirsangiz, boshqalarning online holatini ham ko‘rmaysiz.", "Если скроете, вы тоже не увидите статус других.", "If you hide yours, you won’t see anyone else’s."],
+  "nav.playRating": ["O'yin va reyting", "Игра и рейтинг", "Play & rating"],
   "chat.voice": ["Ovozli xabar", "Голосовое сообщение", "Voice message"],
   "chat.voiceMsg": ["Ovozli xabar", "Голосовое сообщение", "Voice message"],
   "chat.recording": ["Yozilmoqda…", "Запись…", "Recording…"],

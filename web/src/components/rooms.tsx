@@ -6,12 +6,14 @@ import QRCode from "qrcode";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { api, REACTIONS } from "@/lib/store/api";
-import { cg, HANDLE_RE, roomLink, ROOM_MAX, useJoinRequests, useMyRooms, usePeople, useRoom, useRoomMessages, type Room, type RoomMessage } from "@/lib/store/cgroups";
+import { cg, HANDLE_RE, isMuted, markSeen, roomLink, ROOM_MAX, roomUnread, setMuted, useJoinRequests, useMarks, useMyRooms, usePeople, useRoom, useRoomMessages, type Room, type RoomMessage } from "@/lib/store/cgroups";
 import { useApi } from "@/lib/store/hooks";
 import { sendTyping, useTyping } from "@/lib/store/presence";
 import * as cloud from "@/lib/store/cloud";
 import { Icon } from "./icons";
-import { GroupMark } from "./group-bits";
+import { GroupMark, GroupSpot } from "./group-bits";
+import { Thread } from "./chat-view";
+import { ReportDialog } from "./v6-bits";
 import { RecordingBar, VoiceBubble, canRecordVoice, useVoiceRecorder } from "./voice";
 import { Avatar, Button, Dialog, Empty, Field, Skeleton, useToast } from "./ui";
 
@@ -30,23 +32,27 @@ const errMsg = (e: unknown, tr: ReturnType<typeof useTr>) => {
   return tr("Bajarilmadi. Biroz keyin urinib ko‘ring.", "Не получилось. Попробуйте позже.", "That didn’t work. Try again shortly.");
 };
 
-export function RoomsPane({ openId, onCreate }: { openId: string | null; onCreate: (kind: "group" | "channel") => void }) {
+export function RoomsPane({ openId, teamId = null, onCreate }: { openId: string | null; teamId?: string | null; onCreate: (kind: "group" | "channel") => void }) {
   const tr = useTr();
   const toast = useToast();
   const router = useRouter();
   const { rooms, denied } = useMyRooms();
   const [finding, setFinding] = useState(false);
+  const me = cloud.currentUid() ?? "";
+  useMarks();
+  const team = useApi(() => api.groupChats());
+  const open = openId ?? teamId;
   useEffect(() => {
-    if (!openId) return;
+    if (!open) return;
     document.body.dataset.chatOpen = "true";
     return () => { delete document.body.dataset.chatOpen; };
-  }, [openId]);
+  }, [open]);
   const openSaved = async () => {
     try { router.push(`/app/chat/rm_${await cg.ensureSaved(rooms ?? [])}`); } catch (e) { toast(errMsg(e, tr), "error"); }
   };
   return (
     <>
-      <div className="card chat" data-open={Boolean(openId)}>
+      <div className="card chat" data-open={Boolean(open)}>
         <div className="chat-list">
           <div className="row between g8" style={{ padding: "14px 16px 8px" }}>
             <h2 className="t-h3">{tr("Guruh chatlar", "Групповые чаты", "Group chats")}</h2>
@@ -58,7 +64,26 @@ export function RoomsPane({ openId, onCreate }: { openId: string | null; onCreat
           <div style={{ padding: "0 12px 8px" }}>
             <button type="button" className="btn btn-ghost btn-sm" onClick={openSaved}><Icon name="check" size={16} />{tr("Saqlangan xabarlar", "Избранное", "Saved messages")}</button>
           </div>
-          {!rooms ? <div style={{ padding: 16 }}><Skeleton rows={3} height={48} /></div> : rooms.length === 0 ? (
+          {(team.data ?? []).length > 0 && (
+            <ul>
+              {(team.data ?? []).map((c) => {
+                const gid = `g_${c.group.id}`;
+                return (
+                  <li key={gid}>
+                    <Link href={`/app/chat/${gid}`} className="row g12 chat-row" aria-current={teamId === gid ? "page" : undefined}>
+                      <GroupMark name={c.group.name} color={c.group.color} size={40} />
+                      <span className="stack grow" style={{ minWidth: 0 }}>
+                        <span className="truncate" style={{ fontWeight: c.unread ? 600 : 500, fontSize: 14 }}>{c.group.name}</span>
+                        <span className="t-small secondary truncate">{tr("Jamoa", "Команда", "Team")} · {c.last ? (c.last.kind === "voice" ? "🎤" : c.last.text) : tr("Yozishni boshlang", "Начните общение", "Say hello")}</span>
+                      </span>
+                      {c.unread > 0 && <span className="count-badge">{c.unread}</span>}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {!rooms ? <div style={{ padding: 16 }}><Skeleton rows={3} height={48} /></div> : rooms.length === 0 && (team.data ?? []).length > 0 ? null : rooms.length === 0 ? (
             <div style={{ padding: 16 }}>
               <Empty icon="users" title={denied ? tr("Tez orada ishga tushadi", "Скоро заработает", "Coming online soon") : tr("Hali guruh yo‘q", "Групп пока нет", "No rooms yet")}
                 body={denied ? tr("Administrator qoidalarni yoqishi bilan guruhlar ochiladi.", "Группы откроются, когда администратор включит правила.", "Rooms open as soon as the administrator turns the rules on.") : tr("Yangi guruh oching yoki @havola bilan qo‘shiling.", "Создайте группу или присоединитесь по @ссылке.", "Create a room or join one with an @handle.")}
@@ -71,18 +96,19 @@ export function RoomsPane({ openId, onCreate }: { openId: string | null; onCreat
                   <Link href={`/app/chat/rm_${r.id}`} className="row g12 chat-row" aria-current={openId === r.id ? "page" : undefined}>
                     <GroupMark name={r.name} color={r.color} size={40} />
                     <span className="stack grow" style={{ minWidth: 0 }}>
-                      <span className="truncate" style={{ fontWeight: 500, fontSize: 14 }}>{r.name}</span>
-                      <span className="t-small secondary truncate">{r.kind === "channel" ? tr("Kanal", "Канал", "Channel") : tr("Guruh", "Группа", "Room")} · {r.members.length}{r.handle ? ` · @${r.handle}` : ""}</span>
+                      <span className="truncate" style={{ fontWeight: roomUnread(r, me) ? 600 : 500, fontSize: 14 }}>{r.name}{isMuted(r.id) ? " 🔕" : ""}</span>
+                      <span className="t-small secondary truncate">{r.last ? r.last.text : `${r.kind === "channel" ? tr("Kanal", "Канал", "Channel") : tr("Guruh", "Группа", "Room")} · ${r.members.length}${r.handle ? ` · @${r.handle}` : ""}`}</span>
                     </span>
-                    {r.visibility === "private" && <span className="muted" title={tr("Yopiq", "Закрытая", "Private")}>·</span>}
+                    {roomUnread(r, me) && <span className="count-badge" aria-label={tr("Yangi xabar", "Новое сообщение", "New message")}>•</span>}
                   </Link>
                 </li>
               ))}
             </ul>
           )}
+          <div style={{ padding: "8px 12px" }}><GroupSpot compact /></div>
         </div>
         <div className="chat-pane">
-          {openId ? <RoomThread id={openId} /> : <div style={{ margin: "auto" }}><Empty icon="message" title={tr("Guruhni tanlang", "Выберите группу", "Pick a room")} body={tr("Do‘stlar, jamoa yoki mahalla bilan alohida chat.", "Отдельный чат с друзьями, командой или районом.", "A separate chat for friends, a crew or a neighbourhood.")} /></div>}
+          {teamId ? <Thread id={teamId} base="/app/chat" /> : openId ? <RoomThread id={openId} /> : <div style={{ margin: "auto" }}><Empty icon="message" title={tr("Guruhni tanlang", "Выберите группу", "Pick a room")} body={tr("Do‘stlar, jamoa yoki mahalla bilan alohida chat.", "Отдельный чат с друзьями, командой или районом.", "A separate chat for friends, a crew or a neighbourhood.")} /></div>}
         </div>
       </div>
       {finding && <FindRoom onClose={() => setFinding(false)} />}
@@ -199,6 +225,9 @@ function RoomThread({ id }: { id: string }) {
   const [needle, setNeedle] = useState("");
   const [info, setInfo] = useState(false);
   const [poll, setPoll] = useState(false);
+  const [fwd, setFwd] = useState<RoomMessage | null>(null);
+  const [rep, setRep] = useState<string | null>(null);
+  useMarks();
   const scroller = useRef<HTMLDivElement>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const typers = useTyping(`cg:${id}`, me);
@@ -209,7 +238,7 @@ function RoomThread({ id }: { id: string }) {
   const count = msgs?.length ?? 0;
   useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight }); }, [count, id]);
   useEffect(() => { setMode(null); setText(""); setSelected(null); return () => sendTyping(null); }, [id]);
-  useEffect(() => { if (msgs && msgs.length) void cg.markRead(msgs); }, [msgs]);
+  useEffect(() => { if (msgs && msgs.length) { void cg.markRead(msgs); markSeen(id); } }, [msgs, id]);
 
   if (room === undefined || msgs === null) return <div style={{ padding: 20 }}><Skeleton rows={5} height={36} /></div>;
   if (room === null || !room.members.includes(me)) return <div style={{ margin: "auto" }}><Empty icon="users" title={tr("Guruh topilmadi yoki a’zo emassiz", "Группа не найдена или вы не участник", "Room not found, or you are not a member")} action={room ? <RoomCard room={room} /> : undefined} /></div>;
@@ -243,6 +272,7 @@ function RoomThread({ id }: { id: string }) {
           </span>
         </button>
         <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => { setSearching((s) => !s); setNeedle(""); }} aria-label={tr("Qidirish", "Поиск", "Search")}><Icon name="search" size={16} /></button>
+        {!saved && <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setMuted(id, !isMuted(id))} aria-label={isMuted(id) ? tr("Ovozni yoqish", "Включить уведомления", "Unmute") : tr("Ovozsiz qilish", "Без звука", "Mute")} title={isMuted(id) ? tr("Ovozsiz (yoqish)", "Без звука (включить)", "Muted (unmute)") : tr("Ovozsiz qilish", "Без звука", "Mute")}><Icon name="bell" size={16} />{isMuted(id) && <span aria-hidden style={{ marginLeft: 2 }}>🔕</span>}</button>}
         {!saved && <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={() => setInfo(true)} aria-label={tr("Ulashish va sozlamalar", "Поделиться и настройки", "Share and settings")}><Icon name="share" size={16} /></button>}
       </div>
       {searching && <div style={{ padding: "8px 16px", borderBottom: "1px solid var(--line)" }}><input className="input" autoFocus value={needle} onChange={(e) => setNeedle(e.target.value)} placeholder={tr("Xabarlardan qidirish", "Поиск по сообщениям", "Search messages")} /></div>}
@@ -295,6 +325,8 @@ function RoomThread({ id }: { id: string }) {
                       <div className="msg-cmds">
                         {canWrite && <button type="button" role="menuitem" onClick={() => { setMode({ kind: "reply", m }); setSelected(null); }}><Icon name="arrowLeft" size={16} />{tr("Javob", "Ответить", "Reply")}</button>}
                         <button type="button" role="menuitem" onClick={() => { void navigator.clipboard?.writeText(m.text); setSelected(null); toast(tr("Nusxalandi", "Скопировано", "Copied")); }}><Icon name="copy" size={16} />{tr("Nusxa", "Копировать", "Copy")}</button>
+                        {m.kind !== "voice" && <button type="button" role="menuitem" onClick={() => { setFwd(m); setSelected(null); }}><Icon name="share" size={16} />{tr("Yuborish", "Переслать", "Forward")}</button>}
+                        {!mine && !saved && <button type="button" role="menuitem" onClick={() => { setRep(m.from); setSelected(null); }}><Icon name="flag" size={16} />{tr("Shikoyat", "Пожаловаться", "Report")}</button>}
                         {isAdmin && !saved && <button type="button" role="menuitem" onClick={() => { setSelected(null); void act(() => cg.pin(room, room.pinned?.id === m.id ? null : m)); }}><Icon name="pin" size={16} />{room.pinned?.id === m.id ? tr("Mahkamni olish", "Открепить", "Unpin") : tr("Mahkamlash", "Закрепить", "Pin")}</button>}
                         {mine && m.kind === "text" && <button type="button" role="menuitem" onClick={() => { setMode({ kind: "edit", m }); setText(m.text); setSelected(null); }}><Icon name="edit" size={16} />{tr("Tahrirlash", "Изменить", "Edit")}</button>}
                         {(mine || isAdmin) && <button type="button" role="menuitem" className="danger" onClick={() => { setSelected(null); void act(() => cg.del(m)); }}><Icon name="trash" size={16} />{tr("O‘chirish", "Удалить", "Delete")}</button>}
@@ -337,6 +369,10 @@ function RoomThread({ id }: { id: string }) {
       ) : <p className="t-small muted" style={{ padding: 16, borderTop: "1px solid var(--line)" }}>{tr("Bu kanalda faqat adminlar yozadi.", "В этом канале пишут только админы.", "Only admins post in this channel.")}</p>}
       {info && <RoomInfo room={room} msgs={msgs} onClose={() => setInfo(false)} />}
       {poll && <PollDialog room={room} onClose={() => setPoll(false)} />}
+      <Dialog open={!!fwd} onClose={() => setFwd(null)} title={tr("Xabarni yuborish", "Переслать сообщение", "Forward message")}>
+        {fwd && <ShareTargets text={fwd.text} exceptRoom="" onDone={() => setFwd(null)} />}
+      </Dialog>
+      {rep && <ReportDialog open onClose={() => setRep(null)} type="user" id={rep} />}
     </>
   );
 }

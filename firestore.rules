@@ -534,6 +534,8 @@ service cloud.firestore {
         || (uid() in resource.data.members && uid() != resource.data.ownerId && onlyTouches(['members', 'admins']) && !(uid() in request.resource.data.members)
             && request.resource.data.members.size() == resource.data.members.size() - 1
             && request.resource.data.members.toSet().hasAll(resource.data.members.toSet().difference([uid()].toSet())))
+        // any member refreshes the "last message" preview of the room
+        || (uid() in resource.data.members && onlyTouches(['last']) && request.resource.data.last.from == uid())
         // anyone joins a public room in one tap
         || (resource.data.visibility == 'public' && resource.data.kind != 'saved' && !(uid() in resource.data.members) && onlyTouches(['members'])
             && request.resource.data.members.toSet() == resource.data.members.toSet().union([uid()].toSet()) && request.resource.data.members.size() <= 200));

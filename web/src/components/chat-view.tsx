@@ -119,7 +119,7 @@ function systemText(raw: string, t: (k: string, v?: Record<string, string | numb
   try { const x = JSON.parse(raw) as { key: string; values: Record<string, string> }; return t(x.key, x.values); } catch { return raw; }
 }
 
-function Thread({ id, base }: { id: string; base: string }) {
+export function Thread({ id, base }: { id: string; base: string }) {
   const { t } = useI18n();
   const f = useFmt();
   const toast = useToast();
@@ -226,7 +226,7 @@ function Thread({ id, base }: { id: string; base: string }) {
   return (
     <>
       <div className="row g12" style={{ padding: "12px 16px", borderBottom: "1px solid var(--line)" }}>
-        <Link href={base + (group ? "?tab=groups" : "")} className="btn btn-ghost btn-sm btn-icon chat-back" aria-label={t("a.back")}><Icon name="arrowLeft" size={16} /></Link>
+        <Link href={base + (group ? "?tab=rooms" : "")} className="btn btn-ghost btn-sm btn-icon chat-back" aria-label={t("a.back")}><Icon name="arrowLeft" size={16} /></Link>
         {headHref ? <Link href={headHref} className="row g12 grow" style={{ minWidth: 0 }}>{head}</Link> : <span className="row g12 grow" style={{ minWidth: 0 }}>{head}</span>}
         {d.groupInvite && d.groupInvite.state !== "member" && (
           <Button size="sm" icon="users" disabled={d.groupInvite.state === "invited"} title={d.groupInvite.groupName}

@@ -6,11 +6,13 @@ import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 import { ChatView } from "./chat-view";
 import { CreateRoom, FindRoom, RoomsPane } from "./rooms";
+import { roomUnread, useMarks, useMyRooms } from "@/lib/store/cgroups";
+import * as cloud from "@/lib/store/cloud";
 import { Icon } from "./icons";
 import { PersonRow } from "./person-row";
 import { Button, Empty, Skeleton, Tabs, useToast } from "./ui";
 
-type Tab = "chats" | "rooms" | "groups";
+type Tab = "chats" | "rooms";
 
 /** Look someone up by name or username, on demand — no standing list of everyone on the platform. */
 function PeopleSearch({ onClose }: { onClose: () => void }) {
@@ -52,7 +54,8 @@ function Hub({ openId }: { openId: string | null }) {
   const router = useRouter();
   const params = useSearchParams();
   const raw = params.get("tab");
-  const tab: Tab = openId ? (openId.startsWith("rm_") ? "rooms" : openId.startsWith("g_") ? "groups" : "chats") : raw === "groups" || raw === "rooms" ? raw : "chats";
+  const tab: Tab = openId ? (openId.startsWith("rm_") || openId.startsWith("g_") ? "rooms" : "chats") : raw === "groups" || raw === "rooms" ? "rooms" : "chats";
+  const teamId = openId?.startsWith("g_") ? openId : null;
   const roomId = openId?.startsWith("rm_") ? openId.slice(3) : null;
   const [fab, setFab] = useState(false);
   const [creating, setCreating] = useState<"group" | "channel" | null>(null);
@@ -65,20 +68,21 @@ function Hub({ openId }: { openId: string | null }) {
   const groupsQ = useApi(() => api.groupChats());
   const unreadDirect = (direct.data ?? []).reduce((a, c) => a + c.unread, 0) || undefined;
   const unreadGroups = (groupsQ.data ?? []).reduce((a, c) => a + c.unread, 0) || undefined;
+  const rooms = useMyRooms();
+  useMarks();
   const go = (v: Tab) => router.push(v === "chats" ? "/app/chat" : `/app/chat?tab=${v}`);
   return (
     <div className="stack g16 chat-hub" data-open={Boolean(openId) || undefined}>
       <div className="chat-hub-tabs row g8">
         <div className="grow"><Tabs value={tab} onChange={go} items={[
           { value: "chats", label: t("chat.personal"), count: unreadDirect },
-          { value: "rooms", label: "Guruhlar" },
-          { value: "groups", label: "Jamoa", count: unreadGroups },
+          { value: "rooms", label: "Guruhlar", count: unreadGroups || (rooms.rooms ?? []).filter((r) => roomUnread(r, cloud.currentUid() ?? "")).length || undefined },
         ]} /></div>
         {!searching && <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setSearching(true)} aria-label={t("fr.find")} title={t("fr.find")}><Icon name="search" size={16} /></button>}
       </div>
       {searching ? <PeopleSearch onClose={() => setSearching(false)} />
-        : tab === "rooms" ? <RoomsPane openId={roomId} onCreate={(k) => setCreating(k)} />
-        : <ChatView openId={openId} kind={tab === "groups" ? "group" : "direct"} />}
+        : tab === "rooms" ? <RoomsPane openId={roomId} teamId={teamId} onCreate={(k) => setCreating(k)} />
+        : <ChatView openId={openId} kind="direct" />}
       {!openId && !searching && (
         <>
           {fab && <div className="fab-menu" role="menu">
