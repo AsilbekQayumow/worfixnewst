@@ -10,6 +10,7 @@ import { aggregateStats, type PublicStats } from "../domain/stats";
 import type { Mission, Submission, UserProfile } from "../domain/types";
 import { AiError, gemini } from "../ai/server";
 import { adminDb, adminReady, caller, notConfigured, tooMany } from "./admin";
+import { handleChannelCallback, handleChannelCommand } from "./channel";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => Response.json(body, { status, headers });
 const ipOf = (req: Request) => req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "?";
@@ -71,7 +72,8 @@ export async function handleTelegram(req: Request): Promise<Response> {
   if (!adminReady() || !telegramReady()) return notConfigured();
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET ?? "";
   if (!secret || req.headers.get("x-telegram-bot-api-secret-token") !== secret) return json({ ok: false }, 403);
-  const upd = (await req.json().catch(() => ({}))) as { message?: { chat?: { id: number }; text?: string } };
+  const upd = (await req.json().catch(() => ({}))) as { message?: { chat?: { id: number }; text?: string }; callback_query?: { id: string; from?: { id: number }; data?: string; message?: { chat?: { id: number }; message_id?: number } } };
+  if (upd.callback_query) { await handleChannelCallback(upd.callback_query).catch((e) => console.error("[channel-callback]", e)); return json({ ok: true }); }
   const chatId = upd.message?.chat?.id;
   const text = (upd.message?.text ?? "").trim();
   if (!chatId) return json({ ok: true });
@@ -86,6 +88,7 @@ export async function handleTelegram(req: Request): Promise<Response> {
     await tgSend(chatId, "WORFIX ulandi: eslatmalar va yangi missiyalar shu yerga keladi.\nWORFIX подключён: напоминания и новые миссии будут приходить сюда.", "/app");
     return json({ ok: true });
   }
+  if (await handleChannelCommand(chatId, text).catch(() => false)) return json({ ok: true });
   if (text === "/stop") {
     const snap = await db.collection("users").where("telegramChatId", "==", chatId).limit(5).get();
     await Promise.all(snap.docs.map((d) => d.ref.update({ telegramChatId: null })));
