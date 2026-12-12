@@ -12,7 +12,7 @@ import { useFmt, useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 
-type Entity = "volunteers" | "groups";
+type Entity = "volunteers" | "groups" | "schools";
 type Period = "month" | "all";
 
 function Rating() {
@@ -20,7 +20,7 @@ function Rating() {
   const f = useFmt();
   const router = useRouter();
   const p = useSearchParams();
-  const entity: Entity = p.get("entity") === "groups" ? "groups" : "volunteers";
+  const entity: Entity = p.get("entity") === "groups" ? "groups" : p.get("entity") === "schools" ? "schools" : "volunteers";
   const scope: Scope = (SCOPES as readonly string[]).includes(p.get("scope") ?? "") ? (p.get("scope") as Scope) : "mahalla";
   const period: Period = p.get("period") === "all" ? "all" : "month";
   const set = (k: string, v: string) => { const n = new URLSearchParams(p.toString()); n.set(k, v); router.replace(`/app/rating?${n.toString()}`, { scroll: false }); };
@@ -32,13 +32,15 @@ function Rating() {
     <div className="stack g20 enter">
       <PageHead title={t("rt.title")} sub={t("rt.sub")} />
       <div className="row g12 wrap between">
-        <Segmented value={entity} onChange={(v) => set("entity", v)} label={t("rt.who")} items={[{ value: "volunteers", label: t("rt.volunteers") }, { value: "groups", label: t("rt.groups") }]} />
+        <Segmented value={entity} onChange={(v) => set("entity", v)} label={t("rt.who")} items={[{ value: "volunteers", label: t("rt.volunteers") }, { value: "groups", label: t("rt.groups") }, { value: "schools", label: t("sl.tab") }]} />
         <Segmented value={period} onChange={(v) => set("period", v)} label={t("rt.period")} items={[{ value: "month", label: t("rt.month") }, { value: "all", label: t("rt.all") }]} />
       </div>
       <Tabs value={scope} onChange={(v) => set("scope", v)} items={SCOPES.map((s) => ({ value: s, label: t(`sc.${s}`) }))} />
 
       {!d ? <Skeleton rows={6} height={48} /> : d.missing ? (
-        entity === "groups" && !d.hasGroup
+        entity === "schools"
+          ? <div className="card"><Empty icon="book" title={t("sl.none")} body={t("sl.noneBody")} action={<ButtonLink href="/app/settings" variant="primary">{t("sl.fill")}</ButtonLink>} /></div>
+          : entity === "groups" && !d.hasGroup
           ? <div className="card"><Empty icon="users" title={t("rt.noGroup")} body={t("rt.noGroupBody")} action={<ButtonLink href="/app/groups" variant="primary">{t("gr.open")}</ButtonLink>} /></div>
           : <div className="card"><Empty icon="pin" title={t("rt.noArea")} body={t("rt.noAreaBody")} action={<ButtonLink href="/app/settings" variant="primary">{t("rt.fillArea")}</ButtonLink>} /></div>
       ) : (
@@ -56,6 +58,23 @@ function Rating() {
               {d.rows.map((r, i) => (
                 <li key={r.id} className="row-item" data-me={r.isMe || undefined}>
                   <span className={`board-pos pos-${i + 1}`}>{i + 1}</span>
+                  {entity === "schools" ? (
+                    <span className="row g12 grow" style={{ minWidth: 0 }}>
+                      <GroupMark name={r.name} size={36} />
+                      <span className="stack" style={{ minWidth: 0 }}>
+                        <span className="truncate" style={{ fontWeight: 500 }}>{r.name}</span>
+                        <span className="t-small secondary truncate">{t("gr.members", { n: r.members ?? 0 })}</span>
+                      </span>
+                    </span>
+                  ) : "anon" in r && r.anon ? (
+                    <span className="row g12 grow" style={{ minWidth: 0 }}>
+                      <span className="avatar anon14" style={{ width: 36, height: 36 }} aria-hidden><Icon name="user" size={18} /></span>
+                      <span className="stack" style={{ minWidth: 0 }}>
+                        <span className="truncate" style={{ fontWeight: 500 }}>{t("rt.anon")}</span>
+                        <span className="t-small secondary truncate">{t("lvl.short", { n: r.level })}</span>
+                      </span>
+                    </span>
+                  ) : (
                   <Link href={entity === "groups" ? `/app/groups/${r.id}` : r.isMe ? "/app/profile" : `/app/people/${r.id}`} className="row g12 grow" style={{ minWidth: 0 }}>
                     {entity === "groups" ? <GroupMark name={r.name} color={r.color} size={36} /> : <span className="map-tint" style={{ ["--tint" as string]: personColor(r.id, "mapColor" in r ? (r.mapColor as string | null) : null) }}><Avatar name={r.name} src={r.avatar} size={36} /></span>}
                     <span className="stack" style={{ minWidth: 0 }}>
@@ -63,6 +82,7 @@ function Rating() {
                       <span className="t-small secondary truncate">{t("lvl.short", { n: r.level })}{r.members ? ` · ${t("gr.members", { n: r.members })}` : ""}{r.sub ? ` · ${r.sub}` : ""}</span>
                     </span>
                   </Link>
+                  )}
                   <span className="num" style={{ fontWeight: 600, whiteSpace: "nowrap", flex: "none" }}>{f.num(r.xp)} <span className="t-meta">XP</span></span>
                 </li>
               ))}

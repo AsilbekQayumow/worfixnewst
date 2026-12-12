@@ -8,6 +8,7 @@ import { Avatar, Button, ButtonLink, CategoryTag, DifficultyTag, Empty, MISSION_
 import { useErrorText, useFmt, useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
+import { downloadCsv } from "@/lib/export";
 import { api6 } from "@/lib/store/api6";
 import { RateDialog } from "@/components/v6-bits";
 import { MissionSkillsEditor } from "@/components/org-v6";
@@ -40,6 +41,15 @@ export default function OrgMission() {
           {m.status === "published" && <Button loading={busy === "close"} onClick={() => run("close", () => api.closeMission(m.id), t("org.closed"))}>{t("org.close")}</Button>}
           {m.status === "draft" && <Button variant="danger" icon="trash" loading={busy === "del"} onClick={() => run("del", async () => { await api.deleteDraft(m.id); location.assign("/org/missions"); })}>{t("a.delete")}</Button>}
           <ButtonLink href={`/missions/${m.id}`} variant="ghost" icon="external">{t("org.preview")}</ButtonLink>
+          {/* v14: a report for partners (committee, sponsors): the participant list as a spreadsheet, or print it to PDF */}
+          <Button variant="ghost" icon="download" disabled={!parts.data?.length} onClick={() => downloadCsv(`${m.title} - ${m.date.slice(0, 10)}`, [
+            [t("rx.name"), t("rx.level"), t("rx.city"), t("rx.status"), t("rx.started"), t("rx.result"), t("rx.hours")],
+            ...(parts.data ?? []).map(({ participant: p, volunteer: v, submissionStatus }) => [
+              v.fullName, v.level, v.city, t(`rx.p.${p.status}`), p.startedAt ? f.dayTime(p.startedAt) : "", submissionStatus ? t(`rx.s.${submissionStatus}`) : "",
+              submissionStatus === "approved" ? Math.round((m.duration / 60) * 10) / 10 : "",
+            ]),
+          ])}>{t("rx.csv")}</Button>
+          <Button variant="ghost" icon="printer" className="no-print" onClick={() => window.print()}>{t("di.pdf")}</Button>
         </>}
       />
       {m.moderationNote && <Notice tone="bad"><strong>{t("org.moderation")}</strong> {m.moderationNote}</Notice>}

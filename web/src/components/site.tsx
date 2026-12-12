@@ -68,6 +68,7 @@ export function SiteFooter() {
           <Link href="/missions" className="link">{t("site.missions")}</Link>
           <Link href="/organizations" className="link">{t("site.orgs")}</Link>
           <Link href="/verify" className="link">{t("site.verify")}</Link>
+          <Link href="/stats" className="link">{t("st.nav")}</Link>
           <Link href="/register?type=organization" className="link">{t("site.forOrgs")}</Link>
           <Link href="/download" className="link">{t("dl.nav")}</Link>
           <Link href="/contact" className="link">{t("site.contact")}</Link>

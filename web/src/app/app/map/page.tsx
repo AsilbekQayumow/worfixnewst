@@ -574,7 +574,7 @@ function TerritoryGame({ onList }: { onList: () => void }) {
         <div className="mapx-menu">
           <button type="button" onClick={() => { setMoreOpen(false); setHeroOpen(true); }}><Icon name="user" size={20} /><span className="stack"><b>{t("hero.title")}</b><small>{t("tm.more.hero")}</small></span></button>
           <Link href="/app/flags" onClick={() => setMoreOpen(false)}><Icon name="image" size={20} /><span className="stack"><b>{t("pf.galleryTitle")}</b><small>{t("tm.more.flags")}</small></span></Link>
-          <Link href="/app/chat?tab=play" onClick={() => setMoreOpen(false)}><Icon name="gift" size={20} /><span className="stack"><b>{t("tm.more.play")}</b><small>{t("tm.more.playHint")}</small></span></Link>
+          <Link href="/app/play" onClick={() => setMoreOpen(false)}><Icon name="gift" size={20} /><span className="stack"><b>{t("tm.more.play")}</b><small>{t("tm.more.playHint")}</small></span></Link>
           <button type="button" onClick={() => { setMoreOpen(false); setShareOpen(true); }}><Icon name="share" size={20} /><span className="stack"><b>{t("tm.shareSeason")}</b><small>{t("tm.more.share")}</small></span></button>
           <button type="button" onClick={() => { setMoreOpen(false); setIntro(true); }}><Icon name="info" size={20} /><span className="stack"><b>{t("tm.how")}</b><small>{t("tm.more.how")}</small></span></button>
         </div>

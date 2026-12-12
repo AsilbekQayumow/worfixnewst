@@ -23,7 +23,7 @@ export function PlayView() {
         <p className="t-small secondary" style={{ maxWidth: 520 }}>{t("g.sub")}</p>
         <div className="row g8">{g && <Coins value={g.me.points} size={18} />}<ButtonLink href="/app/wrapped" size="sm" icon="share">{t("wr.short")}</ButtonLink></div>
       </div>
-      <Tabs value={tab} onChange={(v) => router.replace(`/app/chat?tab=play&p=${v}`)} items={PLAY_TABS.map((v) => ({ value: v, label: t(`g.tab.${v}`), count: v === "duels" ? (g?.duels.filter((d) => d.status === "pending" && !d.mine).length || undefined) : undefined }))} />
+      <Tabs value={tab} onChange={(v) => router.replace(`/app/play?p=${v}`)} items={PLAY_TABS.map((v) => ({ value: v, label: t(`g.tab.${v}`), count: v === "duels" ? (g?.duels.filter((d) => d.status === "pending" && !d.mine).length || undefined) : undefined }))} />
       {!g ? <Skeleton rows={3} height={90} /> : (
         <>
           {tab === "today" && (

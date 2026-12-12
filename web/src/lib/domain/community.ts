@@ -51,7 +51,7 @@ export function earnedXp(s: Submission, mission: Pick<Mission, "rewardXP"> | und
 
 export const monthKey = (iso: string) => iso.slice(0, 7);
 
-export interface BoardRow { id: string; name: string; avatar: string | null; xp: number; level: number; sub: string; color?: string; members?: number; isMe: boolean }
+export interface BoardRow { id: string; name: string; avatar: string | null; xp: number; level: number; sub: string; color?: string; members?: number; isMe: boolean; anon?: boolean }
 
 /**
  * Volunteers ranked inside the viewer's area for one scope.
@@ -74,13 +74,47 @@ export function volunteerBoard(opts: {
   }
   const rows = opts.users
     .filter((u) => u.role === "volunteer" && u.status === "active" && u.onboarded && scopeKey(u, scope) === key)
-    .filter((u) => u.id === viewer.id || (u.privacy ?? "public") !== "private")
     .map((u) => {
       const xp = opts.period === "month" ? monthly.get(u.id) ?? 0 : u.xp;
-      return { id: u.id, name: u.fullName, avatar: u.avatar, mapColor: u.mapColor ?? null, xp, level: levelForXp(u.xp), sub: [u.mahalla, u.district].filter(Boolean).join(", ") || u.city, isMe: u.id === viewer.id };
+      // v14 · proposal 24: a private profile still takes its place, without a name, a face or a link
+      const anon = u.id !== viewer.id && (u.privacy ?? "public") === "private";
+      return { id: u.id, name: anon ? "" : u.fullName, avatar: anon ? null : u.avatar, mapColor: anon ? null : u.mapColor ?? null, xp, level: levelForXp(u.xp), sub: anon ? "" : [u.mahalla, u.district].filter(Boolean).join(", ") || u.city, isMe: u.id === viewer.id, anon };
     })
     .filter((r) => r.xp > 0 || r.isMe)
-    .sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name));
+    .sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name))
+    .map((r, i) => (r.anon ? { ...r, id: `anon_${i}` } : r));
+  return { rows, missing: false };
+}
+
+/** v14 · proposal 25: schools and universities in the viewer's area, by their students' XP (the same rules as volunteers). */
+export const schoolKey = (s: string | undefined) => (s ?? "").toLowerCase().replace(/[«»"'‘’`]/g, "").replace(/\s+/g, " ").trim();
+export function schoolBoard(opts: Parameters<typeof volunteerBoard>[0]): { rows: BoardRow[]; missing: boolean } {
+  const mine = schoolKey(opts.viewer.school);
+  const key = scopeKey(opts.viewer, opts.scope);
+  if (!mine || !key) return { rows: [], missing: true };
+  const missions = new Map(opts.missions.map((m) => [m.id, m]));
+  const month = monthKey(opts.now);
+  const monthly = new Map<string, number>();
+  if (opts.period === "month") {
+    for (const s of opts.submissions) {
+      if (s.verificationStatus !== "approved" || !s.reviewedAt || monthKey(s.reviewedAt) !== month) continue;
+      monthly.set(s.userId, (monthly.get(s.userId) ?? 0) + earnedXp(s, missions.get(s.missionId)));
+    }
+  }
+  const schools = new Map<string, { xp: number; members: number; names: Map<string, number> }>();
+  for (const u of opts.users) {
+    const k = schoolKey(u.school);
+    if (!k || u.role !== "volunteer" || u.status !== "active" || !u.onboarded || scopeKey(u, opts.scope) !== key) continue;
+    const e = schools.get(k) ?? { xp: 0, members: 0, names: new Map<string, number>() };
+    e.xp += opts.period === "month" ? monthly.get(u.id) ?? 0 : u.xp;
+    e.members++;
+    const n = (u.school ?? "").trim();
+    e.names.set(n, (e.names.get(n) ?? 0) + 1);
+    schools.set(k, e);
+  }
+  const rows: BoardRow[] = [...schools.entries()].map(([k, e]) => ({
+    id: `school_${k}`, name: [...e.names.entries()].sort((a, b) => b[1] - a[1])[0][0], avatar: null, xp: e.xp, level: 1, sub: "", members: e.members, isMe: k === mine,
+  })).filter((r) => r.xp > 0 || r.isMe).sort((a, b) => b.xp - a.xp || a.name.localeCompare(b.name));
   return { rows, missing: false };
 }
 

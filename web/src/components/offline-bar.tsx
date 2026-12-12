@@ -1,6 +1,7 @@
 "use client";
 /** v6 · feature 15: the "Offline" strip and the "Not sent yet" list. */
-import { useState } from "react";
+import * as cloud from "@/lib/store/cloud";
+import { useEffect, useState } from "react";
 import { useFmt, useI18n } from "@/lib/i18n";
 import { dismissPending, savedMissions, useOnline, usePending } from "@/lib/store/outbox";
 import { retryFailed, useFailedQueries } from "@/lib/store/hooks";
@@ -13,6 +14,15 @@ export function OfflineBar() {
   const online = useOnline();
   const pending = usePending();
   const [open, setOpen] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const waiting = pending.some((p) => p.status === "waiting");
+  // v14: while something waits and we are online, ask Firestore every 20 s whether it is through
+  useEffect(() => {
+    if (!online || !waiting) return;
+    const id = setInterval(() => void cloud.settlePending(), 20_000);
+    void cloud.settlePending();
+    return () => clearInterval(id);
+  }, [online, waiting]);
   if (online && pending.length === 0) return null;
   const failed = pending.filter((p) => p.status === "failed").length;
   return (
@@ -25,6 +35,7 @@ export function OfflineBar() {
       <Dialog open={open} onClose={() => setOpen(false)} title={t("ofl.title")}>
         <div className="stack g16">
           <p className="t-small secondary">{online ? t("ofl.onlineBody") : t("ofl.offlineBody")}</p>
+          {online && waiting && <Button size="sm" icon="refresh" loading={checking} onClick={async () => { setChecking(true); const ok = await cloud.settlePending(); setChecking(false); if (ok) setOpen(false); }}>{t("ofl.check")}</Button>}
           {pending.length === 0 ? <Empty icon="checkCircle" title={t("ofl.nothing")} /> : (
             <ul className="stack g8">
               {pending.map((p) => (

@@ -31,7 +31,7 @@ export function ProfileForm({ me, onboarding, onSaved }: { me: SelfUser; onboard
   const toast = useToast();
   const [form, setForm] = useState({
     fullName: me.fullName, username: me.username.startsWith("user_") && onboarding ? "" : me.username, bio: me.bio, country: me.country || "Uzbekistan",
-    province: me.province, city: me.city, feedVisible: me.feedVisible, languages: me.languages.length ? me.languages : ["O'zbek"], skills: me.skills,
+    province: me.province, city: me.city, feedVisible: me.feedVisible, languages: me.languages.length ? me.languages : ["O'zbek"], skills: me.skills, school: me.school ?? "",
     interests: me.interests as Category[], district: me.district ?? "", mahalla: me.mahalla ?? "",
     districtId: me.districtId ?? null as number | null, mahallaId: me.mahallaId ?? null as string | null,
   });
@@ -69,7 +69,9 @@ export function ProfileForm({ me, onboarding, onSaved }: { me: SelfUser; onboard
       setFields({ ...(form.districtId ? {} : { district: "v.pickDistrict" }), ...(form.mahalla.trim() ? {} : { mahalla: "v.pickMahalla" }) }); setError(t("v.check")); setBusy(false); return;
     }
     try {
-      await api.updateProfile(form, { avatar, mapColor, onboarded: onboarding, ...(needAge ? { birthYear: Number(birthYear) || 0, guardianConsent: guardian } : {}) });
+      const ref = onboarding ? (() => { try { return localStorage.getItem("worfix.ref"); } catch { return null; } })() : null;
+      await api.updateProfile(form, { avatar, mapColor, onboarded: onboarding, referredBy: ref, ...(needAge ? { birthYear: Number(birthYear) || 0, guardianConsent: guardian } : {}) });
+      if (ref) try { localStorage.removeItem("worfix.ref"); } catch { /* private */ }
       toast(t("pf.saved"));
       onSaved?.();
     } catch (err) {
@@ -181,6 +183,7 @@ export function ProfileForm({ me, onboarding, onSaved }: { me: SelfUser; onboard
 
       <div className="grid cols-2">
         <TagsInput label={t("pf.skills")} value={form.skills} onChange={(v) => set("skills", v)} placeholder={t("pf.skillsPh")} />
+        <TextInput label={t("sl.school")} hint={t("sl.schoolHint")} value={form.school ?? ""} onChange={(e) => set("school", e.target.value)} maxLength={80} />
         <TagsInput label={t("pf.languages")} value={form.languages} onChange={(v) => set("languages", v)} error={fields.languages} />
       </div>
 

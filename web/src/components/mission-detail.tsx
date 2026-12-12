@@ -1,4 +1,6 @@
 "use client";
+import { api14 } from "@/lib/store/api14";
+import { downloadIcs } from "@/lib/export";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -25,7 +27,10 @@ import {
 } from "./ui";
 
 export function MissionDetail({ id, inApp }: { id: string; inApp: boolean }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  // v14 · proposal 13: the organization's text in the reader's language, on request
+  const [tr, setTr] = useState<{ description: string; requirements: string; safety: string; equipment: string } | null>(null);
+  const [trBusy, setTrBusy] = useState(false);
   const f = useFmt();
   const errText = useErrorText();
   const toast = useToast();
@@ -123,9 +128,20 @@ export function MissionDetail({ id, inApp }: { id: string; inApp: boolean }) {
             </section>
           )}
 
+          {m.cover && <img src={m.cover} alt={m.location} className="md-cover14" />}
           <section className="stack g12">
-            <h2 className="t-h2">{t("md.about")}</h2>
-            <p className="prose">{m.description}</p>
+            <div className="row between g8 wrap">
+              <h2 className="t-h2">{t("md.about")}</h2>
+              <Button size="sm" variant="ghost" icon="globe" loading={trBusy} onClick={async () => {
+                if (tr) { setTr(null); return; }
+                setTrBusy(true);
+                const out = await api14.translate([m.description, m.requirements, m.safety, m.equipment], lang).catch(() => null);
+                setTrBusy(false);
+                if (!out) { toast(t("tr.off"), "error"); return; }
+                setTr({ description: out[0], requirements: out[1], safety: out[2], equipment: out[3] });
+              }}>{tr ? t("tr.original") : t("tr.do")}</Button>
+            </div>
+            <p className="prose">{tr?.description ?? m.description}</p>
             {m.whyHere && <p className="t-small secondary row g8" style={{ alignItems: "flex-start" }}><Icon name="radar" size={16} style={{ marginTop: 2 }} />{m.whyHere}</p>}
           </section>
 
@@ -152,7 +168,7 @@ export function MissionDetail({ id, inApp }: { id: string; inApp: boolean }) {
           )}
 
           <section className="grid cols-3">
-            {[["md.requirements", m.requirements], ["md.safety", m.safety], ["md.equipment", m.equipment]].filter(([, v]) => v).map(([k, v]) => (
+            {[["md.requirements", tr?.requirements ?? m.requirements], ["md.safety", tr?.safety ?? m.safety], ["md.equipment", tr?.equipment ?? m.equipment]].filter(([, v]) => v).map(([k, v]) => (
               <div key={k} className="inset" style={{ padding: 16 }}>
                 <h3 className="t-small" style={{ fontWeight: 500, marginBottom: 6 }}>{t(k)}</h3>
                 <p className="t-small secondary">{v}</p>
@@ -218,7 +234,7 @@ export function MissionDetail({ id, inApp }: { id: string; inApp: boolean }) {
                 {sub.verificationStatus === "rejected" && <Notice tone="bad">{sub.reviewNote}</Notice>}
               </div>
             ) : !started ? (
-              <div className="stack g8">
+              <div className="stack g8" id="start">
                 <Button variant="primary" size="lg" block icon="route" disabled={!canStart} loading={busy === "start"} onClick={start}>{t("md.start")}</Button>
                 <span className="t-small muted">{canStart ? t("md.startHint") : t("md.startsIn", { when: f.relative(m.date) })}</span>
               </div>
@@ -229,6 +245,17 @@ export function MissionDetail({ id, inApp }: { id: string; inApp: boolean }) {
               </div>
             )}
 
+            {/* v14 · proposal 8: after joining, the next steps are right here: calendar, the way there, the reminder */}
+            {inApp && joined && !sub && !started && Date.parse(m.date) > Date.now() - 3_600_000 && (
+              <div className="card pad stack g8 next14">
+                <strong className="row g8"><Icon name="check" size={18} />{t("nx.title")}</strong>
+                <span className="t-small secondary">{t("nx.body", { when: f.dayTime(m.date) })}</span>
+                <div className="row g8 wrap">
+                  <Button size="sm" icon="calendar" onClick={() => downloadIcs({ id: m.id, title: m.title, start: m.date, minutes: m.duration, place: m.location, url: `${location.origin}/app/missions/${m.id}`, note: t("nx.icsNote") })}>{t("nx.calendar")}</Button>
+                  {m.coordinates && <a className="btn btn-secondary btn-sm" href={`https://www.google.com/maps/dir/?api=1&destination=${m.coordinates.lat},${m.coordinates.lng}`} target="_blank" rel="noreferrer"><Icon name="map" size={16} />{t("nx.route")}</a>}
+                </div>
+              </div>
+            )}
             {inApp && joined && !sub && (
               <div className="row g8">
                 <Button size="sm" icon="userPlus" onClick={() => setInvite(true)} className="grow">{t("md.invite")}</Button>

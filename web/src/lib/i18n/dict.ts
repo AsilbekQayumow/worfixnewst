@@ -8,6 +8,7 @@ import { R7 } from "./dict-v7";
 import { R8 } from "./dict-v8";
 import { R10 } from "./dict-v10";
 import { R13 } from "./dict-v13";
+import { R14 } from "./dict-v14";
 
 /** [O‘zbekcha, Русский, English] */
 type Row = [string, string, string];
@@ -270,7 +271,7 @@ const R: Record<string, Row> = {
   "md.evidence": ["Dalil yuborish", "Отправить подтверждение", "Send your evidence"],
   "md.reviewerAsks": ["Tekshiruvchi so‘rovi:", "Просьба проверяющего:", "The reviewer asks:"],
   "md.about": ["Missiya haqida", "О миссии", "About the mission"],
-  "md.steps": ["Bajarish qadamlari", "Шаги", "Steps"],
+  "md.steps": ["Topshirishda nimani tasdiqlaysiz", "Что вы подтвердите при сдаче", "What you will confirm"],
   "md.requirements": ["Talablar", "Требования", "Requirements"],
   "md.safety": ["Xavfsizlik", "Безопасность", "Safety"],
   "md.equipment": ["Jihozlar", "Снаряжение", "Equipment"],
@@ -1077,7 +1078,7 @@ const R: Record<string, Row> = {
   "ai.noPlaces": ["Yaqin atrofda xaritada belgilangan ochiq joy topilmadi", "Рядом не нашлось отмеченных на карте мест", "No mapped public places were found nearby"],
 };
 
-Object.assign(R, R3, R31, R32, R5, R6, R7, R8, R10, R13);
+Object.assign(R, R3, R31, R32, R5, R6, R7, R8, R10, R13, R14);
 
 function build(i: 0 | 1 | 2): Record<string, string> {
   const out: Record<string, string> = {};

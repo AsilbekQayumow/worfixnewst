@@ -35,6 +35,8 @@ export function ageErrors(birthYear: unknown, guardianConsent: unknown): Errors 
 
 export interface OrganizationInput {
   name: string; description: string; organizationType: string; website: string; email: string; phone: string; address: string; country: string; city: string;
+  /** v14 · proposal 21: STIR (taxpayer number, 9 digits) — what the moderators check against the public register */
+  taxId?: string;
 }
 
 export function validateOrganization(i: Partial<OrganizationInput>): Result<OrganizationInput> {
@@ -42,7 +44,9 @@ export function validateOrganization(i: Partial<OrganizationInput>): Result<Orga
   const d: OrganizationInput = {
     name: str(i.name), description: str(i.description), organizationType: str(i.organizationType), website: str(i.website),
     email: str(i.email).toLowerCase(), phone: str(i.phone), address: str(i.address), country: str(i.country), city: str(i.city),
+    taxId: str(i.taxId).replace(/\s+/g, ""),
   };
+  if (d.taxId && !/^\d{9}$/.test(d.taxId)) e.taxId = "v.taxId";
   if (d.name.length < 2 || d.name.length > 120) e.name = "v.orgName";
   if (d.description.length < 30 || d.description.length > 1200) e.description = "v.orgDesc";
   if (d.organizationType.length < 2) e.organizationType = "v.required";
@@ -149,6 +153,8 @@ export interface ProfileInput {
   district?: string; mahalla?: string;
   /** v7: ids from the official list */
   districtId?: number | null; mahallaId?: string | null;
+  /** v14 · proposal 25: school or university, for the schools league (optional) */
+  school?: string;
 }
 
 const list = (v: unknown, max: number) => (Array.isArray(v) ? v : []).map((x) => str(x)).filter(Boolean).slice(0, max);
@@ -160,6 +166,7 @@ export function validateProfile(i: Partial<ProfileInput>): Result<ProfileInput> 
     city: str(i.city), feedVisible: i.feedVisible !== false, languages: list(i.languages, 10), skills: list(i.skills, 20),
     interests: (Array.isArray(i.interests) ? i.interests : []).filter((c): c is Category => (CATEGORIES as readonly string[]).includes(c)),
     district: str(i.district), mahalla: str(i.mahalla), districtId: null, mahallaId: null,
+    school: str(i.school).replace(/\s+/g, " ").slice(0, 80),
   };
   // v7: in Uzbekistan the district and mahalla come from the list
   if (i.districtId != null && i.districtId !== ("" as unknown)) {
@@ -196,6 +203,8 @@ export interface MissionInput {
   lat: number | null; lng: number | null; date: string; deadline: string; duration: number; capacity: number;
   requirements: string; safety: string; equipment: string; impactLabel: string; impactAmount: number;
   radiusM: number; checklist: string[];
+  /** v14 · proposal 17: a photo of the place (small JPEG data URL), or null */
+  cover?: string | null;
 }
 
 export function validateMission(i: Partial<MissionInput>): Result<MissionInput> {
@@ -208,6 +217,7 @@ export function validateMission(i: Partial<MissionInput>): Result<MissionInput> 
     duration: Math.round(num(i.duration)), capacity: Math.round(num(i.capacity)), requirements: str(i.requirements), safety: str(i.safety),
     equipment: str(i.equipment), impactLabel: str(i.impactLabel), impactAmount: num(i.impactAmount) || 0,
     radiusM: Math.round(num(i.radiusM)) || 400, checklist: list(i.checklist, 8),
+    cover: typeof i.cover === "string" && /^data:image\/(jpeg|webp);base64,/.test(i.cover) && i.cover.length <= 240_000 ? i.cover : null,
   };
   if (d.title.length < 5 || d.title.length > 100) e.title = "v.title";
   if (d.description.length < 30 || d.description.length > 2000) e.description = "v.description";

@@ -15,7 +15,7 @@ import { sampleCatalog } from "../domain/shop";
 import { aiNote, aiReviewer, AI_REVIEWER_ID, decideAi, reverseGrant, type AiVerdict } from "../domain/ai-review";
 import {
   GROUP_COLORS, GROUP_MAX_MEMBERS, groupBoard, groupLevel, groupXp, km, makeGroupCode, monthKey, normaliseGroupCode, scopeKey, SCOPES, signalAudience,
-  SIGNAL_HOURS, SIGNAL_RADIUS_KM, SIGNALS_PER_DAY, volunteerBoard, earnedXp, type Scope,
+  SIGNAL_HOURS, SIGNAL_RADIUS_KM, SIGNALS_PER_DAY, schoolBoard, volunteerBoard, earnedXp, type Scope,
 } from "../domain/community";
 import { rankFor, RANKS, xpForLevel } from "../domain/rewards";
 import {
@@ -563,7 +563,7 @@ export const api = {
   },
 
   /* ---- profile & settings ---- */
-  async updateProfile(input: Partial<ProfileInput>, extra: { avatar?: string | null; mapColor?: string | null; onboarded?: boolean; birthYear?: number | null; guardianConsent?: boolean } = {}) {
+  async updateProfile(input: Partial<ProfileInput>, extra: { avatar?: string | null; mapColor?: string | null; onboarded?: boolean; birthYear?: number | null; guardianConsent?: boolean; referredBy?: string | null } = {}) {
     await ready();
     const data = unwrap(validateProfile(input));
     const before = readSession(getDB());
@@ -576,6 +576,11 @@ export const api = {
       const u = actor(db);
       if (extra.onboarded && u.role === "volunteer" && !u.birthYear && extra.birthYear == null) throw new ValidationError({ birthYear: "v.birthYear" });
       if (extra.birthYear != null) u.birthYear = extra.birthYear;
+      // v14: the inviter, once, at onboarding (by username; never yourself)
+      if (extra.referredBy && !u.referredBy && u.role === "volunteer") {
+        const inviter = db.users.find((x) => x.username === extra.referredBy && x.id !== u.id && x.role === "volunteer");
+        if (inviter) u.referredBy = inviter.id;
+      }
       if (db.users.some((x) => x.id !== u.id && x.username === data.username)) throw new ValidationError({ username: "e.usernameTaken" });
       Object.assign(u, data, { updatedAt: nowIso() });
       if (extra.avatar !== undefined) u.avatar = extra.avatar;
@@ -745,7 +750,7 @@ export const api = {
         date: new Date(data.date).toISOString(), deadline: new Date(data.deadline).toISOString(), duration: data.duration, capacity: data.capacity,
         requirements: data.requirements, safety: data.safety, equipment: data.equipment,
         impactMetrics: data.impactLabel ? [{ label: data.impactLabel, amountPerVolunteer: data.impactAmount }] : [],
-        radiusM: data.radiusM, checklist: data.checklist, updatedAt: nowIso(),
+        radiusM: data.radiusM, checklist: data.checklist, cover: data.cover ?? null, updatedAt: nowIso(),
       };
       if (existingId) {
         const m = db.missions.find((x) => x.id === existingId);
@@ -1131,6 +1136,7 @@ export const api = {
       if (decision === "approved" && !wasApproved && mission.coordinates)
         db.feed.push({ id: uid(), kind: "mission", by: reviewer.id, userId: volunteer.id, name: volunteer.fullName, areaM2: 0, point: mission.coordinates, flag: flagOf(db, volunteer.id), color: volunteer.mapColor ?? null, at: nowIso() });
       afterReview(db, s, wasApproved);
+      if (decision === "approved" && !wasApproved) payReferral(db, volunteer);
     });
   },
 
@@ -1650,6 +1656,9 @@ export const api = {
       adminQueue: db.submissions.filter((s) => needsAdmin(s)).length, aiAudit: db.submissions.filter((s) => s.aiReview?.audit === "pending").length,
       orgPending: db.submissions.filter((s) => s.verificationStatus === "pending" && !isAgentOrg(s.organizationId)).length,
       ordersOpen: db.orders.filter((o) => o.status === "placed" || o.status === "processing").length,
+      // v14 · proposal 23: reports waiting longer than the promised 48 hours
+      reportsOpen: db.reports.filter((r) => r.status === "open" || r.status === "reviewing").length,
+      reportsLate: db.reports.filter((r) => (r.status === "open" || r.status === "reviewing") && Date.now() - Date.parse(r.createdAt) > 48 * 3_600_000).length,
       groups: db.groups.length, news: db.news.filter((n) => n.status === "published").length,
     };
   },
@@ -1779,7 +1788,7 @@ export const api = {
     await commit((db) => {
       const a = requireAdmin(db);
       const delivery: "pickup" | "promo" = input.delivery === "promo" ? "promo" : "pickup";
-      const data = { title, description, price: input.price, stock: input.stock, kind: input.kind, art: input.art, active: input.active, image: input.image || null, delivery };
+      const data = { title, description, price: input.price, stock: input.stock, kind: input.kind, art: input.art, active: input.active, image: input.image || null, delivery, partner: (input.partner ?? "").trim().slice(0, 60) };
       // A promo item's stock is the number of free codes; it changes only when codes are added or used.
       if (delivery === "promo") data.stock = existingId ? db.shopItems.find((i) => i.id === existingId)?.stock ?? 0 : 0;
       if (existingId) {
@@ -2429,13 +2438,15 @@ export const api = {
   },
 
   /* ───────────── v3: leaderboards ───────────── */
-  async leaderboard(opts: { entity: "volunteers" | "groups"; scope: Scope; period: "month" | "all" }) {
+  async leaderboard(opts: { entity: "volunteers" | "groups" | "schools"; scope: Scope; period: "month" | "all" }) {
     await ready();
     const db = getDB();
     const u = actor(db);
     const now = nowIso();
     const my = groupOf(db, u.id);
-    const res = opts.entity === "volunteers"
+    const res = opts.entity === "schools"
+      ? schoolBoard({ viewer: u, users: db.users, submissions: db.submissions, missions: db.missions, scope: opts.scope, period: opts.period, now })
+      : opts.entity === "volunteers"
       ? volunteerBoard({ viewer: u, users: db.users, submissions: db.submissions, missions: db.missions, scope: opts.scope, period: opts.period, now })
       : groupBoard({ viewerPlace: my ?? u, myGroupId: my?.id ?? null, groups: db.groups, submissions: db.submissions, missions: db.missions, scope: opts.scope, period: opts.period, now });
     const myIndex = res.rows.findIndex((r) => r.isMe);
@@ -2856,6 +2867,8 @@ export interface ShopItemInput {
   image: string | null;
   /** v3: "promo" items are delivered as partner promo codes */
   delivery?: "pickup" | "promo";
+  /** v14 · proposal 26: the company that gives this reward */
+  partner?: string;
 }
 
 function joinInto(db: DB, u: UserProfile, missionId: string, teamId: string | null) {
@@ -3162,4 +3175,25 @@ function withMock(checks: NonNullable<Submission["checks"]>, flags: string[]): N
   if (flags.includes("mock_location")) out.push({ id: "mockLocation", result: "fail", detail: "chk.mock" });
   if (flags.includes("clock")) out.push({ id: "deviceClock", result: "warn", detail: "chk.clock" });
   return out;
+}
+
+/**
+ * v14 · proposal 27: a fair invitation bonus. Nothing is paid at sign-up; when the invited person's first mission is
+ * approved by a reviewer, both get REFERRAL_BONUS Fixcoin. One inviter is paid for at most REFERRAL_MAX people.
+ */
+export const REFERRAL_BONUS = 30;
+export const REFERRAL_MAX = 20;
+function payReferral(db: DB, volunteer: UserProfile) {
+  if (!volunteer.referredBy || volunteer.referralPaid) return;
+  const approved = db.submissions.filter((x) => x.userId === volunteer.id && x.verificationStatus === "approved").length;
+  if (approved !== 1) return;
+  const inviter = db.users.find((x) => x.id === volunteer.referredBy && x.status === "active");
+  volunteer.referralPaid = true;
+  if (!inviter) return;
+  const paid = db.users.filter((x) => x.referredBy === inviter.id && x.referralPaid).length;
+  if (paid > REFERRAL_MAX) return;
+  volunteer.points += REFERRAL_BONUS;
+  inviter.points += REFERRAL_BONUS;
+  notify(db, volunteer.id, "reward", "n.referralYou", { name: inviter.fullName, n: REFERRAL_BONUS }, "/app/shop");
+  notify(db, inviter.id, "reward", "n.referralThem", { name: volunteer.fullName, n: REFERRAL_BONUS }, "/app/shop");
 }

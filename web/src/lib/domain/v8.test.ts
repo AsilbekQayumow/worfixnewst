@@ -53,3 +53,12 @@ test("v8: usernames", () => {
   const r = validateLogin({ email: "Old@Mail.uz", password: "x1" });
   assert.ok(r.ok && r.data.email === "old@mail.uz", "the old field name still works (saved biometric logins)");
 });
+
+test("v14: the admin season switch: automatic by dates, always on, always off", () => {
+  const nov = T("2026-11-25T10:00:00Z"), jun = T("2027-06-05T10:00:00Z");
+  assert.equal(isWinter(jun, { mode: "on", from: "11-20", to: "01-02" }), true);
+  assert.equal(isWinter(nov, { mode: "off", from: "11-20", to: "01-02" }), false);
+  assert.equal(isWinter(jun, { mode: "auto", from: "06-01", to: "06-10" }), true, "a window inside one year");
+  assert.equal(isWinter(T("2027-01-05T10:00:00Z"), { mode: "auto", from: "12-15", to: "01-07" }), true, "a window across the new year");
+  assert.equal(isWinter(T("2027-01-08T10:00:00Z"), { mode: "auto", from: "12-15", to: "01-07" }), false);
+});

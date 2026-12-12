@@ -93,6 +93,7 @@ function ItemDialog({ item, onClose }: { item: (ShopItemInput & { id?: string })
             hint={lang !== "uz" ? t("sh.fallback") : undefined} />
           <TextArea label={t("sh.desc")} rows={3} value={v.description[lang]} maxLength={400}
             onChange={(e) => setV((s) => ({ ...s, description: { ...s.description, [lang]: e.target.value } }))} />
+          <TextInput label={t("pt.partner")} hint={t("pt.partnerHint")} value={v.partner ?? ""} onChange={(e) => setV((s) => ({ ...s, partner: e.target.value }))} maxLength={60} />
           <div className="grid cols-2">
             <TextInput label={t("sh.price")} inputMode="numeric" value={String(v.price)} onChange={(e) => setV((s) => ({ ...s, price: Number(e.target.value.replace(/\D/g, "")) || 0 }))} error={fields.price} />
             <TextInput label={t("sh.stock")} inputMode="numeric" value={String(v.stock)} disabled={v.delivery === "promo"} hint={v.delivery === "promo" ? t("sh.stockPromo") : undefined}
@@ -196,7 +197,7 @@ export function AdminShop() {
                   <span className="row between t-small"><Coins value={i.price} size={14} /><span className={i.stock ? "muted" : "danger-text"}>{t("ad.stock", { n: i.stock })}</span></span>
                   <span className="row between t-small secondary"><span>{t("sh.sold", { n: i.sold })}</span>{!i.active ? <Status tone="neutral">{t("sh.hidden")}</Status> : i.delivery === "promo" ? <Status tone="info">{t("sh.delivery.promo")}</Status> : null}</span>
                   <div className="row g8">
-                    <Button size="sm" icon="edit" onClick={() => setEdit({ id: i.id, title: i.title, description: i.description, price: i.price, stock: i.stock, kind: i.kind, art: i.art, active: i.active, image: i.image ?? null, delivery: i.delivery ?? "pickup" })}>{t("chat.edit")}</Button>
+                    <Button size="sm" icon="edit" onClick={() => setEdit({ id: i.id, title: i.title, description: i.description, price: i.price, stock: i.stock, kind: i.kind, art: i.art, active: i.active, image: i.image ?? null, delivery: i.delivery ?? "pickup", partner: i.partner ?? "" })}>{t("chat.edit")}</Button>
                     {i.delivery === "promo" && <Button size="sm" icon="ticket" onClick={() => setCodes({ id: i.id, title: i.title[lang] || i.title.uz })}>{t("sh.codes")}</Button>}
                     <Button size="sm" variant="ghost" icon="trash" iconOnly aria-label={t("chat.delete")} onClick={() => setDel(i.id)} />
                   </div>

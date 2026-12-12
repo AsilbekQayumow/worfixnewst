@@ -10,6 +10,7 @@
  *
  * Uses the same service account as Firestore (FIREBASE_SERVICE_ACCOUNT); the cloud-platform scope covers FCM.
  */
+import { telegramNotify } from "./v14";
 import { gameDay } from "../game/core";
 import { seasonOf } from "../domain/territory";
 import type { Submission, Territory } from "../domain/types";
@@ -88,6 +89,8 @@ export async function pushNotification(db: Firestore, n: Notification) {
     const text = notificationText(n, langOf(u));
     if (!text) return 0;
     await emailNotification(db, n, u, text);
+    // v14: the same message in Telegram, for people who linked the bot
+    await telegramNotify(u, text.title, text.body, n.link).catch(() => false);
     return await sendToUser(db, n.userId, { ...text, link: n.link, tag: n.title });
   } catch (e) {
     console.warn("[push] notification", (e as Error).message);

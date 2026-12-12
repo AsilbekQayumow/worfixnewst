@@ -20,6 +20,7 @@ export interface MissionCardData {
   participantsCount: number;
   organizationName?: string;
   source?: "organization" | "agent";
+  cover?: string | null;
 }
 
 export function MissionCard({ m, href, aside }: { m: MissionCardData; href: string; aside?: React.ReactNode }) {
@@ -27,7 +28,8 @@ export function MissionCard({ m, href, aside }: { m: MissionCardData; href: stri
   const f = useFmt();
   const left = Math.max(0, m.capacity - m.participantsCount);
   return (
-    <Link href={href} className={`mcard cat-${m.category}`}>
+    <Link href={href} className={`mcard cat-${m.category}`} data-cover={m.cover ? "" : undefined}>
+      {m.cover && <img src={m.cover} alt="" className="mcard-cover" loading="lazy" decoding="async" />}
       <div className="row between g8">
         <span className="mcard-cat"><span className="mcard-ico"><Icon name={CATEGORY_ICON[m.category]} size={18} /></span>{t(`cat.${m.category}`)}</span>
         <DifficultyTag difficulty={m.difficulty} />

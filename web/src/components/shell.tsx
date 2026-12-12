@@ -35,8 +35,9 @@ function navItems(area: Area, t: (k: string) => string, b: Badges | undefined): 
     main: [
       { href: "/app", label: t("nav.home"), icon: "home", mobile: true, exact: true, badge: b?.signals },
       { href: "/app/map", label: t("nav.map"), icon: "map", mobile: true, also: ["/app/missions", "/app/explore"] },
-      { href: "/app/chat", label: t("nav.chat"), icon: "message", badge: b?.messages, mobile: true, also: ["/app/friends", "/app/groups", "/app/people", "/app/join", "/app/play"] },
-      { href: "/app/rating", label: t("nav.rating"), icon: "trophy", mobile: true },
+      { href: "/app/play", label: t("nav.play"), icon: "gift", mobile: true, also: ["/app/rating", "/app/shop", "/app/newyear", "/app/flags"] },
+      { href: "/app/chat", label: t("nav.chat"), icon: "message", badge: b?.messages, mobile: true, also: ["/app/friends", "/app/groups", "/app/people", "/app/join"] },
+      { href: "/app/rating", label: t("nav.rating"), icon: "trophy" },
       { href: "/app/shop", label: t("nav.shop"), icon: "bag" },
       { href: "/app/profile", label: t("nav.profile"), icon: "user", mobile: true, also: ["/app/wrapped"] },
     ],
@@ -220,6 +221,7 @@ function ShellInner({ area, children }: { area: Area; children: ReactNode }) {
                 {b?.messages ? <span className="count-badge" style={{ position: "absolute", top: 0, right: -2 }}>{b.messages}</span> : null}
               </Link>
             )}
+            {area === "volunteer" && <Link href="/app/search" className="btn btn-ghost btn-sm btn-icon" aria-label={t("gs.title")} title={t("gs.title")}><Icon name="search" size={18} /></Link>}
             <Link href={nav.extra[0].href} className="btn btn-ghost btn-sm btn-icon" aria-label={t("nav.notifications")} style={{ position: "relative" }}>
               <Icon name="bell" size={18} />
               {nav.extra[0].badge ? <span className="count-badge" style={{ position: "absolute", top: 0, right: -2 }}>{nav.extra[0].badge}</span> : null}

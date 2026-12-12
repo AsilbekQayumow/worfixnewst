@@ -11,10 +11,28 @@ export function tashkent(now = Date.now()) {
   return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours() };
 }
 
-/** The season runs from 20 November to 2 January; from 3 January (Tashkent) the site is back to its official look. */
-export function isWinter(now = Date.now()) {
+/**
+ * v14 · proposal 18: admins set the season in the panel (siteConfig/season): automatic by dates, always on, or off.
+ * The last setting seen is kept on the device, so the look is right before the first paint.
+ */
+export interface SeasonConfig { mode: "auto" | "on" | "off"; from: string; to: string }
+export const SEASON_DEFAULT: SeasonConfig = { mode: "auto", from: "11-20", to: "01-02" };
+export const SEASON_KEY = "worfix.seasonCfg";
+export function seasonConfig(): SeasonConfig {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SEASON_KEY) ?? "null") as Partial<SeasonConfig> | null;
+    if (raw && ["auto", "on", "off"].includes(raw.mode ?? "") && /^\d\d-\d\d$/.test(raw.from ?? "") && /^\d\d-\d\d$/.test(raw.to ?? "")) return raw as SeasonConfig;
+  } catch { /* server or private mode */ }
+  return SEASON_DEFAULT;
+}
+/** True when month-day `md` ("12-31") falls in [from, to], a window that may cross the new year. */
+export const inWindow = (md: string, from: string, to: string) => (from <= to ? md >= from && md <= to : md >= from || md <= to);
+
+/** The season runs from 20 November to 2 January by default; from 3 January (Tashkent) the site is back to its official look. */
+export function isWinter(now = Date.now(), cfg: SeasonConfig = typeof window === "undefined" ? SEASON_DEFAULT : seasonConfig()) {
+  if (cfg.mode !== "auto") return cfg.mode === "on";
   const { m, d } = tashkent(now);
-  return (m === 11 && d >= 20) || m === 12 || (m === 1 && d <= 2);
+  return inWindow(`${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`, cfg.from, cfg.to);
 }
 
 /** The coming midnight of 1 January in Tashkent (or the one just passed, in the first days of January). */
@@ -62,4 +80,4 @@ export function saveHero(h: HeroId) {
 }
 
 /* ── the head script: set data-season before paint so nothing flashes ── */
-export const SEASON_SCRIPT = `try{var n=new Date(Date.now()+18e6),m=n.getUTCMonth()+1,d=n.getUTCDate(),w=(m==11&&d>=20)||m==12||(m==1&&d<=2);if(w&&localStorage.getItem("worfix.season")!=="off")document.documentElement.dataset.season="winter"}catch(e){}`;
+export const SEASON_SCRIPT = `try{var c=JSON.parse(localStorage.getItem("worfix.seasonCfg")||"null")||{mode:"auto",from:"11-20",to:"01-02"},n=new Date(Date.now()+18e6),p=function(x){return(x<10?"0":"")+x},k=p(n.getUTCMonth()+1)+"-"+p(n.getUTCDate()),w=c.mode==="on"||(c.mode==="auto"&&(c.from<=c.to?k>=c.from&&k<=c.to:k>=c.from||k<=c.to));if(w&&localStorage.getItem("worfix.season")!=="off")document.documentElement.dataset.season="winter"}catch(e){}`;

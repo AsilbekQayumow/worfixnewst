@@ -1,5 +1,6 @@
 "use client";
 /** v7 game UI: daily chest, quests, quiz, season pass, looks, mahalla battle, duels, badges, impact. */
+import { impactText } from "@/lib/domain/impact";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Action } from "@/lib/game/engine";
@@ -432,7 +433,7 @@ export function ImpactCounter({ items, title }: { items: [string, number][]; tit
     <section className="card pad stack g12 impact7">
       <h2 className="t-h3 row g8"><Icon name="leaf" size={18} />{title ?? t("im.title")}</h2>
       <div className="impact7-grid">
-        {items.slice(0, 6).map(([label, n]) => <div key={label} className="impact7-cell"><b className="num">{f.num(n)}</b><span className="t-small secondary">{label}</span></div>)}
+        {items.slice(0, 6).map(([label, n]) => <div key={label} className="impact7-cell"><b className="num">{f.num(n)}</b><span className="t-small secondary">{impactText(label, t)}</span></div>)}
       </div>
       <p className="t-small muted">{t("im.how")}</p>
     </section>

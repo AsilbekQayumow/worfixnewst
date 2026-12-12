@@ -1303,3 +1303,66 @@ button.link { min-height: 32px; padding-block: 4px; }
 .report-quiet { color: var(--text-2); align-self: flex-start; }
 /* org filters: one per line on narrow phones so long options are readable */
 @media (max-width: 420px) { .filter-row > * { flex-basis: 100%; } }
+
+/* v14 · the 30 proposals */
+/* 15: one status language. Information reads in the brand's teal-green, not the old blue */
+:root:not(#_) { --info: #0d7a52; --info-soft: #e3f4ea; }
+:root[data-theme="dark"]:not(#_) { --info: #74d6a4; --info-soft: #12372a; }
+
+/* 1 + 9: today's one clear step */
+.today14 { display: grid; gap: 4px; padding: 16px 18px; color: inherit; text-decoration: none; border: 2px solid color-mix(in oklab, var(--brand-b) 45%, var(--line)); background: linear-gradient(135deg, color-mix(in oklab, var(--brand-b) 10%, var(--surface)), var(--surface) 70%); }
+.today14-k { color: var(--accent); font-weight: 700; letter-spacing: 0; font-family: inherit; font-size: 13px; }
+.today14-t { font-size: 18px; line-height: 1.3; }
+.today14-go { justify-self: start; margin-top: 10px; gap: 4px; }
+.today14[data-now] { border-color: var(--brand-b); box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand-b) 18%, transparent); }
+@media (hover: hover) and (pointer: fine) { .today14:hover { transform: translateY(-2px); } }
+.today14 { transition: transform .16s cubic-bezier(0.23, 1, 0.32, 1); }
+
+/* 16: a calmer hero on small phones, so the first missions show on the first screen */
+@media (max-width: 420px) {
+  :root:not(#_) .hello5 { padding: 16px; gap: 12px; }
+  :root:not(#_) .hello5-date { display: none; }
+  :root:not(#_) .hello5 .t-h1 { font-size: 24px; }
+  :root:not(#_) .hello5-level { padding: 10px 12px; }
+  :root:not(#_) .hello5-chips { gap: 8px; }
+  :root:not(#_) .hello5-chip { padding: 8px 6px; }
+}
+
+/* 7: onboarding steps */
+.ob14-steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0; counter-reset: none; }
+.ob14-steps li { flex: 1; padding: 8px 12px; border-radius: 12px; background: var(--surface-2, var(--line)); color: var(--text-2); font-size: 13px; font-weight: 600; }
+.ob14-steps li[data-on] { background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); color: #fff; }
+.ob14-steps li[data-done] { background: color-mix(in oklab, var(--brand-b) 18%, var(--surface)); color: var(--accent); }
+
+/* 8: after joining */
+.next14 { border: 2px solid color-mix(in oklab, var(--brand-b) 35%, var(--line)); }
+
+/* 11: notification groups */
+.ng14-h { font-weight: 700; padding-inline: 4px; }
+
+/* 12: global search */
+.search14 { display: flex; align-items: center; gap: 10px; padding: 0 14px; min-height: 52px; border-radius: 16px; border: 2px solid var(--line-strong); background: var(--surface); color: var(--text-2); }
+.search14:focus-within { border-color: var(--brand-b); box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand-b) 18%, transparent); }
+.search14 input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 16px; color: var(--text); }
+
+/* 6: open statistics */
+.stats14-row { display: grid; gap: 6px; }
+.stats14-bar { display: block; height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.stats14-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--brand-a), var(--brand-b)); }
+@media (max-width: 700px) { .stats14-total { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 17: place photos */
+.mcard-cover { display: block; width: calc(100% + 36px); margin: -18px -18px 0; aspect-ratio: 16 / 9; object-fit: cover; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; background: var(--line); }
+.mcard[data-cover] { overflow: hidden; }
+.md-cover14 { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 20px; background: var(--line); }
+.cover14-prev { width: 100%; max-width: 420px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
+/* 26: partner rewards */
+.partner14 { display: inline-flex; width: fit-content; padding: 3px 8px; border-radius: 999px; background: color-mix(in oklab, var(--brand-b) 14%, var(--surface)); color: var(--accent); font-weight: 700; }
+.anon14 { display: grid; place-items: center; background: var(--line); color: var(--text-2); border-radius: 50%; }
+/* v14: app icon picker */
+.icon14-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.icon14 { position: relative; display: grid; justify-items: center; gap: 6px; padding: 10px 6px; border-radius: 18px; border: 2px solid var(--line); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; transition: transform .14s cubic-bezier(0.23, 1, 0.32, 1), border-color .14s; }
+.icon14 img { width: 56px; height: 56px; border-radius: 14px; box-shadow: 0 3px 10px rgb(0 0 0 / .14); }
+.icon14[data-on] { border-color: var(--brand-b); background: color-mix(in oklab, var(--brand-b) 10%, var(--surface)); }
+.icon14:not(:disabled):active { transform: scale(.96); }
+.icon14:disabled { cursor: default; }
+.icon14-check { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand-b); color: #fff; }

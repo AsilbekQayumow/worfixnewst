@@ -59,7 +59,7 @@ function init() {
     try { fs = initializeFirestore(app, { experimentalAutoDetectLongPolling: true, localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
     catch { fs = getFirestore(app); }
     if (typeof window !== "undefined") {
-      const settle = () => { if (navigator.onLine) void waitForPendingWrites(fs).then(clearWaiting).catch(() => undefined); };
+      const settle = () => { void settlePending(); };
       window.addEventListener("online", settle);
       settle();
     }
@@ -179,6 +179,14 @@ function stopGroups() {
 export async function fetchDoc<T>(name: string, id: string): Promise<T | null> {
   init();
   try { const d = await getDocFromServer(doc(fs, name, id)); return d.exists() ? (d.data() as T) : null; } catch { return null; }
+}
+
+/** v14: writes one whole document (admin settings such as siteConfig/season; the rules decide who may). */
+export async function writeDoc(name: string, id: string, data: object): Promise<void> {
+  init();
+  const b = writeBatch(fs);
+  b.set(doc(fs, name, id), data);
+  await b.commit();
 }
 
 /** The signed-in user's ID token, for the server functions. */
@@ -339,6 +347,17 @@ export async function refreshVerified() {
 export async function deleteAuthUser() {
   if (!authUser) return;
   await deleteUser(authUser).catch(() => signOut(auth));
+}
+
+/**
+ * v14 · proposal 14: clears the "not sent yet" list once Firestore confirms every queued write. Called at start, when
+ * the network returns, and by the offline bar while it shows (a write acknowledged after a reload has no promise left
+ * to clear its row, which kept "1 change is being sent" on screen).
+ */
+export async function settlePending(): Promise<boolean> {
+  if (!fs || typeof navigator === "undefined" || !navigator.onLine) return false;
+  try { await Promise.race([waitForPendingWrites(fs), new Promise((_, no) => setTimeout(() => no(new Error("slow")), 15_000))]); clearWaiting(); return true; }
+  catch { return false; }
 }
 
 /** Calls a server function (/.netlify/functions/<name>) as the signed-in user. */

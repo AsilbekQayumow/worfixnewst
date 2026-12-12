@@ -8,6 +8,9 @@ import { FIREBASE } from "@/lib/store/db";
 import { isNative } from "@/lib/native";
 import { SUPPORT_EMAIL } from "@/lib/contact";
 import { AppSettings } from "./app-settings";
+import { AppIconPicker } from "./app-icon-picker";
+import { api14 } from "@/lib/store/api14";
+import { SeasonAdmin } from "./season-admin";
 import { NotifySettings, SkillsSettings } from "./settings-v6";
 import { Icon, type IconName } from "./icons";
 import { LANG_LABEL } from "./lang-switch";
@@ -130,6 +133,13 @@ export function SettingsView() {
         </div>
       </Section>
 
+      {/* v14: the phone's home-screen icon */}
+      <Section group="general" id="app-icon" title={t("ic.title")} sub={t("ic.sub")}><AppIconPicker /></Section>
+
+      {(me.role === "admin" || me.role === "super_admin") && (
+        <Section group="general" id="season" title={t("sa.title")} sub={t("sa.sub")}><SeasonAdmin /></Section>
+      )}
+
       {native ? (
         <Section group="general" id="app" title={t("nt.appSection")}>
           <AppSettings />
@@ -189,6 +199,10 @@ export function SettingsView() {
       <Section group="notifications" id="notifications" title={t("rem.title")} sub={t("rem.sub")}>
         <NotifySettings />
       </Section>
+      {/* v14 · proposal 28: the same notifications in Telegram */}
+      <Section group="notifications" id="telegram" title={t("tg.title")} sub={t("tg.sub")}>
+        <TelegramLink linked={Boolean((me as { telegramChatId?: number | null }).telegramChatId)} />
+      </Section>
 
       {me.email && (
       <Section group="account" id="password" title={t("set.password")} sub={t("set.passwordSub")}>
@@ -243,5 +257,21 @@ export function SettingsView() {
       </Dialog>
     </div>
     </TabCtx.Provider>
+  );
+}
+
+function TelegramLink({ linked }: { linked: boolean }) {
+  const { t } = useI18n();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  if (linked) return <p className="t-small row g8"><Icon name="checkCircle" size={16} className="accent-text" />{t("tg.linked")}</p>;
+  return (
+    <Button icon="send" loading={busy} onClick={async () => {
+      setBusy(true);
+      const url = await api14.telegramLink().catch(() => null);
+      setBusy(false);
+      if (!url) { toast(t("tg.off"), "error"); return; }
+      window.open(url, "_blank", "noopener");
+    }}>{t("tg.link")}</Button>
   );
 }

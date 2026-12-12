@@ -26,6 +26,8 @@ public class WorfixNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "shareImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getAppIcon", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setAppIcon", returnType: CAPPluginReturnPromise),
     ]
 
     private var saveDone: ((Bool) -> Void)?
@@ -46,6 +48,28 @@ public class WorfixNativePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     // MARK: info
+
+    // v14: app icon variants (AppIcon-Night, -Light, -Sun, -Sky in Assets.xcassets; alternate icon names set in the build)
+    private static let icons = ["night": "AppIcon-Night", "light": "AppIcon-Light", "sun": "AppIcon-Sun", "sky": "AppIcon-Sky"]
+
+    @objc func getAppIcon(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let current = UIApplication.shared.alternateIconName
+            let name = Self.icons.first(where: { $0.value == current })?.key ?? "default"
+            call.resolve(["name": name, "supported": UIApplication.shared.supportsAlternateIcons])
+        }
+    }
+
+    @objc func setAppIcon(_ call: CAPPluginCall) {
+        let name = call.getString("name") ?? "default"
+        guard name == "default" || Self.icons[name] != nil else { call.reject("unknown icon"); return }
+        DispatchQueue.main.async {
+            guard UIApplication.shared.supportsAlternateIcons else { call.reject("unsupported"); return }
+            UIApplication.shared.setAlternateIconName(name == "default" ? nil : Self.icons[name]) { error in
+                if let error = error { call.reject(error.localizedDescription) } else { call.resolve(["name": name]) }
+            }
+        }
+    }
 
     @objc func info(_ call: CAPPluginCall) {
         let b = Bundle.main

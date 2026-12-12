@@ -52,6 +52,11 @@ export interface ImpactMetric {
 }
 
 export interface UserProfile {
+  /** v14: school or university (optional), for the schools league */
+  school?: string;
+  /** v14 · proposal 27: who invited this person; the bonus is paid once, after their first approved mission */
+  referredBy?: string | null;
+  referralPaid?: boolean;
   id: string;
   email: string;
   emailVerified: boolean;
@@ -150,6 +155,8 @@ export interface Organization {
   ratingCount?: number;
   /** v6: may declare verified emergencies */
   emergencyPartner?: boolean;
+  /** v14: STIR, checked by moderators */
+  taxId?: string;
 }
 
 export interface Mission {
@@ -197,6 +204,8 @@ export interface Mission {
   skillsWanted?: { skillId: string; count?: number; required: boolean }[];
   /** v6: made automatically when an emergency closed */
   emergencyId?: string | null;
+  /** v14: a photo of the place, set by the organization */
+  cover?: string | null;
 }
 
 export interface MissionParticipant {
@@ -395,6 +404,8 @@ export interface ShopItem {
   image?: string | null;
   /** v3: the item is delivered as a partner promo code (subscriptions, vouchers) */
   delivery?: "pickup" | "promo";
+  /** v14: the partner company that gives this reward (shown on the card) */
+  partner?: string;
 }
 
 /** v3: one partner promo code for a "promo" shop item. Only admins and the buyer it was issued to can read it. */

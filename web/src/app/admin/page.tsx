@@ -51,6 +51,7 @@ function Overview() {
     { n: d.adminQueue, label: t("ad.todo.queue"), href: "/admin?tab=review&sub=admin", icon: "shield" as const },
     { n: d.pendingOrganizations, label: t("ad.todo.orgs"), href: "/admin?tab=moderation", icon: "building" as const },
     { n: d.ordersOpen, label: t("ad.todo.orders"), href: "/admin?tab=shop", icon: "bag" as const },
+    { n: d.reportsOpen, label: d.reportsLate ? t("ad.todo.reportsLate", { n: d.reportsLate }) : t("ad.todo.reports"), href: "/admin?tab=moderation&sub=reports", icon: "flag" as const },
   ];
   return (
     <div className="stack g24">
@@ -176,7 +177,7 @@ function Organizations() {
               <div className="row between wrap g12">
                 <div className="stack g4">
                   <h3 className="t-h3">{o.name}</h3>
-                  <span className="t-small secondary">{o.organizationType} · {o.city}, {o.country} · {t("ad.owner", { name: o.ownerName })} · {f.date(o.createdAt)}</span>
+                  <span className="t-small secondary">{o.organizationType} · {o.city}, {o.country} · {t("ad.owner", { name: o.ownerName })} · {f.date(o.createdAt)}{o.taxId ? ` · ${t("ov.taxId")}: ${o.taxId}` : ` · ${t("ov.noTaxId")}`}</span>
                 </div>
                 <Status tone={o.verificationStatus === "approved" ? "ok" : o.verificationStatus === "pending" ? "warn" : "bad"}>{t(`os.${o.verificationStatus}`)}</Status>
               </div>

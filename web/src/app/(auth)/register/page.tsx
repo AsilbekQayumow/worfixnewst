@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { useMe } from "@/components/providers";
 import { Button, Checkbox, Notice, PasswordInput, Select, TextArea, TextInput } from "@/components/ui";
@@ -22,6 +22,8 @@ function Register() {
   const { reload } = useMe();
   const params = useSearchParams();
   const [type, setType] = useState<"volunteer" | "organization">(params.get("type") === "organization" ? "organization" : "volunteer");
+  // v14 · proposal 27: an invitation link (?ref=username) is remembered until onboarding finishes
+  useEffect(() => { const r = params.get("ref"); if (r && /^[a-z0-9_.]{3,30}$/i.test(r)) try { localStorage.setItem("worfix.ref", r.toLowerCase()); } catch { /* private */ } }, [params]);
   const [v, setV] = useState({ fullName: "", username: "", email: "", password: "", birthYear: "", ageConfirmed: false, guardianConsent: false });
   const [o, setO] = useState<OrganizationInput>({ name: "", organizationType: "ngo", description: "", email: "", phone: "", website: "", address: "", country: "Uzbekistan", city: "" });
   const [place, setPlace] = useState<PlaceValue>(emptyPlace());

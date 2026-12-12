@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { levelTitleKey } from "@/lib/domain/rewards";
 import { useFmt, useI18n } from "@/lib/i18n";
 import { Button } from "./ui";
+import { Icon } from "./icons";
 
 export interface CertificateView {
   verificationCode: string;
@@ -150,6 +151,7 @@ export function CertificateCanvas({ c, actions = true }: { c: CertificateView; a
   const f = useFmt();
   const ref = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -183,6 +185,15 @@ export function CertificateCanvas({ c, actions = true }: { c: CertificateView; a
           <Button variant="primary" icon="download" onClick={download} disabled={!ready}>{t("cert.png")}</Button>
           <Button icon="printer" onClick={print} disabled={!ready}>{t("cert.pdf")}</Button>
           <a className="btn btn-ghost" href={`/verify/${c.verificationCode}`} target="_blank" rel="noreferrer">{t("cert.open")}</a>
+          {/* v14 · proposal 22: the certificate where it counts: LinkedIn, a CV, an application form */}
+          <a className="btn btn-ghost" target="_blank" rel="noreferrer" href={`https://www.linkedin.com/profile/add?${new URLSearchParams({
+            startTask: "CERTIFICATION_NAME",
+            name: c.certificateType === "level" ? t("cert.liLevel", { n: c.level ?? 1 }) : c.missionTitle,
+            organizationName: "WORFIX",
+            issueYear: String(new Date(c.issuedAt).getFullYear()), issueMonth: String(new Date(c.issuedAt).getMonth() + 1),
+            certUrl: `https://worfix.site/verify/${c.verificationCode}`, certId: c.verificationCode,
+          }).toString()}`}><Icon name="share" size={16} />LinkedIn</a>
+          <Button variant="ghost" icon="copy" onClick={() => { void navigator.clipboard?.writeText(`${t("cert.cvLine", { hours: c.hours, title: c.certificateType === "level" ? t("cert.liLevel", { n: c.level ?? 1 }) : c.missionTitle })} https://worfix.site/verify/${c.verificationCode}`).then(() => setCopied(true)); }}>{copied ? t("cert.copied") : t("cert.cv")}</Button>
         </div>
       )}
     </div>

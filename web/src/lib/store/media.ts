@@ -88,6 +88,21 @@ export async function avatarFromFile(file: File): Promise<string> {
   return c.toDataURL("image/jpeg", 0.82);
 }
 
+/** v14: a mission's place photo: at most 960 px wide, JPEG, kept small enough to live inside the mission document. */
+export async function coverFromFile(file: File): Promise<string> {
+  if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(file.type)) throw new MediaError("e.photoType", { name: file.name });
+  if (file.size > MAX_IMAGE_BYTES) throw new MediaError("e.photoBig", { name: file.name });
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 960 / bmp.width);
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale); c.height = Math.round(Math.min(bmp.height * scale, c.width * 0.75));
+  const sh = c.height / scale;
+  c.getContext("2d")!.drawImage(bmp, 0, (bmp.height - sh) / 2, bmp.width, sh, 0, 0, c.width, c.height);
+  bmp.close();
+  for (const q of [0.72, 0.6, 0.5]) { const out = c.toDataURL("image/jpeg", q); if (out.length <= 230_000) return out; }
+  return c.toDataURL("image/jpeg", 0.4);
+}
+
 /** Small JPEGs for the vision check (keeps the request well under serverless body limits). */
 export async function thumbForAi(dataUrl: string, edge = 512): Promise<string> {
   const img = new Image();

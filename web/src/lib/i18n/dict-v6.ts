@@ -6,7 +6,7 @@ export const R6: Record<string, [string, string, string]> = {
   "rpt.reason": ["Sabab", "Причина", "Reason"],
   "rpt.note": ["Izoh (ixtiyoriy)", "Комментарий (необязательно)", "Note (optional)"],
   "rpt.send": ["Yuborish", "Отправить", "Send"],
-  "rpt.thanks": ["Rahmat, ko'rib chiqamiz", "Спасибо, мы проверим", "Thanks, we'll look into it"],
+  "rpt.thanks": ["Rahmat. 48 soat ichida ko‘rib chiqamiz va natijasini bildiramiz", "Спасибо. Проверим за 48 часов и сообщим результат", "Thanks. We will review it within 48 hours and tell you the outcome"],
   "rpt.private": ["Kim shikoyat qilgani hech qachon ko'rsatilmaydi.", "Кто пожаловался, никогда не показывается.", "Who reported is never shown."],
   "rpt.r.unsafe": ["Xavfli vaziyat", "Опасная ситуация", "Unsafe"],
   "rpt.r.harassment": ["Haqorat yoki bezovtalik", "Оскорбления или преследование", "Harassment"],

@@ -81,6 +81,7 @@ function Shop() {
                 <article key={it.id} className="card stack g12 shop-card">
                   <ShopArt art={it.art} image={it.image} />
                   <div className="stack g4" style={{ padding: "0 4px" }}>
+                    {it.partner && <span className="partner14 t-meta">{t("pt.by", { name: it.partner })}</span>}
                     <h3 className="t-h3">{it.title[lang]}</h3>
                     {it.delivery === "promo" && <span className="t-small accent-text row g4"><Icon name="ticket" size={14} />{t("shop.promoItem")}</span>}
                     <p className="t-small secondary clamp-2">{it.description[lang]}</p>

@@ -58,6 +58,9 @@ jobs:
           curl -sf -o /dev/null http://localhost:3000/login || (cat /tmp/next.log; exit 1)
           node scripts/ui-check.mjs http://localhost:3000
 
+      - name: "Flow check (sign-up, sign-in, join, search, report, admin)"
+        run: node scripts/flow-check.mjs http://localhost:3000
+
   deploy:
     needs: check
     runs-on: ubuntu-latest

@@ -1,4 +1,5 @@
 "use client";
+import { impactText } from "@/lib/domain/impact";
 import Link from "next/link";
 import { CATEGORIES } from "@/lib/domain/types";
 import { useFmt, useI18n } from "@/lib/i18n";
@@ -112,7 +113,7 @@ export function MyReport() {
           <h3 className="t-h3">{t("rp.impact")}</h3>
           {impact.length === 0 ? <p className="t-small muted">{t("rp.noImpact")}</p> : (
             <div className="grid cols-2" style={{ gap: 12 }}>
-              {impact.map(([k, v]) => <div key={k} className="stack"><span className="t-h2 num">{f.num(v)}</span><span className="t-small secondary">{k}</span></div>)}
+              {impact.map(([k, v]) => <div key={k} className="stack"><span className="t-h2 num">{f.num(v)}</span><span className="t-small secondary">{impactText(k, t)}</span></div>)}
             </div>
           )}
           <span className="t-small muted">{t("rp.totals", { hours: Math.round(r.hours * 10) / 10, missions: r.missions })}</span>

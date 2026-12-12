@@ -14,6 +14,8 @@ import { handleLoginName, handleUsernameCheck } from "./v8";
 import { handleContact, handleMailReset, handleMailVerify } from "./v9";
 import { handleClientError, handleClientErrors, handleFlagRemove, handleTerritoryCapture, handleTerritoryDefend } from "./v11";
 
+import { handlePublicStats, handleTelegram, handleTelegramLink, handleTranslate } from "./v14";
+
 export const FUNCTIONS: Record<string, { method: "GET" | "POST"; run: (req: Request) => Promise<Response> }> = {
   "ai-missions": { method: "POST", run: handleMissions },
   "ai-verify": { method: "POST", run: handleVerify },
@@ -45,4 +47,9 @@ export const FUNCTIONS: Record<string, { method: "GET" | "POST"; run: (req: Requ
   // v12: errors from people's phones, and the admin's list of them
   "client-error": { method: "POST", run: handleClientError },
   "client-errors": { method: "GET", run: handleClientErrors },
+  // v14
+  "public-stats": { method: "GET", run: handlePublicStats },
+  "telegram": { method: "POST", run: handleTelegram },
+  "telegram-link": { method: "POST", run: handleTelegramLink },
+  "translate": { method: "POST", run: handleTranslate },
 };

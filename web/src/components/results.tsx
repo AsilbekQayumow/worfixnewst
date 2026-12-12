@@ -6,6 +6,7 @@
  *  • PulseCounter — what the whole platform did this week (Home).
  *  • ShareCard — my results as a 4:5 picture to send to Telegram or Instagram.
  */
+import { impactText } from "@/lib/domain/impact";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -132,7 +133,7 @@ export function PulseCounter() {
         <div><span className="t-h2"><CountUp value={d.missions} /></span><span className="t-small secondary">{t("pc.missions")}</span></div>
         <div><span className="t-h2"><CountUp value={d.people} /></span><span className="t-small secondary">{t("pc.people")}</span></div>
         <div><span className="t-h2"><CountUp value={d.hours} /></span><span className="t-small secondary">{t("pc.hours")}</span></div>
-        {d.impact.map((x) => <div key={x.label}><span className="t-h2"><CountUp value={x.amount} /></span><span className="t-small secondary">{x.label}</span></div>)}
+        {d.impact.map((x) => <div key={x.label}><span className="t-h2"><CountUp value={x.amount} /></span><span className="t-small secondary">{impactText(x.label, t)}</span></div>)}
       </div>
     </section>
   );
@@ -231,7 +232,7 @@ export function ShareCard() {
     setUrl(null);
     void (async () => {
       const d = await api.shareStats();
-      const c = await drawCard(d, { title: t("sc.title"), area: t("sc.area"), missions: t("sc.missions"), hours: t("sc.hours"), level: t("lvl.long", { n: d.level }) });
+      const c = await drawCard({ ...d, impact: d.impact.map((x) => ({ ...x, label: impactText(x.label, t) })) }, { title: t("sc.title"), area: t("sc.area"), missions: t("sc.missions"), hours: t("sc.hours"), level: t("lvl.long", { n: d.level }) });
       c.toBlob((b) => { if (!b || cancelled) return; blob.current = b; setUrl(URL.createObjectURL(b)); }, "image/png");
     })();
     return () => { cancelled = true; };

@@ -58,8 +58,8 @@ service cloud.firestore {
           && (!touches(['status']) || request.resource.data.status == 'deleted')
           && (!touches(['emailVerified']) || request.auth.token.email_verified == true)
           && (!touches(['organizationId']) || resource.data.role == 'organization')
-          && !touches(['phoneVerified', 'telegramId']))
-        || (isReviewer() && !touches(['id', 'email', 'role', 'status', 'organizationId', 'emailVerified', 'phone', 'birthYear', 'phoneVerified', 'telegramId']))
+          && !touches(['phoneVerified', 'telegramId', 'telegramChatId']))
+        || (isReviewer() && !touches(['id', 'email', 'role', 'status', 'organizationId', 'emailVerified', 'phone', 'birthYear', 'phoneVerified', 'telegramId', 'telegramChatId']))
         || (isAdmin() && !touches(['id', 'email']));
       allow delete: if false;
     }
@@ -209,6 +209,12 @@ service cloud.firestore {
     }
 
     // ── v2.1: announcements from the admins (one document read by everyone in the audience) ──
+    // v14: site-wide settings (the season look) — everyone reads, admins write
+    match /siteConfig/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /announcements/{id} {
       allow read: if signedIn();
       allow create: if isAdmin() && request.resource.data.authorId == uid();

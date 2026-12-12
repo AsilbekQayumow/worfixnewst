@@ -54,5 +54,25 @@ export function initErrorReporting(): () => void {
   };
   window.addEventListener("error", onError);
   window.addEventListener("unhandledrejection", onReject);
-  return () => { window.removeEventListener("error", onError); window.removeEventListener("unhandledrejection", onReject); };
+  // v14 · proposal 29: slow screens are reported too, grouped by page ("Slow page: LCP 6.2 s"), so a page that is
+  // slow for real people on real networks shows up in the same admin list as the errors
+  let po: PerformanceObserver | null = null;
+  try {
+    let lcp = 0;
+    po = new PerformanceObserver((list) => { for (const e of list.getEntries()) lcp = Math.max(lcp, e.startTime); });
+    po.observe({ type: "largest-contentful-paint", buffered: true });
+    let fired = false;
+    const done = () => {
+      if (fired) return;
+      fired = true;
+      po?.disconnect();
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const load = nav ? nav.loadEventEnd - nav.startTime : 0;
+      const worst = Math.max(lcp, load);
+      if (worst > 5000) report(`Slow page: ${lcp > load ? "LCP" : "load"} ${(worst / 1000).toFixed(1)} s`, `slow@${location.pathname.replace(/\/[0-9a-f-]{8,}/gi, "/:id")}`);
+    };
+    addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") done(); }, { once: true });
+    setTimeout(done, 15_000);
+  } catch { /* no PerformanceObserver */ }
+  return () => { po?.disconnect(); window.removeEventListener("error", onError); window.removeEventListener("unhandledrejection", onReject); };
 }

@@ -67,6 +67,9 @@ export interface WorfixNativePlugin extends Plugin {
   shareImage(o: { dataUrl: string; text: string; title: string }): Promise<void>;
   saveImage(o: { dataUrl: string; name: string }): Promise<{ ok: boolean }>;
   openSettings(): Promise<void>;
+  /** v14: the launcher icon variant (default, night, light, sun, sky) */
+  getAppIcon(): Promise<{ name: string; supported: boolean }>;
+  setAppIcon(o: { name: string }): Promise<{ name: string }>;
 }
 
 export const worfix = () => plugin<WorfixNativePlugin>("WorfixNative");

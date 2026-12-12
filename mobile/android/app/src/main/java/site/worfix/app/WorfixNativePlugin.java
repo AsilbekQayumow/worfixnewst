@@ -4,7 +4,9 @@ import android.Manifest;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ComponentName;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.pm.PackageInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -63,6 +65,43 @@ public class WorfixNativePlugin extends Plugin {
     }
 
     /* ───────────── info ───────────── */
+
+    /* v14: app icon variants (activity-alias .IconDefault/.IconNight/...); exactly one is enabled. */
+    private static final String[] ICONS = { "default", "night", "light", "sun", "sky" };
+    private static String aliasOf(String n) { return "site.worfix.app.Icon" + Character.toUpperCase(n.charAt(0)) + n.substring(1); }
+
+    @PluginMethod
+    public void getAppIcon(PluginCall call) {
+        PackageManager pm = getContext().getPackageManager();
+        String current = "default";
+        for (String n : ICONS) {
+            int st = pm.getComponentEnabledSetting(new ComponentName(getContext(), aliasOf(n)));
+            boolean on = st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (st == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && n.equals("default"));
+            if (on) { current = n; break; }
+        }
+        JSObject r = new JSObject();
+        r.put("name", current);
+        r.put("supported", true);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void setAppIcon(PluginCall call) {
+        String name = call.getString("name", "default");
+        boolean known = false;
+        for (String n : ICONS) if (n.equals(name)) known = true;
+        if (!known) { call.reject("unknown icon"); return; }
+        PackageManager pm = getContext().getPackageManager();
+        // enable the new one first, so there is never a moment with no launcher entry
+        pm.setComponentEnabledSetting(new ComponentName(getContext(), aliasOf(name)), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+        for (String n : ICONS) {
+            if (n.equals(name)) continue;
+            pm.setComponentEnabledSetting(new ComponentName(getContext(), aliasOf(n)), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        }
+        JSObject r = new JSObject();
+        r.put("name", name);
+        call.resolve(r);
+    }
 
     @PluginMethod
     public void info(PluginCall call) {

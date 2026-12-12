@@ -35,6 +35,9 @@ app.build_configurations.each do |c|
   c.build_settings["MARKETING_VERSION"] = version
   c.build_settings["CURRENT_PROJECT_VERSION"] = build
   c.build_settings["TARGETED_DEVICE_FAMILY"] = "1,2"
+  # v14: icon variants the person picks in Settings (Assets.xcassets/AppIcon-*.appiconset)
+  c.build_settings["ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES"] = "AppIcon-Night AppIcon-Light AppIcon-Sun AppIcon-Sky"
+  c.build_settings["ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS"] = "YES"
 end
 
 # FirebaseMessaging via Swift Package Manager (push: FCM token on iOS, like Android)

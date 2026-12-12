@@ -13,6 +13,7 @@ export function OrgForm({ org, onDone }: { org: Organization | null; onDone?: ()
   const [o, setO] = useState<OrganizationInput>({
     name: org?.name ?? "", organizationType: org?.organizationType ?? "", description: org?.description ?? "", email: org?.email ?? "",
     phone: org?.phone ?? "", website: org?.website ?? "", address: org?.address ?? "", country: org?.country ?? "Uzbekistan", city: org?.city ?? "",
+    taxId: org?.taxId ?? "",
   });
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -32,6 +33,13 @@ export function OrgForm({ org, onDone }: { org: Organization | null; onDone?: ()
       } finally { setBusy(false); }
     }}>
       {error && <Notice tone="bad">{error}</Notice>}
+      {/* v14 · proposal 21: the badge is earned in the open */}
+      <details className="card pad ov14">
+        <summary className="row g8"><strong>{t("ov.title")}</strong></summary>
+        <ol className="stack g8 t-small secondary" style={{ marginTop: 10, paddingLeft: 18 }}>
+          <li>{t("ov.c1")}</li><li>{t("ov.c2")}</li><li>{t("ov.c3")}</li><li>{t("ov.c4")}</li>
+        </ol>
+      </details>
       <div className="grid cols-2">
         <TextInput label={t("org.name")} value={o.name} onChange={set("name")} error={fields.name} />
         <TextInput label={t("org.type")} value={o.organizationType} onChange={set("organizationType")} error={fields.organizationType} />
@@ -44,6 +52,7 @@ export function OrgForm({ org, onDone }: { org: Organization | null; onDone?: ()
       <TextInput label={t("org.website")} type="url" placeholder="https://" value={o.website} onChange={set("website")} error={fields.website} />
       <TextInput label={t("org.address")} value={o.address} onChange={set("address")} error={fields.address} />
       <div className="grid cols-2">
+        <TextInput label={t("ov.taxId")} hint={t("ov.taxIdHint")} inputMode="numeric" value={o.taxId ?? ""} onChange={set("taxId")} error={fields.taxId} />
         <TextInput label={t("org.country")} value={o.country} onChange={set("country")} error={fields.country} />
         <TextInput label={t("org.city")} value={o.city} onChange={set("city")} error={fields.city} />
       </div>

@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { isWinter } from "@/lib/season/winter";
+import { isWinter, SEASON_KEY } from "@/lib/season/winter";
+import { loadSeasonConfig } from "@/lib/store/site-config";
 import { music } from "@/lib/season/music";
 import { Snow } from "./snow";
 
@@ -30,6 +31,19 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
   const [snow, setS] = useState(false);
   const [playing, setPlaying] = useState(false);
 
+  // v14: the admins' season setting (siteConfig/season), kept on the device for the next first paint
+  const [cfgTick, setCfgTick] = useState(0);
+  useEffect(() => {
+    let off = false;
+    void loadSeasonConfig().then((cfg) => {
+      if (off || !cfg) return;
+      const before = localStorage.getItem(SEASON_KEY);
+      const next = JSON.stringify(cfg);
+      if (before !== next) { try { localStorage.setItem(SEASON_KEY, next); } catch { /* private */ } setCfgTick((n) => n + 1); }
+    });
+    return () => { off = true; };
+  }, []);
+
   useEffect(() => {
     const s = isWinter();
     setIn(s);
@@ -49,7 +63,7 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
     };
     void music.start().then((ok) => { if (!ok) events.forEach((e) => window.addEventListener(e, go, { capture: true, once: true })); });
     return () => { off(); remove(); };
-  }, []);
+  }, [cfgTick]);
 
   useEffect(() => {
     if (winter) document.documentElement.dataset.season = "winter";

@@ -72,6 +72,7 @@ export default function Home() {
         </div>
       </section>
 
+      {me.role === "volunteer" && d && <TodayFocus d={d} />}
       <EmergencyBanner />
       <AnnouncementBanner />
       {me.role === "volunteer" && <LocalReminders />}
@@ -85,8 +86,6 @@ export default function Home() {
       )}
       {d && d.needsInfo > 0 && <Notice tone="info">{t("home.app.needsInfo", { n: d.needsInfo })} <Link className="link" href="/app/map?view=list&tab=active">{t("nav.missions")}</Link></Notice>}
 
-      {me.role === "volunteer" && game.data && <GameHomeCard g={game.data} />}
-      {winter && me.role === "volunteer" && <NewYearHub />}
 
       {me.role === "volunteer" && <div className="spots5"><MapSpot /><GroupSpot /></div>}
       {me.role === "volunteer" && <ChallengeCard />}
@@ -157,6 +156,9 @@ export default function Home() {
         </aside>
       </div>
 
+      {/* v14: the game follows the real work instead of competing with it at the top */}
+      {me.role === "volunteer" && game.data && <GameHomeCard g={game.data} />}
+      {winter && me.role === "volunteer" && <NewYearHub />}
       {weekFlag && (
         <Link href="/app/flags" className="card home-flag-card">
           <PixelFlagArt data={weekFlag.data} cell={3} className="home-flag" />
@@ -199,3 +201,24 @@ function LocalReminders() {
   useEffect(() => { void api6.runLocalReminders().catch(() => undefined); }, []);
   return null;
 }
+
+/** v14 · "What do I do today?": one clear next step at the top: my next mission, or the best one near me. */
+function TodayFocus({ d }: { d: NonNullable<ReturnType<typeof useInsights>> }) {
+  const { t } = useI18n();
+  const f = useFmt();
+  const next = d.active.filter(({ mission: m, status }) => !status && Date.parse(m.date) > Date.now() - 6 * 3_600_000)
+    .sort((a, b) => Date.parse(a.mission.date) - Date.parse(b.mission.date))[0]?.mission;
+  const m = next ?? d.forYou[0];
+  if (!m) return null;
+  // v14 · proposal 9: on the day, within two hours of the start, the card becomes the "I'm here" check-in
+  const now = next && Date.parse(m.date) - Date.now() <= 2 * 3_600_000;
+  return (
+    <Link href={`/app/missions/${m.id}${now ? "#start" : ""}`} className="card today14" data-mine={next ? "" : undefined} data-now={now || undefined}>
+      <span className="today14-k t-meta">{now ? t("td.now") : next ? t("td.next") : t("td.pick")}</span>
+      <strong className="today14-t clamp2">{m.title}</strong>
+      <span className="t-small secondary truncate">{f.dayTime(m.date)} · {m.location}</span>
+      <span className="btn btn-primary btn-sm today14-go">{now ? t("td.here") : next ? t("td.open") : t("td.join")}<Icon name="chevronRight" size={16} /></span>
+    </Link>
+  );
+}
+const useInsights = () => useApi(() => api.myInsights()).data;

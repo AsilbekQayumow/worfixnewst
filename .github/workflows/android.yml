@@ -43,3 +43,46 @@ jobs:
           cp mobile/android/app/build/outputs/apk/debug/app-debug.apk WORFIX.apk
           gh release view app-latest >/dev/null 2>&1 || gh release create app-latest --title "WORFIX Android (latest)" --notes "Latest Android build, installable APK. Updated on every release of the app."
           gh release upload app-latest WORFIX.apk --clobber
+
+  # v14 · proposal 19: the Google Play build (signed .aab). Runs only when the upload key is in the repository secrets:
+  # ANDROID_KEYSTORE_BASE64 (base64 of the .jks), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+      - uses: actions/setup-node@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Signed release bundle
+        if: env.HAS_KEY == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.${{ github.run_number }}
+        run: |
+          cd mobile && npm ci && npx cap sync android && cd android
+          echo "$KEYSTORE_B64" | base64 -d > upload.jks
+          printf 'storeFile=../upload.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$STORE_PASS" "$KEY_ALIAS" "$KEY_PASS" > keystore.properties
+          ./gradlew --no-daemon bundleRelease
+          rm -f upload.jks keystore.properties
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          name: WORFIX-google-play
+          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
+      - name: No upload key yet
+        if: env.HAS_KEY != 'true'
+        run: echo "Google Play build skipped. Add the upload key to the repository secrets (see mobile/store/README.md)."

@@ -119,7 +119,7 @@ export const R3: Record<string, [string, string, string]> = {
   "rt.fillArea": ["Hududni kiritish", "Указать район", "Set my area"],
   "rt.noGroup": ["Guruh reytingi uchun guruh kerak", "Для рейтинга групп нужна группа", "Join a group to see group standings"],
   "rt.noGroupBody": ["Guruh tuzing yoki do‘stlaringiz guruhiga qo‘shiling.", "Создайте группу или вступите в группу друзей.", "Create a group or join your friends’ group."],
-  "rt.privacy": ["Profili «yopiq» bo‘lgan ko‘ngillilar reytingda ko‘rinmaydi.", "Волонтёры с закрытым профилем в рейтинге не показываются.", "Volunteers with a private profile are not listed."],
+  "rt.privacy": ["Profili «yopiq» ko‘ngillilar reytingda ismsiz, «Yashirin ko‘ngilli» bo‘lib turadi.", "Волонтёры с закрытым профилем стоят в рейтинге без имени, как «Скрытый волонтёр».", "Volunteers with a private profile appear without a name, as “Hidden volunteer”."],
   "sc.mahalla": ["Mahalla", "Махалля", "Mahalla"],
   "sc.district": ["Tuman", "Район", "District"],
   "sc.province": ["Viloyat", "Область", "Province"],
