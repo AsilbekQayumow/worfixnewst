@@ -27,5 +27,8 @@
   },
   // Workers AI: FLUX.1 schnell pictures for the Telegram channel (free 10,000 neurons/day, no key)
   "ai": { "binding": "AI" },
+  // A deploy deletes every plain-text variable that is only set in the dashboard (TELEGRAM_CHANNEL_ID,
+  // TELEGRAM_BOT_NAME, ...). keep_vars keeps them; secrets are never touched by a deploy.
+  "keep_vars": true,
   "observability": { "enabled": true }
 }
