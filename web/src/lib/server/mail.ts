@@ -12,7 +12,7 @@ import type { Lang } from "../domain/types";
 export const mailReady = () => !!process.env.RESEND_API_KEY?.trim();
 export const mailFrom = () => process.env.MAIL_FROM?.trim() || "WORFIX <noreply@worfix.site>";
 export const mailTo = () => process.env.MAIL_TO?.trim() || "asilbekqayumov28@gmail.com";
-export const siteUrl = () => (process.env.SITE_URL ?? process.env.URL ?? "https://worfix.site").replace(/\/+$/, "");
+export const siteUrl = () => (process.env.SITE_URL ?? process.env.URL ?? "https://worfix.uz").replace(/\/+$/, "");
 
 export const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -70,9 +70,9 @@ export async function sendMail(m: MailInput): Promise<{ ok: boolean; id?: string
 const BRAND = { accent: "#1fa84a", bg: "#f4f8f1", card: "#ffffff", text: "#17261b", muted: "#5d6d62", line: "#dbe6d9" };
 
 const FOOT: Record<Lang, { sent: string; why: string; site: string }> = {
-  uz: { sent: "Bu xat WORFIX ko‘ngillilar platformasidan yuborildi.", why: "Agar bu xatni siz kutmagan bo‘lsangiz, uni e’tiborsiz qoldiring.", site: "worfix.site" },
-  ru: { sent: "Это письмо отправлено платформой волонтёров WORFIX.", why: "Если вы не ждали это письмо, просто проигнорируйте его.", site: "worfix.site" },
-  en: { sent: "This email was sent by the WORFIX volunteer platform.", why: "If you did not expect it, you can ignore it.", site: "worfix.site" },
+  uz: { sent: "Bu xat WORFIX ko‘ngillilar platformasidan yuborildi.", why: "Agar bu xatni siz kutmagan bo‘lsangiz, uni e’tiborsiz qoldiring.", site: "worfix.uz" },
+  ru: { sent: "Это письмо отправлено платформой волонтёров WORFIX.", why: "Если вы не ждали это письмо, просто проигнорируйте его.", site: "worfix.uz" },
+  en: { sent: "This email was sent by the WORFIX volunteer platform.", why: "If you did not expect it, you can ignore it.", site: "worfix.uz" },
 };
 
 interface Layout { lang: Lang; title: string; preheader: string; paragraphs: string[]; cta?: { label: string; url: string }; note?: string }

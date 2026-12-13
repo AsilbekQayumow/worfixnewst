@@ -6,7 +6,7 @@ import ActivityKit
 /// Shared by the app, the widget extension and the share extension (App Group "group.site.worfix.app").
 enum WorfixShared {
     static let appGroup = "group.site.worfix.app"
-    static let base = "https://worfix.site"
+    static let base = "https://worfix.uz"
 
     static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
 

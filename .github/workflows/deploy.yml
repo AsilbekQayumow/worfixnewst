@@ -1,6 +1,6 @@
 name: Deploy to Cloudflare
 
-# Builds the web app and deploys it to Cloudflare Workers (worfix.site) on every push to main
+# Builds the web app and deploys it to Cloudflare Workers (worfix.uz, worfix.site) on every push to main
 # that touches web/. Needs two repository secrets, set once in GitHub → Settings → Secrets and
 # variables → Actions:
 #   CLOUDFLARE_API_TOKEN    an API token (Workers Scripts: Edit, Account Settings: Read at least)

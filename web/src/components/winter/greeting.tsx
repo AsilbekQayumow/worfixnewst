@@ -89,7 +89,7 @@ function draw(c: HTMLCanvasElement, o: { theme: Theme; to: string; text: string;
   x.font = "800 38px Nunito, system-ui, sans-serif";
   x.fillStyle = "#12202f";
   if (o.from) x.fillText(`— ${o.from}`, pad, 1270);
-  x.globalAlpha = 0.65; x.font = "700 30px Nunito, system-ui, sans-serif"; x.fillText("worfix.site", W - 250, 1290); x.globalAlpha = 1;
+  x.globalAlpha = 0.65; x.font = "700 30px Nunito, system-ui, sans-serif"; x.fillText("worfix.uz", W - 250, 1290); x.globalAlpha = 1;
 }
 
 /** v8: a New Year card to send to friends — written here, shared as a picture. */

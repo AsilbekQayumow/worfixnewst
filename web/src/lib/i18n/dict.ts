@@ -196,7 +196,7 @@ const R: Record<string, Row> = {
   "sc.hours": ["soat ko'ngillilik", "часов волонтёрства", "volunteer hours"],
   "sc.download": ["Yuklab olish", "Скачать", "Download"],
   "sc.share": ["Ulashish", "Поделиться", "Share"],
-  "sc.text": ["Men WORFIX'da ko'ngillilik qilyapman. Qo'shiling: worfix.site", "Я волонтёрю в WORFIX. Присоединяйтесь: worfix.site", "I volunteer with WORFIX. Join in: worfix.site"],
+  "sc.text": ["Men WORFIX'da ko'ngillilik qilyapman. Qo'shiling: worfix.uz", "Я волонтёрю в WORFIX. Присоединяйтесь: worfix.uz", "I volunteer with WORFIX. Join in: worfix.uz"],
   "sc.alt": ["Natijalarim kartochkasi", "Карточка с моими результатами", "My results card"],
   "dn.title": ["Tozalangan joy", "Здесь уже сделано", "Done here"],
   "dn.toggle": ["Bajarilgan ishlar", "Сделанное", "Work done"],

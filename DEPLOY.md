@@ -52,7 +52,7 @@ Firebase qiymatlari maxfiy emas, ular brauzerga ochiq beriladi. Himoyani Firesto
 **Himoya:** Firebase qiymatlari kiritilmagan bo'lsa, production build xato bilan to'xtaydi. Shunday qilib sayt
 tasodifan bo'sh "demo rejim"da ochilib qolmaydi.
 
-## 2a. Cloudflare Workers (asosiy hosting, worfix.site)
+## 2a. Cloudflare Workers (asosiy hosting, worfix.uz; worfix.site ham ishlaydi va worfix.uz ga yo‘naltiriladi)
 
 Sayt endi Cloudflare'da ishlaydi (bepul tarif, "Powered by" belgisi yo'q). Netlify sozlamalari zaxira sifatida qoldirilgan.
 

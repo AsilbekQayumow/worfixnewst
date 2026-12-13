@@ -8,7 +8,10 @@
 	<array>
 		<string>applinks:worfix.site</string>
 		<string>applinks:www.worfix.site</string>
+		<string>applinks:worfix.uz</string>
+		<string>applinks:www.worfix.uz</string>
 		<string>webcredentials:worfix.site</string>
+		<string>webcredentials:worfix.uz</string>
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>

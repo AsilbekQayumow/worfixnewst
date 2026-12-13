@@ -24,12 +24,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * The data behind every widget: one JSON from https://worfix.site/.netlify/functions/widget (see
+ * The data behind every widget: one JSON from https://worfix.uz/.netlify/functions/widget (see
  * web/src/lib/server/widget.ts), fetched with this phone's widget token and cached, so widgets draw at once
  * and refresh in the background.
  */
 public final class WidgetRepo {
-    public static final String BASE = "https://worfix.site";
+    public static final String BASE = "https://worfix.uz";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static volatile long lastFetch = 0;
 

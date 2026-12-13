@@ -12,7 +12,7 @@ export function ReferralCard() {
   const { me } = useMe();
   const [copied, setCopied] = useState(false);
   if (!me || me.role !== "volunteer" || !me.username) return null;
-  const link = `https://worfix.site/register?ref=${encodeURIComponent(me.username)}`;
+  const link = `https://worfix.uz/register?ref=${encodeURIComponent(me.username)}`;
   const text = `${t("rf.text")} ${link}`;
   return (
     <section className="card pad stack g12 ref14">

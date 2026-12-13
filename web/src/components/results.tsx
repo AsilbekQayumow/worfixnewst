@@ -217,7 +217,7 @@ async function drawCard(d: Awaited<ReturnType<typeof api.shareStats>>, words: { 
   g.fillStyle = "#f6f1e7"; g.font = `900 42px ${display}`;
   g.fillText("WORFIX", 96, H - 46);
   g.font = `400 32px ${body}`; g.textAlign = "right";
-  g.fillText("worfix.site", W - 96, H - 48);
+  g.fillText("worfix.uz", W - 96, H - 48);
   return c;
 }
 

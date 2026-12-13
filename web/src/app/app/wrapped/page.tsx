@@ -99,6 +99,6 @@ async function drawCard(w: Wrapped, name: string, month: string, L: { missions: 
     x.font = "600 32px Nunito, system-ui, sans-serif"; x.globalAlpha = .85; x.fillText(l, cx + 36, cy + 160); x.globalAlpha = 1;
   });
   if (L.top) { x.font = "700 38px Nunito, system-ui, sans-serif"; x.fillText(`♥ ${L.top}`, 80, 1220); }
-  x.font = "600 30px Nunito, system-ui, sans-serif"; x.globalAlpha = .7; x.fillText("worfix.site", 80, 1290); x.globalAlpha = 1;
+  x.font = "600 30px Nunito, system-ui, sans-serif"; x.globalAlpha = .7; x.fillText("worfix.uz", 80, 1290); x.globalAlpha = 1;
   return new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("e.generic"))), "image/png"));
 }

@@ -42,7 +42,7 @@ const TG = () => process.env.TELEGRAM_BOT_TOKEN ?? "";
 export const telegramReady = () => Boolean(TG());
 async function tgSend(chatId: number | string, text: string, link?: string | null) {
   if (!telegramReady()) return false;
-  const site = process.env.SITE_URL || "https://worfix.site";
+  const site = process.env.SITE_URL || "https://worfix.uz";
   const body: Record<string, unknown> = { chat_id: chatId, text, disable_web_page_preview: true };
   if (link) body.reply_markup = { inline_keyboard: [[{ text: "WORFIX", url: `${site}${link.startsWith("/") ? "" : "/"}${link}` }]] };
   const r = await fetch(`https://api.telegram.org/bot${TG()}/sendMessage`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);

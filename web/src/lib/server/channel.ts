@@ -28,7 +28,7 @@ import { adminDb, adminReady } from "./admin";
 
 const TOKEN = () => process.env.TELEGRAM_BOT_TOKEN ?? "";
 export const CHANNEL = () => (process.env.TELEGRAM_CHANNEL_ID ?? "").trim();
-export const SITE = () => process.env.SITE_URL || "https://worfix.site";
+export const SITE = () => process.env.SITE_URL || "https://worfix.uz";
 export const channelReady = () => Boolean(TOKEN() && CHANNEL());
 
 type TgReply = { ok?: boolean; result?: any; description?: string }; // eslint-disable-line @typescript-eslint/no-explicit-any

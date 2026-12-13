@@ -200,7 +200,7 @@ public class WalkService extends Service implements LocationListener {
     }
 
     static PendingIntent openMap(Context c, int code) {
-        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse("https://worfix.site/app/map"), c, MainActivity.class)
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse("https://worfix.uz/app/map"), c, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(c, code, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }

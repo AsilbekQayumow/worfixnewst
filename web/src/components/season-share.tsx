@@ -78,7 +78,7 @@ export function SeasonShare({ areas, name, myAreaM2, rank, of, color }: { areas:
     x.fillStyle = "#b8f3cc"; x.font = "700 36px Nunito, system-ui, sans-serif";
     x.fillText([name, rank ? `#${rank} / ${of}` : ""].filter(Boolean).join(" · "), 72, 1146);
     x.fillStyle = "#7ce7a4"; x.font = "800 34px Nunito, system-ui, sans-serif";
-    x.fillText("worfix.site", 72, 1236);
+    x.fillText("worfix.uz", 72, 1236);
     setUrl(cv.toDataURL("image/png"));
   }, [areas, name, myAreaM2, rank, of, color, t, f]);
 
@@ -88,7 +88,7 @@ export function SeasonShare({ areas, name, myAreaM2, rank, of, color }: { areas:
     if (!blob) return;
     const file = new File([blob], "worfix-season.png", { type: "image/png" });
     const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-    if (nav.share && nav.canShare?.({ files: [file] })) { try { await nav.share({ files: [file], text: "worfix.site" }); } catch { /* cancelled */ } }
+    if (nav.share && nav.canShare?.({ files: [file] })) { try { await nav.share({ files: [file], text: "worfix.uz" }); } catch { /* cancelled */ } }
     else toast(t("tm.shareSeason"));
   };
 

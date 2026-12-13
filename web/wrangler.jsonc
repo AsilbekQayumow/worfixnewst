@@ -14,7 +14,9 @@
   "preview_urls": false,
   "routes": [
     { "pattern": "worfix.site", "custom_domain": true },
-    { "pattern": "www.worfix.site", "custom_domain": true }
+    { "pattern": "www.worfix.site", "custom_domain": true },
+    { "pattern": "worfix.uz", "custom_domain": true },
+    { "pattern": "www.worfix.uz", "custom_domain": true }
   ],
   // v3.2: the daily territory decay, 00:15 UTC; v5: the streak reminder push, 13:00 UTC (18:00 Tashkent);
   // v6: mission reminders every 30 minutes
@@ -22,7 +24,7 @@
   "vars": {
     "CONTEXT": "production",
     "NEXT_PUBLIC_FIREBASE_PROJECT_ID": "worfix3",
-    "SITE_URL": "https://worfix.site",
+    "SITE_URL": "https://worfix.uz",
     "MAIL_TO": "support@worfix.site"
   },
   // Workers AI: FLUX.1 schnell pictures for the Telegram channel (free 10,000 neurons/day, no key)

@@ -28,7 +28,7 @@ function samePath(url: URL) {
   return `${url.pathname}${url.search}${url.hash}` === `${location.pathname}${location.search}${location.hash}`;
 }
 
-/** worfix.site links (app links, shortcuts, widget taps) → client-side navigation. */
+/** worfix.uz / worfix.site links (app links, shortcuts, widget taps) → client-side navigation. */
 function DeepLinks() {
   const router = useRouter();
   useEffect(() => {
@@ -38,7 +38,7 @@ function DeepLinks() {
         let url = new URL(raw, location.origin);
         // worfix://open/app/map (iOS widgets, Live Activity, quick actions) → /app/map
         if (url.protocol === "worfix:") url = new URL(`${url.pathname}${url.search}${url.hash}`, location.origin);
-        else if (!/(^|\.)worfix\.site$/.test(url.hostname) && url.hostname !== location.hostname) return;
+        else if (!/(^|\.)worfix\.(site|uz)$/.test(url.hostname) && url.hostname !== location.hostname) return;
         if (!url.pathname.startsWith("/")) return;
         if (!samePath(url)) router.push(`${url.pathname}${url.search}${url.hash}`);
       } catch { /* not a URL */ }

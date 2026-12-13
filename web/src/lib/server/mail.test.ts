@@ -17,7 +17,7 @@ beforeEach(() => {
 });
 afterEach(() => { globalThis.fetch = realFetch; delete process.env.RESEND_API_KEY; });
 
-const post = (body: unknown, ip = "203.0.113.7") => new Request("https://worfix.site/.netlify/functions/contact", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": ip }, body: JSON.stringify(body) });
+const post = (body: unknown, ip = "203.0.113.7") => new Request("https://worfix.uz/.netlify/functions/contact", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": ip }, body: JSON.stringify(body) });
 const good = { name: "Dilnoza", email: "dilnoza@example.com", message: "Salom, hamkorlik haqida yozmoqchiman.", lang: "uz" };
 
 test("escapeHtml and oneLine neutralise markup and header injection", () => {
@@ -31,10 +31,10 @@ test("EMAIL accepts normal addresses and rejects lists and angle brackets", () =
 });
 
 test("layout escapes everything the sender typed, in html and keeps text plain", () => {
-  const { html, text } = layout({ lang: "en", title: "<b>T</b>", preheader: "p", paragraphs: ["<script>alert(1)</script>"], cta: { label: "Go", url: "https://worfix.site/?a=1&b=2" } });
+  const { html, text } = layout({ lang: "en", title: "<b>T</b>", preheader: "p", paragraphs: ["<script>alert(1)</script>"], cta: { label: "Go", url: "https://worfix.uz/?a=1&b=2" } });
   assert.ok(!html.includes("<script>") && html.includes("&lt;script&gt;"));
   assert.ok(html.includes("a=1&amp;b=2"));
-  assert.ok(text.includes("https://worfix.site/?a=1&b=2"));
+  assert.ok(text.includes("https://worfix.uz/?a=1&b=2"));
 });
 
 test("every email exists in all three languages with a button link", () => {

@@ -191,9 +191,9 @@ export function CertificateCanvas({ c, actions = true }: { c: CertificateView; a
             name: c.certificateType === "level" ? t("cert.liLevel", { n: c.level ?? 1 }) : c.missionTitle,
             organizationName: "WORFIX",
             issueYear: String(new Date(c.issuedAt).getFullYear()), issueMonth: String(new Date(c.issuedAt).getMonth() + 1),
-            certUrl: `https://worfix.site/verify/${c.verificationCode}`, certId: c.verificationCode,
+            certUrl: `https://worfix.uz/verify/${c.verificationCode}`, certId: c.verificationCode,
           }).toString()}`}><Icon name="share" size={16} />LinkedIn</a>
-          <Button variant="ghost" icon="copy" onClick={() => { void navigator.clipboard?.writeText(`${t("cert.cvLine", { hours: c.hours, title: c.certificateType === "level" ? t("cert.liLevel", { n: c.level ?? 1 }) : c.missionTitle })} https://worfix.site/verify/${c.verificationCode}`).then(() => setCopied(true)); }}>{copied ? t("cert.copied") : t("cert.cv")}</Button>
+          <Button variant="ghost" icon="copy" onClick={() => { void navigator.clipboard?.writeText(`${t("cert.cvLine", { hours: c.hours, title: c.certificateType === "level" ? t("cert.liLevel", { n: c.level ?? 1 }) : c.missionTitle })} https://worfix.uz/verify/${c.verificationCode}`).then(() => setCopied(true)); }}>{copied ? t("cert.copied") : t("cert.cv")}</Button>
         </div>
       )}
     </div>

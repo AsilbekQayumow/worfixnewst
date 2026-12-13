@@ -139,7 +139,7 @@ export function CreateRoom({ onClose, onDone, initialKind = "group" }: { onClose
     </>}>
       <div className="stack g12">
         <Field label={tr("Guruh nomi", "Название", "Name")}><input className="input" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
-        <Field label="@havola" hint={`worfix.site/g/${h || "…"}`}><input className="input" value={h} maxLength={32} onChange={(e) => { setTouched(true); setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "")); }} /></Field>
+        <Field label="@havola" hint={`worfix.uz/g/${h || "…"}`}><input className="input" value={h} maxLength={32} onChange={(e) => { setTouched(true); setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "")); }} /></Field>
         <Field label={tr("Tavsif (ixtiyoriy)", "Описание (необязательно)", "Description (optional)")}><input className="input" value={description} maxLength={300} onChange={(e) => setDescription(e.target.value)} /></Field>
         <div className="row g8">
           {([["group", tr("Guruh", "Группа", "Room"), tr("Hamma yozadi", "Пишут все", "Everyone posts")], ["channel", tr("Kanal", "Канал", "Channel"), tr("Faqat adminlar yozadi", "Пишут только админы", "Only admins post")]] as const).map(([v, l, b]) => (

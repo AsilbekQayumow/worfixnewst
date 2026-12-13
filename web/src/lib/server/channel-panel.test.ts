@@ -34,7 +34,7 @@ test("caption formatting: bold, italic, strike; everything else escaped; visible
 });
 
 test("button links: site paths and https only", () => {
-  process.env.NEXT_PUBLIC_SITE_URL = "https://worfix.site";
+  process.env.NEXT_PUBLIC_SITE_URL = "https://worfix.uz";
   assert.match(buttonUrl("/missions") ?? "", /^https?:\/\/[^/]+\/missions$/);
   assert.equal(buttonUrl("https://example.com/a"), "https://example.com/a");
   assert.equal(buttonUrl("//evil.com"), null);

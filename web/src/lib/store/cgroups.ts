@@ -25,7 +25,7 @@ export interface JoinRequest { id: string; gid: string; userId: string; status: 
 export const ROOM_MAX = 200;
 export const HANDLE_RE = /^[a-z0-9_]{4,32}$/;
 export const ROOM_COLORS = ["#086B2E", "#2E7D32", "#00796B", "#1565C0", "#6A1B9A", "#AD1457", "#EF6C00", "#455A64"];
-export const roomLink = (handle: string) => `https://worfix.site/g/${handle}`;
+export const roomLink = (handle: string) => `https://worfix.uz/g/${handle}`;
 const uid = () => cloud.currentUid();
 const newId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().replace(/-/g, "").slice(0, 20) : Math.random().toString(36).slice(2, 12) + Date.now().toString(36));
 

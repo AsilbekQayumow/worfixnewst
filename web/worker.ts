@@ -2,7 +2,7 @@
  * Cloudflare Worker entry: the Next.js app (built by OpenNext into .open-next/), plus
  *  • the server functions at /.netlify/functions/<name> (see src/lib/server/functions.ts),
  *  • the daily territory decay (cron in wrangler.jsonc),
- *  • www.worfix.site → worfix.site,
+ *  • www.worfix.uz → worfix.uz; worfix.site pages → worfix.uz (the old app keeps working),
  *  • v5: app-link files for the Android/iOS app and the daily streak reminder (cron).
  * Static files are served by Cloudflare before this code runs, except route-group chunks (below).
  */
@@ -61,6 +61,17 @@ const FN = /^\/\.netlify\/functions\/([a-z-]+)\/?$/;
 export default {
   async fetch(request: Request, env: Env, ctx: Ctx): Promise<Response> {
     const url = new URL(request.url);
+    // worfix.site → worfix.uz (301, browsers and crawlers only). Left alone: the installed Android app of the
+    // worfix.site era (its WebView sends "WorfixApp" / "; wv)"), the app-link files, and every non-page request
+    // (POST, the server functions, assets, fetch) so nothing that already points here breaks.
+    if (/(^|\.)worfix\.site$/.test(url.hostname) && (request.method === "GET" || request.method === "HEAD")) {
+      const ua = request.headers.get("user-agent") ?? "";
+      const isPage = request.headers.get("sec-fetch-mode") === "navigate" || (request.headers.get("accept") ?? "").includes("text/html");
+      const inApp = /WorfixApp|; wv\)/.test(ua);
+      if (isPage && !inApp && !url.pathname.startsWith("/.well-known/")) {
+        return Response.redirect(`https://worfix.uz${url.pathname}${url.search}`, 301);
+      }
+    }
     if (url.hostname.startsWith("www.")) {
       url.hostname = url.hostname.slice(4);
       return Response.redirect(url.toString(), 301);

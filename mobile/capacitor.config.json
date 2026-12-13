@@ -5,7 +5,8 @@
   "appendUserAgent": "WorfixApp/1.0",
   "backgroundColor": "#f4f8f1",
   "server": {
-    "url": "https://worfix.site/app",
+    "url": "https://worfix.uz/app",
+    "allowNavigation": ["worfix.uz", "*.worfix.uz", "worfix.site", "*.worfix.site"],
     "errorPath": "offline.html",
     "androidScheme": "https"
   },

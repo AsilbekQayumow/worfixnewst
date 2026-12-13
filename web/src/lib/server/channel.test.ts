@@ -67,7 +67,7 @@ const sub = (id: string, userId: string, missionId: string): Doc => ({ id, userI
 const mission = (extra: Doc = {}): Mission => ({ id: "m1", organizationId: "o1", title: "Sohilni tozalash", location: "Anhor", category: "water", capacity: 20, participantsCount: 3, duration: 120, rewardXP: 40, rewardPoints: 15, description: "Birgalikda tozalaymiz va sohilni ozoda qilamiz", status: "published", isDemo: false, date: new Date(NOW + 20 * 3_600_000).toISOString(), deadline: new Date(NOW + 21 * 3_600_000).toISOString(), createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z", impactMetrics: [], ...extra }) as unknown as Mission;
 
 test("links carry the post id so sign-ups can be counted", () => {
-  assert.equal(linkUrl({ id: "m_abc-1", link: "/missions/abc-1" }), "https://worfix.site/missions/abc-1?utm_source=telegram&utm_medium=channel&utm_campaign=m_abc-1");
+  assert.equal(linkUrl({ id: "m_abc-1", link: "/missions/abc-1" }), "https://worfix.uz/missions/abc-1?utm_source=telegram&utm_medium=channel&utm_campaign=m_abc-1");
   assert.equal(linkUrl({ id: "p_1", link: null }), null);
 });
 

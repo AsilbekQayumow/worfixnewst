@@ -6,7 +6,7 @@ import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 
 /**
- * The WORFIX app: a Capacitor shell around https://worfix.site (see capacitor.config.json), plus our own
+ * The WORFIX app: a Capacitor shell around https://worfix.uz (see capacitor.config.json), plus our own
  * WorfixNative plugin (widgets, the walk panel, biometrics, Share → WORFIX).
  */
 public class MainActivity extends BridgeActivity {
