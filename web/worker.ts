@@ -18,6 +18,7 @@ import { runGameTick } from "./src/lib/server/v7";
 import { runAdminWatch } from "./src/lib/server/admin-bot";
 import { adminDb } from "./src/lib/server/admin";
 import { runChannelJob } from "./src/lib/server/channel";
+import { isMaintenance, maintenanceResponse } from "./src/lib/server/maintenance";
 
 /**
  * v5 app links: worfix.site links open in the WORFIX app. SHA-256 fingerprints of the Android signing
@@ -77,6 +78,10 @@ export default {
       url.hostname = url.hostname.slice(4);
       return Response.redirect(url.toString(), 301);
     }
+    // Maintenance mode (MAINTENANCE var in wrangler.jsonc): every request gets the maintenance page.
+    if (isMaintenance(env) && !url.pathname.startsWith("/.well-known/") && url.pathname !== "/apple-app-site-association") {
+      return maintenanceResponse(request);
+    }
     if (url.pathname.startsWith("/_next/static/chunks/app/")) {
       // Chunks named "[id]" / "(group)" are embedded (see scripts/embed-bracket-chunks.mjs): the asset
       // server redirects those names in a loop. Every other chunk is a normal asset.
@@ -107,6 +112,7 @@ export default {
   },
 
   async scheduled(event: { cron?: string }, env: Env, ctx: Ctx) {
+    if (isMaintenance(env)) return; // maintenance: no reminders, cleanup, channel posts or game ticks
     useEnv(env);
     // 13:00 UTC (18:00 in Tashkent): "your streak ends today" pushes; every other cron: the territory decay.
     if (event.cron === "0 13 * * *") {
