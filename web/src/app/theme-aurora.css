@@ -64,11 +64,13 @@ html.is-native body::before, html.is-native body::after { height: 80vmax; }
 }
 :root[data-theme="dark"]:not(#_):not(#__) .hero5-sky span { opacity: .7; }
 
-/* sarlavhaning urg'u qatori: ostidagi chiziq — oqib turadigan yog'du */
-@keyframes au-underline-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-:root:not(#_):not(#__) .hero5-accent::after {
-  background: linear-gradient(90deg, #c5ef63, #a3e635, #439635, #7cc52c, #c5ef63); background-size: 220% 100%; opacity: .6;
-  transform-origin: left center; animation: au-underline-in 900ms var(--ease-out) 700ms both, au-flow 8s linear 1.6s infinite;
+/* sarlavhaning urg'u qatori: har bir so'z ostida oqib turadigan yog'du chizig'i (qatorga bo'linsa ham to'g'ri) */
+@keyframes au-hl { from { background-position: 0% 100%; } to { background-position: 200% 100%; } }
+:root:not(#_):not(#__) .hero5-accent::after { display: none; }
+:root:not(#_):not(#__) .hero5-accent .word {
+  background-image: linear-gradient(90deg, rgb(var(--au-mint) / .75), rgb(var(--au-lime) / .75), rgb(var(--au-leaf) / .45), rgb(var(--au-lime) / .75), rgb(var(--au-mint) / .75));
+  background-size: 200% 0.2em; background-repeat: repeat-x; background-position: 0% 100%;
+  animation: au-hl 8s linear infinite;
 }
 
 /* ── 3. asosiy tugmalar: ustiga kelganda yog'du yaltirashi ── */
@@ -199,12 +201,12 @@ html.is-native body::before, html.is-native body::after { height: 80vmax; }
 
 /* ── harakatni kamaytirish / tejamkor rejim: hammasi joyida turadi ── */
 @media (prefers-reduced-motion: reduce) {
-  body::before, body::after, .hero5-sky span, .hero5-accent::after, .btn-primary, .btn-ink, .tabbar a, .tabbar::before, .nav a,
+  body::before, body::after, .hero5-sky span, .hero5-accent .word, .btn-primary, .btn-ink, .tabbar a, .tabbar::before, .nav a,
   .site-head::after, .topbar::after, .auth16::before, .auth16::after, .signin-mark, .boot::before, .v5 .eyebrow::before, .site-foot::before, .hello5::before { animation: none !important; }
   .logo img { transition: none !important; }
   a.card:hover, a.mcard:hover, .cause5:hover, .stat5:hover, .step5:hover { transform: none !important; }
 }
-html[data-lite] body::before, html[data-lite] body::after, html[data-lite] .hero5-sky span, html[data-lite] .hero5-accent::after, html[data-lite] .btn-primary,
+html[data-lite] body::before, html[data-lite] body::after, html[data-lite] .hero5-sky span, html[data-lite] .hero5-accent .word, html[data-lite] .btn-primary,
 html[data-lite] .tabbar a, html[data-lite] .tabbar::before, html[data-lite] .nav a, html[data-lite] .site-head::after, html[data-lite] .topbar::after,
 html[data-lite] .auth16::before, html[data-lite] .auth16::after, html[data-lite] .signin-mark, html[data-lite] .boot::before, html[data-lite] .site-foot::before, html[data-lite] .hello5::before { animation: none !important; }
 html[data-lite] .auth16-card, html[data-lite] .side { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); }
