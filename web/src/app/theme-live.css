@@ -497,8 +497,8 @@ html[data-lite] .topbar, html[data-lite] .side, html[data-lite] .site-head, html
 :root[data-season="winter"]:not(#_):not(#__):not(#___) .count-badge { background: #c8303a; }
 
 /* Telegram tugmasi: brend ko'k, oq yozuv o'qiladigan to'qlikda */
-:root:not(#_) .sso-tg { background: #168acd; }
-:root:not(#_) .sso-tg:hover:not(:disabled) { background: #1279b5; }
+:root:not(#_) .sso-tg { background: #0f6fa8; }
+:root:not(#_) .sso-tg:hover:not(:disabled) { background: #0c5f91; }
 
 /* tungi mavzu: bosh sahifadagi yakuniy chaqiruv bloki (och yashil fonda oq yozuv) */
 :root[data-theme="dark"]:not(#_) .cta5 .t-h1 { color: #0c2414; }
@@ -507,14 +507,23 @@ html[data-lite] .topbar, html[data-lite] .side, html[data-lite] .site-head, html
 :root[data-theme="dark"]:not(#_) .cta5-btn:hover { background: #163a22; }
 
 /* kunduzgi mavzu: sariq ogohlantirish yozuvlari */
+:root:not([data-theme="dark"]):not(#_):not(#__) { --warn: #855400; --danger: #c4321c; }
 :root:not([data-theme="dark"]):not(#_) .mapx-dock-warn,
-:root:not([data-theme="dark"]):not(#_) .first-look,
-:root:not([data-theme="dark"]):not(#_) .demo-banner,
-:root:not([data-theme="dark"]):not(#_) .demo-banner strong { color: #7f5200; }
-:root:not([data-theme="dark"]):not(#_) .mapx-dock-border { color: #c0353b; }
+:root:not([data-theme="dark"]):not(#_) .first-look { color: #7f5200; }
+:root:not([data-theme="dark"]):not(#_) .in-area { color: #256b1a; }
+:root:not([data-theme="dark"]):not(#_) .mapx-dock-border { color: #a82a30; }
+:root[data-theme="dark"]:not(#_) .mapx-dock-border { color: #ff8a8e; }
 :root[data-theme="dark"]:not(#_) .first-look { color: #f0b545; }
 
 /* /app bosh sahifa: hudud, taklif va guruh kartalari tekis joylashsin */
 :root:not(#_):not(#__) .spots5 { align-items: stretch; }
 :root:not(#_):not(#__) .spots5 > .invite-wide { grid-column: 1 / -1; order: -1; }
 :root:not(#_):not(#__) .spots5 > .map-spot { height: 100%; }
+
+/* salomlashish kartasi: ikkinchi tugma belgisi va Fixcoin raqami boshqa chiplar bilan bir xil */
+:root:not(#_):not(#__):not(#___) .hello5-actions .btn-secondary svg { color: #a3e635; }
+:root:not(#_):not(#__) .hello5-chip .coins > span:last-child { font-size: 17px; font-weight: 900; color: var(--text); }
+/* guruh taklifi kartasi: keng ekranda tugma butun qatorga cho'zilmasin */
+@media (min-width: 760px) {
+  :root:not(#_):not(#__) .spots5 > .invite-wide .row.g8 > .btn.grow { flex: 0 1 auto; min-width: 220px; }
+}
