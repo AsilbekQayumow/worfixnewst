@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 
 /**
- * v13: the screen you see while the app signs you in and loads. Brand green, the logo breathing inside an orbiting ring,
- * a light sweep across the mark, and soft leaves rising. Pure CSS (no JS timers), calm under "reduce motion".
+ * v13: the screen you see while the app signs you in and loads. Brand ink with a lime glow, the globe breathing
+ * inside an orbiting lime ring, a light sweep across the mark, and soft leaves rising. Pure CSS (no JS timers), calm under "reduce motion".
  */
 export function BootSplash() {
   const { t } = useI18n();
@@ -20,7 +20,7 @@ export function BootSplash() {
         <span className="boot-ring boot-ring2" aria-hidden />
         <div className="boot-mark">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/worfix-logo.svg" alt="" width={168} height={89} draggable={false} />
+          <img src="/worfix-logo.svg" alt="" width={132} height={132} draggable={false} />
         </div>
       </div>
       <div className="boot-word" aria-hidden>WORFIX</div>

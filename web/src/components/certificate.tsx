@@ -67,10 +67,10 @@ async function draw(canvas: HTMLCanvasElement, c: CertificateView, text: (k: str
   const logo = new Image();
   logo.src = "/worfix-logo.svg";
   await logo.decode().catch(() => undefined);
-  if (logo.naturalWidth) g.drawImage(logo, 140, 136, 150, 80);
+  if (logo.naturalWidth) g.drawImage(logo, 140, 132, 88, 88);
   g.fillStyle = "#1d1a15";
   g.font = `500 34px ${display}`;
-  g.fillText("WORFIX", 310, 192);
+  g.fillText("WORFIX", 250, 192);
 
   g.fillStyle = "#5a5246";
   g.font = `400 30px ${body}`;

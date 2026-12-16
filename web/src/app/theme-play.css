@@ -199,7 +199,7 @@ a.card:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--line); }
 @media (prefers-reduced-motion: reduce) { .enter > * { animation: none; } }
 
 /* ── logo ── */
-.logo-word { font-weight: 900; font-size: 19px; letter-spacing: 0.01em; }
+.logo-word { font-weight: 600; font-size: 17px; letter-spacing: 0.2em; margin-right: -0.2em; }
 .logo img { transition: transform 380ms var(--ease-spring); }
 @media (hover: hover) and (pointer: fine) { .logo:hover img { transform: rotate(-8deg) scale(1.06); } }
 

@@ -1,8 +1,9 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    WORFIX v17 — "ilova"
    Sayt ilova bilan bir xil tilga o'tadi: minimalistik oq-kulrang yuzalar, Onest shrifti,
-   to'q siyoh (#0F1D15) asosiy tugmalar va tanlangan holatlar, ohak (#D8F66A) urg'u,
-   barg yashili (#0B7A35) havolalar uchun. Tugmalar kapsula shaklida, "lab" soyalari yo'q.
+   to'q siyoh (#0C2414, logotip foni) asosiy tugmalar va tanlangan holatlar, ohak (#A3E635, logotipdagi ohak)
+   faqat to'q fonda urg'u, barg yashili (#2F7A22) havolalar uchun — oq fonda ohak xira ko'rinadi, shuning uchun u
+   oq yuzalarda matn/chiziq sifatida ishlatilmaydi. Tugmalar kapsula shaklida, "lab" soyalari yo'q.
    Mobil pastki menyu — ilovadagi kabi suzuvchi to'q kapsula.
    Eng oxirida yuklanadi, shuning uchun faqat o'zgaradigan narsalarni qayta belgilaydi.
    ───────────────────────────────────────────────────────────────────────────── */
@@ -22,20 +23,20 @@
   --text-2: #3f4c43;
   --muted: #6b776f;
 
-  --ink: #0f1d15;
-  --ink-2: #1f3527;
-  --lime: #d8f66a;
-  --on-ink: #d8f66a;
-  --brand-a: #0f1d15;
-  --brand-b: #1f3527;
+  --ink: #0c2414;
+  --ink-2: #163a22;
+  --lime: #a3e635;
+  --on-ink: #a3e635;
+  --brand-a: #0c2414;
+  --brand-b: #163a22;
 
-  --accent: #0b7a35;
-  --accent-hover: #096a2e;
+  --accent: #2f7a22;
+  --accent-hover: #27681c;
   --accent-lip: transparent;
   --on-accent: #ffffff;
-  --accent-soft: #e7f3eb;
-  --on-accent-soft: #0b7a35;
-  --leaf: #4daa27;
+  --accent-soft: #ecf6e2;
+  --on-accent-soft: #2f7a22;
+  --leaf: #439635;
 
   --shadow-1: 0 1px 2px rgb(14 26 18 / 0.05);
   --shadow-2: 0 18px 40px -18px rgb(14 26 18 / 0.25);
@@ -56,15 +57,15 @@
   --text: #eef4ef;
   --text-2: #b4c2b8;
   --muted: #84958a;
-  --ink: #d8f66a;
-  --ink-2: #c4e45a;
-  --on-ink: #0f1d15;
-  --brand-a: #d8f66a;
-  --brand-b: #c4e45a;
-  --accent: #7fd36a;
-  --accent-hover: #93e07f;
+  --ink: #a3e635;
+  --ink-2: #b4ec58;
+  --on-ink: #0c2414;
+  --brand-a: #a3e635;
+  --brand-b: #b4ec58;
+  --accent: #8fd65a;
+  --accent-hover: #a3e635;
   --accent-soft: #17301f;
-  --on-accent-soft: #b6f0a5;
+  --on-accent-soft: #c5ef63;
 }
 
 /* ── type ── */
@@ -121,14 +122,14 @@ h1, h2, h3, h4, .t-h1, .t-h2, .t-h3, .t-display { font-weight: 700; }
   :root:not(#_):not(#__) .tabbar {
     left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); height: 64px; padding: 7px;
     border: 1px solid rgb(255 255 255 / 0.08); border-radius: 999px; gap: 2px;
-    background: rgb(13 25 18 / 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    background: rgb(12 36 20 / 0.95); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     box-shadow: 0 16px 32px -10px rgb(4 18 10 / 0.55), 0 3px 8px rgb(4 18 10 / 0.25);
   }
   :root:not(#_):not(#__) .tabbar a { border-radius: 999px; margin: 0; color: rgb(255 255 255 / 0.66); font-weight: 600; transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out), flex-grow 320ms var(--ease-out); }
   :root:not(#_):not(#__) .tabbar a .nav-ico { background: transparent !important; box-shadow: none !important; transform: none !important; }
   :root:not(#_):not(#__) .tabbar a .nav-ico svg { color: rgb(255 255 255 / 0.66); }
-  :root:not(#_):not(#__) .tabbar a[aria-current="page"] { background: linear-gradient(135deg, #e6ff8a 0%, #d8f66a 45%, #a9d63a 100%); color: #0b3d1c; flex-grow: 1.6; box-shadow: 0 6px 18px -4px rgb(216 246 106 / 0.5); }
-  :root:not(#_):not(#__) .tabbar a[aria-current="page"] .nav-ico svg { color: #0b3d1c; }
+  :root:not(#_):not(#__) .tabbar a[aria-current="page"] { background: linear-gradient(135deg, #c5ef63 0%, #a3e635 50%, #7cc52c 100%); color: #0c2414; flex-grow: 1.6; box-shadow: 0 6px 18px -4px rgb(163 230 53 / 0.45); }
+  :root:not(#_):not(#__) .tabbar a[aria-current="page"] .nav-ico svg { color: #0c2414; }
 }
 
 /* ── kichik detallar ── */
@@ -145,17 +146,30 @@ h1, h2, h3, h4, .t-h1, .t-h2, .t-h3, .t-display { font-weight: 700; }
 
 /* ── bosh sahifa salomlashuvi: ilovadagi kabi to'q siyoh + harakatlanuvchi ohak yog'du ── */
 :root:not(#_):not(#__) .hello5 {
-  background: radial-gradient(60% 80% at 90% 0%, rgb(216 246 106 / 0.32), transparent 70%), radial-gradient(50% 70% at 0% 100%, rgb(20 184 166 / 0.25), transparent 70%), linear-gradient(135deg, #0f1d15, #1f3527);
+  background: radial-gradient(60% 80% at 90% 0%, rgb(163 230 53 / 0.30), transparent 70%), radial-gradient(50% 70% at 0% 100%, rgb(67 150 53 / 0.38), transparent 70%), linear-gradient(135deg, #0c2414, #163a22);
   background-size: 160% 160%, 160% 160%, 100% 100%; animation: wf-aurora 14s ease-in-out infinite alternate; box-shadow: 0 18px 40px -20px rgb(4 18 10 / 0.6);
 }
 @keyframes wf-aurora { from { background-position: 0% 0%, 100% 100%, 0 0; } to { background-position: 100% 60%, 0% 20%, 0 0; } }
 @media (prefers-reduced-motion: reduce) { :root:not(#_):not(#__) .hello5 { animation: none; } }
 :root:not(#_):not(#__) .hello5-level { background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.08); }
-:root:not(#_):not(#__) .hello5-level .bar > span { background: linear-gradient(90deg, #e6ff8a, #d8f66a); }
+:root:not(#_):not(#__) .hello5-level .bar > span { background: linear-gradient(90deg, #c5ef63, #a3e635); }
 :root:not(#_):not(#__) .hello5-chip { box-shadow: none; border-radius: 999px; font-weight: 700; }
-:root:not(#_):not(#__) .hello5-actions .btn-primary { background: #d8f66a; color: #0f1d15; }
+:root:not(#_):not(#__) .hello5-actions .btn-primary { background: #a3e635; color: #0c2414; }
 :root:not(#_):not(#__) .hello5-actions .btn-secondary { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.25); color: #fff; backdrop-filter: none; }
 @media (max-width: 899px) {
   :root:not(#_):not(#__) .tabbar a[aria-current="page"] { flex-grow: 2.4; }
   :root:not(#_):not(#__) .tabbar a[aria-current="page"] .count-badge { display: none; }
 }
+
+/* ── v18: yangi globus logotip — yuklanish ekrani logotip foniga (siyoh) o'tadi, shar o'z ranglarida ── */
+:root:not(#_):not(#__) .boot { background: radial-gradient(90% 70% at 50% 38%, #17402a 0%, #0c2414 62%, #081a0e 100%); }
+:root:not(#_):not(#__) .boot-mark { width: 132px; }
+:root:not(#_):not(#__) .boot-mark img { filter: drop-shadow(0 10px 26px rgb(163 230 53 / 0.28)); }
+:root:not(#_):not(#__) .boot-ring { background: conic-gradient(from 0deg, rgb(163 230 53 / 0) 0 55%, rgb(163 230 53 / 0.95) 100%) border-box; }
+:root:not(#_):not(#__) .boot-word { color: #f2f7ee; }
+:root:not(#_):not(#__) .boot-bar { background: rgb(163 230 53 / 0.18); }
+:root:not(#_):not(#__) .boot-bar span { background: #a3e635; }
+:root:not(#_):not(#__) .boot-leaves i { background: rgb(163 230 53 / 0.16); }
+:root:not(#_):not(#__) .boot-leaves i:nth-child(odd) { background: rgb(67 150 53 / 0.3); }
+:root:not(#_):not(#__) .app-lock-badge { width: 96px; height: 96px; border-radius: 28px; background: #0c2414; box-shadow: 0 12px 28px -12px rgb(12 36 20 / 0.6); }
+:root:not(#_):not(#__) .logo-word { font-weight: 600; letter-spacing: 0.2em; }

@@ -1,6 +1,6 @@
 // WORFIX service worker: lets the app install and open offline. Data always comes from the network.
-const STATIC = "worfix-static-v1";
-const PAGES = "worfix-pages-v1";
+const STATIC = "worfix-static-v2";
+const PAGES = "worfix-pages-v2";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => {

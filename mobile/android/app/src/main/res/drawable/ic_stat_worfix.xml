@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Monochrome notification icon: a leaf with a vein (white on transparent, tinted by the system) -->
+<!-- Monochrome notification icon: the WORFIX globe with its three wave cuts (white on transparent, tinted by the system) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M20.6,3.2c-11.4,0.4 -17.1,6.6 -17.1,15.3c0,0.7 0.1,1.4 0.2,2l1.7,-1.7c3.4,-3.5 6.5,-6.4 9.6,-8.6c-2.9,2.7 -5.8,5.9 -8.6,9.5C14.9,21.4 20.6,15.6 20.6,3.2z" />
+    <group android:translateX="12" android:translateY="12" android:scaleX="0.1" android:scaleY="0.1">
+        <clip-path android:pathData="M-100,0a100,100 0 1,0 200,0a100,100 0 1,0 -200,0z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M-125 -33.47C-21.08 -19.74 -40.69 -128.66 125 -64.84L125 -140L-125 -140Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M-125 -17.03C-2.68 -5.11 -32.4 -107.16 125 -59.66L125 -28C17.76 -112.78 -19.94 77.96 -125 8.99Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M-125 21.35C-19.18 107 19.32 -90.11 125 -15.43L125 24.23C17.37 -35.06 39.58 105.13 -125 81.48Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M-125 77.95C62.14 138.6 21.73 -29.02 125 45.72L125 140L-125 140Z" />
+    </group>
 </vector>

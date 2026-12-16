@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <title>WORFIX</title>
 <style>
-  :root { --bg:#f4f8f1; --ink:#14251b; --muted:#5d6f63; --card:#fff; --accent:#1fa84a; --lip:#13803a; --sky:#3b9cf0; --sun:#ffc531; --coral:#ff6f59; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0e1915; --ink:#e9f3ec; --muted:#9cb0a3; --card:#16241e; } }
+  :root { --bg:#f4f8f1; --ink:#14251b; --muted:#5d6f63; --card:#fff; --accent:#439635; --btn:#0C2414; --on-btn:#A3E635; --sky:#3b9cf0; --sun:#ffc531; --coral:#ff6f59; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e1915; --ink:#e9f3ec; --muted:#9cb0a3; --card:#16241e; --btn:#A3E635; --on-btn:#0C2414; } }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body { min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
@@ -24,9 +24,9 @@
   .dot.c { background: var(--coral); right: 18px; bottom: 14px; animation-delay: 1s; }
   h1 { font-size: 24px; line-height: 1.2; margin: 0 0 8px; font-weight: 900; }
   p { margin: 0; color: var(--muted); }
-  button { margin-top: 24px; height: 52px; padding: 0 28px; border: 0; border-radius: 16px; background: var(--accent); color: #fff;
-    font: inherit; font-weight: 800; box-shadow: 0 4px 0 var(--lip); transition: transform .12s ease, box-shadow .12s ease; }
-  button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--lip); }
+  button { margin-top: 24px; height: 52px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--btn); color: var(--on-btn);
+    font: inherit; font-weight: 800; transition: transform .12s ease; }
+  button:active { transform: scale(.97); }
   .wait { margin-top: 16px; font-size: 14px; color: var(--muted); min-height: 21px; }
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes bob { 50% { transform: translateY(-8px); } }

@@ -15,9 +15,12 @@ import "./theme-app.css";
 import { SEASON_SCRIPT } from "@/lib/season/winter";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://worfix.uz"),
   title: { default: "WORFIX — ko'ngillilik, tasdiqlangan natija bilan", template: "%s · WORFIX" },
   description: "Atrofingizdagi haqiqiy ko'ngillilik missiyalari: bajaring, surat va GPS bilan isbotlang, XP, Fixcoin va sertifikat oling.",
-  icons: { icon: "/worfix-logo.svg", apple: "/icons/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/worfix-logo.svg", type: "image/svg+xml" }], apple: "/icons/apple-touch-icon.png" },
+  openGraph: { siteName: "WORFIX", type: "website", locale: "uz_UZ" },
+  twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: "WORFIX", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };

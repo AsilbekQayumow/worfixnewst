@@ -45,7 +45,7 @@ function TelegramReturn() {
   return (
     <div className="signin stack g24" style={{ textAlign: "center" }}>
       <div className="signin-head">
-        <img src="/worfix-logo.svg" alt="" width={112} height={60} className="signin-mark" />
+        <img src="/worfix-logo.svg" alt="" width={72} height={72} className="signin-mark" />
       </div>
       {error ? (
         <>

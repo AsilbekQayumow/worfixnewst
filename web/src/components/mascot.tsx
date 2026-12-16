@@ -1,5 +1,5 @@
 /**
- * v10: the WORFIX mascot in 2D — the same character as the 3D avatar (white round head, green cap with the W and a leaf,
+ * v10: the WORFIX mascot in 2D — the same character as the 3D avatar (white round head, green cap with the WORFIX globe,
  * dark green hoodie, lime cuffs and hem, backpack, cargo trousers, white sneakers), drawn as one SVG with a few poses
  * for the home page, empty screens and errors. No images to download; it follows the theme only through its frame.
  */
@@ -20,13 +20,23 @@ function Limb({ d, color = SLEEVE, w = 17 }: { d: string; color?: string; w?: nu
 }
 const Hand = ({ x, y, r = 10 }: { x: number; y: number; r?: number }) => <circle cx={x} cy={y} r={r} fill={WHITE} stroke={INK} strokeWidth={2.5} />;
 const Cuff = ({ x, y, a = 0 }: { x: number; y: number; a?: number }) => <rect x={x - 10} y={y - 4} width={20} height={8} rx={4} fill={LIME} stroke={INK} strokeWidth={2} transform={`rotate(${a} ${x} ${y})`} />;
-/** The W with its leaf (white letter, lime leaf), at (x, y), scale s. */
-const Logo = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => (
-  <g transform={`translate(${x} ${y}) scale(${s})`}>
-    <path d="M-13 -8 L-8 8 L-3 -2 L2 8 L7 -8" fill="none" stroke={WHITE} strokeWidth={4.6} strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M6 -6 C 8 -13, 15 -15, 19 -14 C 18 -9, 13 -5, 6 -6 Z" fill={LIME} stroke={INK} strokeWidth={0.8} />
-  </g>
-);
+/** The WORFIX globe (lime bands, ink cuts), at (x, y), scale s — the same four bands as public/worfix-logo.svg. */
+const GLOBE = [
+  "M-125 -33.47C-21.08 -19.74 -40.69 -128.66 125 -64.84L125 -140L-125 -140Z",
+  "M-125 -17.03C-2.68 -5.11 -32.4 -107.16 125 -59.66L125 -28C17.76 -112.78 -19.94 77.96 -125 8.99Z",
+  "M-125 21.35C-19.18 107 19.32 -90.11 125 -15.43L125 24.23C17.37 -35.06 39.58 105.13 -125 81.48Z",
+  "M-125 77.95C62.14 138.6 21.73 -29.02 125 45.72L125 140L-125 140Z",
+];
+const Logo = ({ x, y, s = 1 }: { x: number; y: number; s?: number }) => {
+  const id = `wfx-globe-${x}-${y}`;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s * 0.1})`}>
+      <defs><clipPath id={id}><circle r={100} /></clipPath></defs>
+      <circle r={100} fill={INK} stroke={INK} strokeWidth={22} />
+      <g clipPath={`url(#${id})`}>{GLOBE.map((d) => <path key={d} d={d} fill={LIME} />)}</g>
+    </g>
+  );
+};
 
 export function Mascot({ pose = "thumbs", size = 160, className, style, title }: { pose?: MascotPose; size?: number; className?: string; style?: CSSProperties; title?: string }) {
   const eyesClosed = pose === "sleep";
