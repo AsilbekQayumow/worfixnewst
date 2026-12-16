@@ -35,7 +35,8 @@ html::before {
   top: -14vh;
   background:
     linear-gradient(180deg, transparent 0%, rgb(var(--lv-teal) / calc(var(--lv-a) * .9)) 38%, rgb(var(--lv-lime) / calc(var(--lv-a) * 1.1)) 52%, transparent 78%),
-    linear-gradient(90deg, transparent 0%, rgb(var(--lv-violet) / calc(var(--lv-a) * .55)) 30%, transparent 46%, rgb(var(--lv-sky) / calc(var(--lv-a) * .6)) 70%, transparent 90%);
+    radial-gradient(30% 32% at 32% 52%, rgb(var(--lv-violet) / calc(var(--lv-a) * .55)), transparent 70%),
+    radial-gradient(28% 30% at 70% 50%, rgb(var(--lv-sky) / calc(var(--lv-a) * .6)), transparent 70%);
   -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 9%, rgb(0 0 0 / .35) 13%, #000 18%);
   mask-image: repeating-linear-gradient(90deg, #000 0 9%, rgb(0 0 0 / .35) 13%, #000 18%);
   animation: lv-wave-a 19s ease-in-out infinite alternate;
