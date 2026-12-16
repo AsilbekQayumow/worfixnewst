@@ -61,6 +61,7 @@ for (const [sz, w, h, mobile] of SIZES) for (const theme of ["light", "dark"]) f
     try {
       await p.goto(B + path, { waitUntil: "domcontentloaded" });
       await p.waitForTimeout(path.includes("map") ? 6000 : 2500);
+      await p.evaluate(async () => { const h = document.documentElement.scrollHeight; for (let y = 0; y < h; y += innerHeight * 0.7) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 180)); } scrollTo(0, 0); await new Promise((r) => setTimeout(r, 400)); });
       const low = await p.evaluate(contrast);
       await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: !path.includes("map") && !path.includes("chat") });
       report.push({ name, errors: [...errs], low });
