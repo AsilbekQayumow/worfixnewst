@@ -1,0 +1,1144 @@
+[
+ {
+  "name": "m-light-public-home",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-public-missions",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-public-organizations",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-public-contact",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-public-verify",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-public-login",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)",
+   "3.78 span. \"Telegram orqali kirish\" rgb(255, 255, 255) on rgb(22,138,205)"
+  ]
+ },
+ {
+  "name": "m-light-public-register",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)",
+   "3.78 span. \"Telegram orqali kirish\" rgb(255, 255, 255) on rgb(22,138,205)"
+  ]
+ },
+ {
+  "name": "m-light-public-forgot-password",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_map",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)",
+   "4.43 span.mapx-dock-border \"⚔\" rgb(192, 53, 59) on rgb(236,230,216)",
+   "4.43 span.mapx-dock-border \"⚔\" rgb(192, 53, 59) on rgb(236,230,216)",
+   "4.02 strong.t-small \"Hududingiz qisqarmoqda\" rgb(165, 106, 0) on rgb(255,241,207)",
+   "4.30 span.in-area \"Hududingizda\" rgb(47, 122, 34) on rgb(236,230,216)",
+   "4.30 span.in-area \"Hududingizda\" rgb(47, 122, 34) on rgb(236,230,216)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_missions",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_explore",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_friends",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_groups",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)",
+   "4.06 button.btn \"Guruhdan chiqish\" rgb(229, 67, 42) on rgb(255,255,255)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_chat",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_chat_tab_play",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_chat_tab_groups",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_rooms",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_notifications",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_profile",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_rating",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_settings",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_shop",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_signals",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_diary",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_play",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_wrapped",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_flags",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_newyear",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_onboarding",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_people",
+  "errors": [
+   "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_search",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-volunteer-app_emergency",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-organization-org",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-organization-org_missions",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-organization-org_missions_new",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-organization-org_review",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-organization-org_profile",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-organization-org_settings",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-organization-org_volunteers",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-organization-org_chat",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-organization-org_notifications",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-admin-admin",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-admin-admin_tab_moderation_sub_reports",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-admin-admin_chat",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-light-admin-admin_settings",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "m-dark-public-home",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-public-missions",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-public-organizations",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-public-contact",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-public-verify",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-public-login",
+  "errors": [],
+  "low": [
+   "3.78 span. \"Telegram orqali kirish\" rgb(255, 255, 255) on rgb(22,138,205)"
+  ]
+ },
+ {
+  "name": "m-dark-public-register",
+  "errors": [],
+  "low": [
+   "3.78 span. \"Telegram orqali kirish\" rgb(255, 255, 255) on rgb(22,138,205)"
+  ]
+ },
+ {
+  "name": "m-dark-public-forgot-password",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_map",
+  "errors": [],
+  "low": [
+   "4.30 span.mapx-dock-border \"⚔\" rgb(229, 72, 77) on rgb(31,29,25)",
+   "4.30 span.mapx-dock-border \"⚔\" rgb(229, 72, 77) on rgb(31,29,25)"
+  ]
+ },
+ {
+  "name": "m-dark-volunteer-app_missions",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_explore",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_friends",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_groups",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_chat",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_chat_tab_play",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_chat_tab_groups",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_rooms",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_notifications",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_profile",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_rating",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_settings",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_shop",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_signals",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_diary",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_play",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_wrapped",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_flags",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_newyear",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_onboarding",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_people",
+  "errors": [
+   "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_search",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-volunteer-app_emergency",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-organization-org",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-organization-org_missions",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-organization-org_missions_new",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-organization-org_review",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-organization-org_profile",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-organization-org_settings",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-organization-org_volunteers",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-organization-org_chat",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-organization-org_notifications",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-admin-admin",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-admin-admin_tab_moderation_sub_reports",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-admin-admin_chat",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "m-dark-admin-admin_settings",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-light-public-home",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-public-missions",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-public-organizations",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-public-contact",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-public-verify",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-public-login",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)",
+   "3.78 span. \"Telegram orqali kirish\" rgb(255, 255, 255) on rgb(22,138,205)"
+  ]
+ },
+ {
+  "name": "d-light-public-register",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)",
+   "3.78 span. \"Telegram orqali kirish\" rgb(255, 255, 255) on rgb(22,138,205)"
+  ]
+ },
+ {
+  "name": "d-light-public-forgot-password",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_map",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)",
+   "4.43 span.mapx-dock-border \"⚔\" rgb(192, 53, 59) on rgb(236,230,216)",
+   "4.43 span.mapx-dock-border \"⚔\" rgb(192, 53, 59) on rgb(236,230,216)",
+   "4.02 strong.t-small \"Hududingiz qisqarmoqda\" rgb(165, 106, 0) on rgb(255,241,207)",
+   "4.30 span.in-area \"Hududingizda\" rgb(47, 122, 34) on rgb(236,230,216)",
+   "4.30 span.in-area \"Hududingizda\" rgb(47, 122, 34) on rgb(236,230,216)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_missions",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_explore",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_friends",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_groups",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)",
+   "4.06 button.btn \"Guruhdan chiqish\" rgb(229, 67, 42) on rgb(255,255,255)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_chat",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_chat_tab_play",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_chat_tab_groups",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_rooms",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_notifications",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_profile",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_rating",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_settings",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_shop",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_signals",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_diary",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_play",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_wrapped",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_flags",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_newyear",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_onboarding",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_people",
+  "errors": [
+   "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_search",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-volunteer-app_emergency",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-organization-org",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-organization-org_missions",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-organization-org_missions_new",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-organization-org_review",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-organization-org_profile",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-organization-org_settings",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-organization-org_volunteers",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-organization-org_chat",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-organization-org_notifications",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-admin-admin",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-admin-admin_tab_moderation_sub_reports",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-admin-admin_chat",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-light-admin-admin_settings",
+  "errors": [],
+  "low": [
+   "4.02 div.demo-banner \"Demo rejim: ma’lumotlar faqat \" rgb(165, 106, 0) on rgb(255,241,207)"
+  ]
+ },
+ {
+  "name": "d-dark-public-home",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-public-missions",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-public-organizations",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-public-contact",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-public-verify",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-public-login",
+  "errors": [],
+  "low": [
+   "3.78 span. \"Telegram orqali kirish\" rgb(255, 255, 255) on rgb(22,138,205)"
+  ]
+ },
+ {
+  "name": "d-dark-public-register",
+  "errors": [],
+  "low": [
+   "3.78 span. \"Telegram orqali kirish\" rgb(255, 255, 255) on rgb(22,138,205)"
+  ]
+ },
+ {
+  "name": "d-dark-public-forgot-password",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_map",
+  "errors": [],
+  "low": [
+   "4.30 span.mapx-dock-border \"⚔\" rgb(229, 72, 77) on rgb(31,29,25)",
+   "4.30 span.mapx-dock-border \"⚔\" rgb(229, 72, 77) on rgb(31,29,25)"
+  ]
+ },
+ {
+  "name": "d-dark-volunteer-app_missions",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_explore",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_friends",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_groups",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_chat",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_chat_tab_play",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_chat_tab_groups",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_rooms",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_notifications",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_profile",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_rating",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_settings",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_shop",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_signals",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_diary",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_play",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_wrapped",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_flags",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_newyear",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_onboarding",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_people",
+  "errors": [
+   "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_search",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-volunteer-app_emergency",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-organization-org",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-organization-org_missions",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-organization-org_missions_new",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-organization-org_review",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-organization-org_profile",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-organization-org_settings",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-organization-org_volunteers",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-organization-org_chat",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-organization-org_notifications",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-admin-admin",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-admin-admin_tab_moderation_sub_reports",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-admin-admin_chat",
+  "errors": [],
+  "low": []
+ },
+ {
+  "name": "d-dark-admin-admin_settings",
+  "errors": [],
+  "low": []
+ }
+]
