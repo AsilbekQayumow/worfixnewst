@@ -144,7 +144,7 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      {(!missions.data || open.length > 0) && <section className="container section5">
+      {!missions.error && (!missions.data || open.length > 0) && <section className="container section5">
         <Reveal className="row between wrap g12" style={{ marginBottom: 20 }}>
           <div className="stack g8"><span className="eyebrow">{t("ld.nearEyebrow")}</span><h2 className="t-h1">{t("home.upcoming")}</h2></div>
           <ButtonLink href="/missions" variant="secondary">{t("home.allMissions")} <Icon name="arrowRight" size={16} /></ButtonLink>
