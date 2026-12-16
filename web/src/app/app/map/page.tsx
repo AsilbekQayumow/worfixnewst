@@ -27,8 +27,8 @@ import { PixelFlagEditor } from "@/components/pixel-flag";
 import { readFlag } from "@/lib/game/pixel-flag";
 import { Checkbox } from "@/components/ui";
 import { SeasonShare } from "@/components/season-share";
-import { Mascot, type MascotPose } from "@/components/mascot";
 import { isOfflineError, savePendingWalk } from "@/components/pending-walk";
+import { CaptureShow, type CaptureShowData } from "@/components/capture-show";
 
 type Data = NonNullable<Awaited<ReturnType<typeof api.territoryMap>>>;
 type Capture = Awaited<ReturnType<typeof api.captureTerritory>>;
@@ -99,6 +99,8 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   const [replay, setReplay] = useState(false);
   const [focus, setFocus] = useState<{ point: GeoPoint; zoom?: number; key: string } | null>(null);
   const [result, setResult] = useState<Capture | null>(null);
+  // v20: the capture plays full screen first, then the result card opens
+  const [show, setShow] = useState<{ data: CaptureShowData; r: Capture } | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -242,7 +244,7 @@ function TerritoryGame({ onList }: { onList: () => void }) {
   const [gone, setGone] = useState<Set<string>>(() => { try { return new Set<string>(JSON.parse(localStorage.getItem("worfix.gone") ?? "[]")); } catch { return new Set<string>(); } });
   const markGone = (id: string) => setGone((s) => { const n = new Set(s).add(id); try { localStorage.setItem("worfix.gone", JSON.stringify([...n].slice(-300))); } catch { /* private mode */ } return n; });
   const spawns: MapSpawn[] = useMemo(() => (game.data ? [
-    ...game.data.chests.filter((c) => !gone.has(c.id)).map((c) => ({ id: c.id, kind: c.kind, at: c.at, opened: c.opened })),
+    ...game.data.chests.filter((c) => !c.opened && !gone.has(c.id)).map((c) => ({ id: c.id, kind: c.kind, at: c.at, opened: c.opened })),
     ...game.data.events.filter((e) => !e.opened && !gone.has(e.id)).map((e) => ({ id: e.id, kind: e.kind, at: e.at, opened: false, event: true })),
   ] : []), [game.data, gone]);
   const [quiz, setQuiz] = useState<QuizAsk | null>(null);
@@ -316,15 +318,19 @@ function TerritoryGame({ onList }: { onList: () => void }) {
         toast(t("pw.saved"));
         return;
       }
-      setResult(r);
       if (r.ok) {
         gps.reset();
-        if (r.takenFrom.length) setTaken(before.flatMap((a) => { const part = overlapShape(a.shape, r.shape); return part ? [{ shape: part, color: a.color }] : []; }));
+        const pieces = r.takenFrom.length ? before.flatMap((a) => { const part = overlapShape(a.shape, r.shape); return part ? [{ shape: part, color: a.color }] : []; }) : [];
+        if (pieces.length) setTaken(pieces);
         setFlash(r.shape);
         buzz(40);
-        window.setTimeout(() => celebrate(null, 120), 350);
-      } else if (r.error !== "not_closed") gps.reset();
-      else gps.pause();
+        setShow({ r, data: { shape: r.shape, color: myColor, gainedM2: r.gainedM2, areaM2: r.areaM2, takenFrom: r.takenFrom, taken: pieces, revenge: r.revenge, flagsDown: r.flagsDown, fortsTaken: r.fortsTaken } });
+        window.setTimeout(() => celebrate(null, r.takenFrom.length ? 200 : 140), 900);
+      } else {
+        setResult(r);
+        if (r.error !== "not_closed") gps.reset();
+        else gps.pause();
+      }
     } catch (e) {
       toast(errText(e), "error");
     } finally {
@@ -636,6 +642,7 @@ function TerritoryGame({ onList }: { onList: () => void }) {
         ) : null}
       </Dialog>
 
+      {show && <CaptureShow data={show.data} onDone={() => { const r = show.r; setShow(null); setResult(r); }} />}
       <MapTutorial open={intro} onClose={() => { setIntro(false); try { localStorage.setItem(INTRO_KEY, "1"); } catch { /* ignore */ } }} />
       {me === null && null}
     </div>
@@ -643,8 +650,8 @@ function TerritoryGame({ onList }: { onList: () => void }) {
 }
 
 /** v12: the territory game in four cards, one at a time — walk a loop, fly a flag, take it back, the rules. */
-const TUTORIAL: { pose: MascotPose; icon: Parameters<typeof Icon>[0]["name"] }[] = [
-  { pose: "map", icon: "footprints" }, { pose: "plant", icon: "flag" }, { pose: "cheer", icon: "zap" }, { pose: "think", icon: "shield" },
+const TUTORIAL: { icon: Parameters<typeof Icon>[0]["name"] }[] = [
+  { icon: "footprints" }, { icon: "flag" }, { icon: "zap" }, { icon: "shield" },
 ];
 function MapTutorial({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useI18n();
@@ -660,7 +667,7 @@ function MapTutorial({ open, onClose }: { open: boolean; onClose: () => void }) 
       </div>
     }>
       <div className="tut" key={i}>
-        <div className="tut-art" aria-hidden><Mascot pose={c.pose} size={120} /><span className="tut-badge"><Icon name={c.icon} size={20} /></span></div>
+        <div className="tut-art" aria-hidden><span className="tut-orb"><Icon name={c.icon} size={52} /></span></div>
         <h3 className="t-h3">{t(`tut.${i + 1}t`)}</h3>
         <p className="secondary">{t(`tut.${i + 1}b`)}</p>
         <ul className="tut-points">

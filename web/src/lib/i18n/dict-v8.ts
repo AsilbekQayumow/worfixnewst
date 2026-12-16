@@ -94,13 +94,7 @@ export const R8: Record<string, T> = {
   "gd.all": ["Hammasini bajardingiz — siz haqiqiy Qorbobo yordamchisisiz!", "Всё сделано — вы настоящий помощник Деда Мороза!", "All done — you're a true helper of Santa!"],
   "gd.find": ["Qishki missiyalarni topish", "Найти зимние миссии", "Find winter missions"],
 
-  // festive variants of existing text ("@w" = used while the season is on)
-  "cs.common@w": ["Sovg'a qutisi", "Подарок", "Gift box"], "cs.quiz@w": ["Savolli sovg'a", "Подарок с вопросом", "Quiz gift"],
-  "cs.rare@w": ["Kamyob sovg'a", "Редкий подарок", "Rare gift"], "cs.legendary@w": ["Qorboboning katta sovg'asi", "Большой подарок Деда Мороза", "Santa's big gift"],
-  "cs.opened@w": ["Bu sovg'ani ochgansiz", "Этот подарок вы уже открыли", "You've opened this gift"],
-  "cs.needGps@w": ["Sovg'ani ochish uchun joylashuvni yoqing", "Включите геолокацию, чтобы открыть подарок", "Turn on location to open gifts"],
-  "cs.far@w": ["Sovg'agacha {d} — yaqinroq boring", "До подарка {d} — подойдите ближе", "The gift is {d} away — get closer"],
-  "g.daily.title@w": ["Kunlik sovg'a", "Ежедневный подарок", "Daily gift"], "g.daily.done@w": ["Bugungi sovg'a ochildi", "Сегодняшний подарок открыт", "Today's gift is open"],
+  // festive variants of existing text ("@w" = used while the season is on); chests stay chests in winter
   "auth.loginTitle@w": ["Bayramga xush kelibsiz!", "С праздником, добро пожаловать!", "Welcome to the celebration!"],
   "auth.loginSub@w": ["Username va parolingiz bilan kiring — sovg'alar sizni kutmoqda", "Войдите по имени и паролю — подарки уже ждут", "Sign in with your username and password — the gifts are waiting"],
   "auth.registerSub@w": ["Yangi yilni yaxshilik bilan boshlang: ro'yxatdan o'ting va sovg'alarni yig'ing", "Начните Новый год с добра: зарегистрируйтесь и собирайте подарки", "Start the New Year with a good deed: sign up and collect gifts"],

@@ -55,13 +55,23 @@ export function SignInButtons({ next, onError }: { next?: string | null; onError
   const after = useAfterSignIn(next);
   const [busy, setBusy] = useState<"tg" | "g" | null>(null);
   const [botId, setBotId] = useState<number | null | undefined>(undefined);
+  const [oidc, setOidc] = useState(false);
   useEffect(() => {
     if (!FIREBASE) { setBotId(null); return; }
-    fetch("/.netlify/functions/telegram-config").then((r) => (r.ok ? r.json() : null)).then((j: { botId?: number } | null) => setBotId(j?.botId ?? null)).catch(() => setBotId(null));
+    fetch("/.netlify/functions/telegram-config").then((r) => (r.ok ? r.json() : null))
+      .then((j: { botId?: number; oidc?: boolean } | null) => { setBotId(j?.botId ?? null); setOidc(Boolean(j?.oidc)); }).catch(() => setBotId(null));
   }, []);
   const tg = () => {
     onError(null);
     if (!FIREBASE) { onError(t("e.tgDemo")); return; }
+    // v17: the new Telegram login (like Mutolaa): Telegram asks to confirm in the app, the site gets name, photo, phone
+    if (oidc) {
+      setBusy("tg");
+      const q = new URLSearchParams({ lang });
+      if (next && next.startsWith("/") && !next.startsWith("//")) q.set("next", next);
+      window.location.href = `/.netlify/functions/telegram-start?${q}`;
+      return;
+    }
     if (!botId) { onError(t("e.tgOff")); return; }
     setBusy("tg");
     window.location.href = telegramUrl(botId, next);
@@ -77,6 +87,7 @@ export function SignInButtons({ next, onError }: { next?: string | null; onError
       <button type="button" className="sso sso-tg" onClick={tg} disabled={busy !== null} aria-busy={busy === "tg" || undefined}>
         <TelegramMark /><span>{t("in.telegram")}</span>
       </button>
+      {busy === "tg" && <p className="t-small secondary" style={{ textAlign: "center", margin: 0 }}>{t("in.tgHint")}</p>}
       <button type="button" className="sso sso-g" onClick={() => void google()} disabled={busy !== null} aria-busy={busy === "g" || undefined}>
         <GoogleG /><span>{t("in.google")}</span>
       </button>

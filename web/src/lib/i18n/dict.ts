@@ -11,6 +11,7 @@ import { R13 } from "./dict-v13";
 import { R14 } from "./dict-v14";
 import { R15 } from "./dict-v15";
 import { R16 } from "./dict-v16";
+import { R17 } from "./dict-v17";
 
 /** [O‘zbekcha, Русский, English] */
 type Row = [string, string, string];
@@ -1080,7 +1081,7 @@ const R: Record<string, Row> = {
   "ai.noPlaces": ["Yaqin atrofda xaritada belgilangan ochiq joy topilmadi", "Рядом не нашлось отмеченных на карте мест", "No mapped public places were found nearby"],
 };
 
-Object.assign(R, R3, R31, R32, R5, R6, R7, R8, R10, R13, R14, R15, R16);
+Object.assign(R, R3, R31, R32, R5, R6, R7, R8, R10, R13, R14, R15, R16, R17);
 
 function build(i: 0 | 1 | 2): Record<string, string> {
   const out: Record<string, string> = {};

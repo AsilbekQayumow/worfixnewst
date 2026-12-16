@@ -21,7 +21,6 @@ import { api, isVerifiedAccount } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 import { api7 } from "@/lib/store/api7";
 import { GameHomeCard } from "@/components/game";
-import { Mascot } from "@/components/mascot";
 import { PixelFlagArt } from "@/components/pixel-flag";
 import { NewYearCountdown } from "@/components/winter/countdown";
 import { NewYearHub } from "@/components/winter/hub";
@@ -65,7 +64,6 @@ export default function Home() {
           <Link href="/app/shop" className="hello5-chip" style={{ ["--tone" as string]: "var(--sun)" }}><Coins value={f.num(me.points)} size={18} /><span>Fixcoin</span></Link>
           <Link href="/app/profile?tab=achievements" className="hello5-chip" style={{ ["--tone" as string]: "var(--berry)" }}><Icon name="award" size={20} /><b className="num">{d?.unlocked ?? "·"}</b><span>{t("h5.badges")}</span></Link>
         </div>
-        <Mascot pose="wave" size={118} className="hello5-mascot" />
         <div className="hello5-actions">
           <ButtonLink href="/app/missions?agent=1" variant="primary" icon="radar">{t("home.app.agent")}</ButtonLink>
           <ButtonLink href="/app/signals?new=1" variant="secondary" icon="zap">{t("sg.call")}</ButtonLink>

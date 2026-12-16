@@ -51,8 +51,9 @@ export function usernameFrom(d: Pick<TelegramAuth, "username" | "first_name" | "
 
 export async function handleTelegramConfig(): Promise<Response> {
   const t = TOKEN();
-  if (!t) return json({ error: "tg.off" }, 503);
-  return json({ botId: Number(t.split(":")[0]) || null, bot: process.env.TELEGRAM_BOT_NAME ?? "worfix_bot" });
+  const oidc = Boolean((process.env.TELEGRAM_CLIENT_ID ?? "").trim() && (process.env.TELEGRAM_CLIENT_SECRET ?? "").trim());
+  if (!t && !oidc) return json({ error: "tg.off" }, 503);
+  return json({ botId: Number(t.split(":")[0]) || null, bot: process.env.TELEGRAM_BOT_NAME ?? "worfix_bot", oidc });
 }
 
 export async function handleTelegramLogin(req: Request): Promise<Response> {
@@ -64,29 +65,46 @@ export async function handleTelegramLogin(req: Request): Promise<Response> {
   const { lang, ...data } = body;
   if (!(await checkTelegramAuth(data, TOKEN()))) return json({ error: "e.tgBad" }, 403);
 
+  const r = await openTelegramAccount({ id: data.id, firstName: data.first_name, lastName: data.last_name, username: data.username, lang });
+  if ("error" in r) return json({ error: r.error }, 403);
+  const token = await createCustomToken(adminAccount()!, r.uid);
+  return json({ token, created: r.created });
+}
+
+export interface TelegramPerson {
+  id: number | string; firstName?: string; lastName?: string; username?: string; photo?: string | null; phone?: string | null; lang?: string;
+}
+
+/**
+ * The account a Telegram person signs in to: the one that already linked this Telegram (telegramId /
+ * telegramChatId), else a new volunteer "tg<id>". A phone number Telegram confirmed fills an empty phone.
+ */
+export async function openTelegramAccount(p: TelegramPerson): Promise<{ uid: string; created: boolean } | { error: string }> {
   const db = adminDb();
-  const tgId = String(data.id);
-  const chatId = Number(data.id);
+  const tgId = String(p.id);
+  const chatId = Number(p.id);
+  const phone = p.phone ? (p.phone.startsWith("+") ? p.phone : `+${p.phone}`).replace(/[^+\d]/g, "").slice(0, 16) : "";
+  const photo = p.photo && /^https:\/\//.test(p.photo) ? p.photo.slice(0, 500) : null;
   let uid: string | null = null;
-  // 1) an account that already linked this Telegram
   for (const q of [db.collection("users").where("telegramId", "==", tgId), db.collection("users").where("telegramChatId", "==", chatId)]) {
     const snap = await q.limit(1).get();
     if (snap.docs[0]) { uid = snap.docs[0].id; break; }
   }
   let created = false;
   if (uid) {
-    const u = (await db.doc(`users/${uid}`).get()).data() as { status?: string; telegramId?: string | null } | undefined;
-    if (u?.status === "suspended") return json({ error: "e.suspended" }, 403);
-    if (u && u.status !== "active") return json({ error: "e.badLogin" }, 403);
+    const u = (await db.doc(`users/${uid}`).get()).data() as { status?: string; telegramId?: string | null; phone?: string; avatar?: string | null } | undefined;
+    if (u?.status === "suspended") return { error: "e.suspended" };
+    if (u && u.status !== "active") return { error: "e.badLogin" };
     const patch: Record<string, unknown> = { lastLogin: new Date().toISOString() };
     if (!u?.telegramId) patch.telegramId = tgId;
+    if (phone && !u?.phone) { patch.phone = phone; patch.phoneVerified = true; }
+    if (photo && !u?.avatar) patch.avatar = photo;
     await db.doc(`users/${uid}`).update(patch);
   } else {
-    // 2) a new volunteer
     uid = `tg${tgId}`;
     const existing = (await db.doc(`users/${uid}`).get()).data();
     if (!existing) {
-      const base = usernameFrom(data);
+      const base = usernameFrom({ id: p.id, username: p.username, first_name: p.firstName });
       let username = base;
       for (let i = 0; i < 6; i++) {
         const taken = await db.collection("users").where("username", "==", username).limit(1).get();
@@ -94,18 +112,17 @@ export async function handleTelegramLogin(req: Request): Promise<Response> {
         username = `${base.slice(0, 16)}${Math.floor(100 + Math.random() * 9000)}`;
       }
       const t = new Date().toISOString();
-      const fullName = [data.first_name, data.last_name].filter(Boolean).join(" ").trim().slice(0, 80) || username;
+      const fullName = [p.firstName, p.lastName].filter(Boolean).join(" ").trim().slice(0, 80) || username;
       await db.doc(`users/${uid}`).set({
         id: uid, email: "", emailVerified: false, fullName, username,
-        avatar: null, bio: "", country: "", province: "", city: "", feedVisible: true, languages: [], skills: [], interests: [], level: 1, xp: 0,
+        avatar: photo, bio: "", country: "", province: "", city: "", feedVisible: true, languages: [], skills: [], interests: [], level: 1, xp: 0,
         points: 0, trustScore: 50, reputation: 0, streak: 0, lastApprovedDay: null, totalVolunteerHours: 0, totalImpact: 0, impact: {},
         onboarded: false, organizationId: null, role: "volunteer", status: "active", createdAt: t, updatedAt: t,
-        lastLogin: t, language: lang === "ru" || lang === "en" ? lang : "uz", privacy: "public", phone: "", birthYear: null,
+        lastLogin: t, language: p.lang === "ru" || p.lang === "en" ? p.lang : "uz", privacy: "public", phone, phoneVerified: Boolean(phone), birthYear: null,
         telegramId: tgId, telegramChatId: chatId, source: "telegram",
       });
       created = true;
     }
   }
-  const token = await createCustomToken(adminAccount()!, uid);
-  return json({ token, created });
+  return { uid, created };
 }

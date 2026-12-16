@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { api, REACTIONS } from "@/lib/store/api";
+import { api } from "@/lib/store/api";
+import { ReactionBurst, ReactionPicker } from "./reaction-picker";
 import { cg, HANDLE_RE, isMuted, markSeen, roomLink, ROOM_MAX, roomUnread, setMuted, useJoinRequests, useMarks, useMyRooms, usePeople, useRoom, useRoomMessages, type Room, type RoomMessage } from "@/lib/store/cgroups";
 import { useApi } from "@/lib/store/hooks";
 import { sendTyping, useTyping } from "@/lib/store/presence";
@@ -221,6 +222,7 @@ function RoomThread({ id }: { id: string }) {
   const [text, setText] = useState("");
   const [mode, setMode] = useState<Mode>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [burst, setBurst] = useState<{ id: string; e: string; k: number } | null>(null);
   const [searching, setSearching] = useState(false);
   const [needle, setNeedle] = useState("");
   const [info, setInfo] = useState(false);
@@ -291,6 +293,7 @@ function RoomThread({ id }: { id: string }) {
           const time = new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
           return (
             <div key={m.id} id={`rm-${m.id}`} className="msg stack" style={{ alignItems: mine ? "flex-end" : "flex-start" }}>
+              {burst?.id === m.id && <ReactionBurst key={burst.k} e={burst.e} />}
               {sep && <span className="t-meta" style={{ alignSelf: "center", margin: "12px 0 6px" }}>{day}</span>}
               {!mine && !saved && <span className="t-meta msg-name">{person(m.from).name}</span>}
               {m.deletedAt ? (
@@ -319,9 +322,11 @@ function RoomThread({ id }: { id: string }) {
                   )}
                   {selected === m.id && (
                     <div className="msg-actions" role="menu" data-mine={mine || undefined}>
-                      <div className="msg-reacts">
-                        {REACTIONS.map((e) => <button key={e} type="button" role="menuitem" data-on={(m.reactions?.[e] ?? []).includes(me) || undefined} onClick={() => { setSelected(null); void act(() => cg.react(m, e)); }}>{e}</button>)}
-                      </div>
+                      <ReactionPicker mine={(e) => (m.reactions?.[e] ?? []).includes(me)} onPick={(e) => {
+                        setSelected(null);
+                        if (!(m.reactions?.[e] ?? []).includes(me)) { const k = Date.now(); setBurst({ id: m.id, e, k }); window.setTimeout(() => setBurst((b) => (b?.k === k ? null : b)), 1100); }
+                        void act(() => cg.react(m, e));
+                      }} />
                       <div className="msg-cmds">
                         {canWrite && <button type="button" role="menuitem" onClick={() => { setMode({ kind: "reply", m }); setSelected(null); }}><Icon name="arrowLeft" size={16} />{tr("Javob", "Ответить", "Reply")}</button>}
                         <button type="button" role="menuitem" onClick={() => { void navigator.clipboard?.writeText(m.text); setSelected(null); toast(tr("Nusxalandi", "Скопировано", "Copied")); }}><Icon name="copy" size={16} />{tr("Nusxa", "Копировать", "Copy")}</button>

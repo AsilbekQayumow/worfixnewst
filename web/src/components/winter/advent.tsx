@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { GiftArt, useAct } from "../game";
 import { Icon } from "../icons";
-import { Coins } from "../ui";
 import { useI18n } from "@/lib/i18n";
 import { celebrate, buzz } from "@/lib/fx";
 import { music } from "@/lib/season/music";
@@ -86,8 +85,8 @@ export function AdventCalendar({ g, onChange }: { g: GameView; onChange: () => v
           <GiftArt kind={KIND(shown)} size={44} open />
           <span className="stack g4">
             <strong>{t("adv.won", { n: shown })}</strong>
-            <span className="row g8 t-small">+{a.rewards[shown - 1].xp} XP · <Coins value={a.rewards[shown - 1].coins} size={13} />
-              {a.rewards[shown - 1].item && <> · {t(`cos.${a.rewards[shown - 1].item}`)}</>}</span>
+            <span className="row g8 t-small">
+              {a.rewards[shown - 1].item ? t(`cos.${a.rewards[shown - 1].item}`) : t("adv.boost", { n: a.rewards[shown - 1].boostMin })}</span>
           </span>
         </div>
       )}

@@ -11,7 +11,7 @@ import { shade } from "@/lib/map-colors";
 import { isLite } from "@/lib/perf";
 import { foldCredits } from "@/lib/map-credits";
 import { CATEGORY_ICON, Icon, type IconName } from "./icons";
-import { ChestArt, GiftArt } from "./game";
+import { ChestArt } from "./game";
 import { SleighArt } from "./winter/sleigh";
 import { FLAG_ICON } from "@/lib/game/season";
 import { bboxOf, centerOf, insideOf, subtractShape } from "@/lib/domain/territory";
@@ -689,7 +689,7 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     sleigh.innerHTML = renderToStaticMarkup(<SleighArt width={150} />) + `<span class="tm-sleigh-say">${t("ny.hoho")}</span>`;
     sleigh.addEventListener("click", () => { sleigh.classList.remove("says"); void sleigh.offsetWidth; sleigh.classList.add("says"); });
     stage.current.appendChild(sleigh);
-    const giftSvg = (kind: string) => renderToStaticMarkup(<GiftArt kind={kind} size={30} />);
+    const giftSvg = (kind: string) => renderToStaticMarkup(<ChestArt kind={kind} size={30} />);
     const revealAll = () => spawnEls.current.forEach((v) => { if (v.el.dataset.await) { delete v.el.dataset.await; v.el.classList.add("tm-dropped"); } });
 
     const drop = (id: string, from: { x: number; y: number }) => {

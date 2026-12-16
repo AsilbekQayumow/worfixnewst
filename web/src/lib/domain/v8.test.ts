@@ -29,13 +29,17 @@ test("v8: the gift calendar gives one gift a day in December and never twice", (
   assert.throws(() => play({ now: T("2026-11-27T10:00:00Z"), user, play: null }, { t: "advent" }), (e: unknown) => e instanceof GameError && e.code === "notYet");
   const d3 = T("2026-12-03T06:00:00Z");
   const r = play({ now: d3, user, play: null }, { t: "advent" });
-  assert.equal(r.coins, adventReward(3).coins);
+  // v17: a gift holds no Fixcoin or XP, only a look (or a double-XP boost)
+  assert.equal(r.coins, 0);
+  assert.equal(r.xp, 0);
   assert.equal(r.item, "fl_snow");
   assert.ok(r.play.owned.includes("fl_snow"));
   assert.throws(() => play({ now: d3 + 3_600_000, user, play: r.play }, { t: "advent" }), (e: unknown) => e instanceof GameError && e.code === "claimed");
   const next = play({ now: d3 + 86_400_000, user, play: r.play }, { t: "advent" });
   assert.deepEqual(next.play.advent, ["2026-12-03", "2026-12-04"]);
-  assert.equal(adventReward(31).xp, 250);
+  assert.equal(adventReward(31).xp, 0);
+  assert.equal(adventReward(31).item, "fl_tree");
+  assert.ok(next.boostUntil, "a day without a look gives a double-XP boost");
   // calendar looks are not for sale and do not collide with season tiers
   for (const c of COSMETICS.filter((x) => x.advent)) {
     assert.equal(c.price, null);

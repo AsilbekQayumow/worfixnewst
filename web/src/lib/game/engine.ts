@@ -224,7 +224,9 @@ export function play(ctx: Ctx, a: Action): Result {
       const r = adventReward(day);
       p.advent.push(today);
       if (r.item && !p.owned.includes(r.item)) p.owned.push(r.item);
-      return { play: p, ...grant(p, r.xp, r.coins, now, false), item: r.item, kind: "advent" };
+      // v17: a gift holds a look or a double-XP boost, never Fixcoin or XP
+      if (r.boostMin) p.boostUntil = new Date(Math.max(now, Date.parse(p.boostUntil ?? "") || 0) + r.boostMin * 60_000).toISOString();
+      return { play: p, xp: 0, coins: 0, item: r.item, kind: "advent", boostUntil: r.boostMin ? p.boostUntil : undefined };
     }
     case "duel": {
       const d = ctx.duel;

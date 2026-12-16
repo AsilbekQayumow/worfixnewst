@@ -37,6 +37,15 @@ function TelegramReturn() {
   useEffect(() => {
     if (once.current) return;
     once.current = true;
+    // v17: the new login comes back with our own token (or an error code) in the hash
+    const h = new URLSearchParams(window.location.hash.slice(1));
+    const tok = h.get("wfxToken"), bad = h.get("wfxError");
+    if (tok || bad) {
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      if (bad || !tok) { setError(t(bad && bad.startsWith("e.") ? bad : "e.tgFailed")); return; }
+      api.loginTelegramToken(tok).then(after).catch((e) => setError(errText(e)));
+      return;
+    }
     const data = readTelegram(params);
     if (!data) { setError(t("e.tgFailed")); return; }
     history.replaceState(null, "", window.location.pathname + window.location.search);

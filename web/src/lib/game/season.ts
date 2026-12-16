@@ -28,11 +28,13 @@ export const cosmetic = (id: string | null | undefined) => COSMETICS.find((x) =>
 /** Icon names (components/icons) for flags. */
 export const FLAG_ICON: Record<string, string> = { fl_leaf: "leaf", fl_star: "award", fl_heart: "heart", fl_bolt: "zap", fl_crown: "trophy", fl_gift: "gift", fl_snow: "snowflake", fl_tree: "tree" };
 
-/** v8: the New Year gift calendar (1–31 December): what each day's gift holds. */
-export function adventReward(day: number): { xp: number; coins: number; item: string | null } {
+/**
+ * The New Year gift calendar (1–31 December): what each day's gift holds. v17: a gift never holds Fixcoin or XP
+ * (only chests do): it is a look, or else a double-XP boost for `boostMin` minutes.
+ */
+export function adventReward(day: number): { xp: number; coins: number; item: string | null; boostMin: number } {
   const item = COSMETICS.find((x) => x.advent === day)?.id ?? null;
-  if (day === 31) return { xp: 250, coins: 75, item };
-  return { xp: 15 + day * 2, coins: item ? 5 : 3 + Math.floor(day / 3), item };
+  return { xp: 0, coins: 0, item, boostMin: item ? 0 : day >= 24 ? 90 : 60 };
 }
 
 export const SEASON_TIERS = 30;

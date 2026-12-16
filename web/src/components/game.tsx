@@ -21,7 +21,6 @@ const CHEST_TONE: Record<string, string> = { common: "var(--sun)", quiz: "var(--
 const GIFT_TONE: Record<string, [string, string]> = {
   common: ["#1d9a4a", "#d6262f"], quiz: ["#d6262f", "#ffc93c"], rare: ["#2f7fd6", "#e8eef5"], legendary: ["#f2b705", "#d6262f"], flash: ["#7a4ad6", "#ffc93c"], boost: ["#10b3a3", "#fff"],
 };
-const winterNow = () => typeof document !== "undefined" && document.documentElement.dataset.season === "winter";
 export function GiftArt({ kind = "common", size = 40, open = false }: { kind?: string; size?: number; open?: boolean }) {
   const [box, ribbon] = GIFT_TONE[kind] ?? GIFT_TONE.common;
   const edge = "rgb(0 0 0 / .28)";
@@ -43,16 +42,56 @@ export function GiftArt({ kind = "common", size = 40, open = false }: { kind?: s
   );
 }
 
+/** v17: chest colours per kind: body light/dark, metal bands, the gem on the lock. */
+const CHEST: Record<string, { hi: string; lo: string; band: string; bandLo: string; gem: string; glow: string }> = {
+  common: { hi: "#c98a4b", lo: "#7a4320", band: "#e6edf0", bandLo: "#8c9aa3", gem: "#a3e635", glow: "#fff2a8" },
+  quiz: { hi: "#3a8fe0", lo: "#174f93", band: "#ffd965", bandLo: "#b9861a", gem: "#ffffff", glow: "#bfe6ff" },
+  rare: { hi: "#8b5cf6", lo: "#3b1b86", band: "#e8eef5", bandLo: "#8f9bb0", gem: "#5eead4", glow: "#e2d4ff" },
+  legendary: { hi: "#ffd23f", lo: "#c27a00", band: "#fff7d1", bandLo: "#d9a520", gem: "#ef4444", glow: "#fff3b0" },
+  flash: { hi: "#38bdf8", lo: "#0b6d9c", band: "#f0fbff", bandLo: "#7fb6cc", gem: "#a3e635", glow: "#d6f6ff" },
+  boost: { hi: "#4ade80", lo: "#15803d", band: "#f0fff4", bandLo: "#8cc79f", gem: "#a3e635", glow: "#eaffc9" },
+};
+/**
+ * v17: a proper treasure chest (wood or enamel body, metal bands, a lock with a gem, a lid that swings open and
+ * lets the light out). Always a chest, in every season: only chests hold Fixcoin and XP.
+ */
 export function ChestArt({ kind = "common", size = 40, open = false }: { kind?: string; size?: number; open?: boolean }) {
-  if (winterNow()) return <GiftArt kind={kind} size={size} open={open} />;
-  const c = CHEST_TONE[kind] ?? CHEST_TONE.common;
+  const c = CHEST[kind] ?? CHEST.common;
+  const k = `wfxc-${CHEST[kind] ? kind : "common"}`;
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className="chest-art" data-kind={kind} data-open={open || undefined}>
-      <rect x="6" y="20" width="36" height="20" rx="4" fill={c} stroke="rgb(0 0 0 / .35)" strokeWidth="2" />
-      <path d={open ? "M6 20 L10 8 H38 L42 20 Z" : "M6 21 C6 12 12 9 24 9 C36 9 42 12 42 21 Z"} fill={c} stroke="rgb(0 0 0 / .35)" strokeWidth="2" style={{ filter: "brightness(1.12)" }} />
-      <rect x="21" y="18" width="6" height="9" rx="1.5" fill="#fff" stroke="rgb(0 0 0 / .35)" strokeWidth="1.5" />
-      {kind === "quiz" && <text x="24" y="37" textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff">?</text>}
-      {kind === "legendary" && <path d="M24 30 l2 4 4 .5 -3 3 .8 4 -3.8-2 -3.8 2 .8-4 -3-3 4-.5z" fill="#fff" />}
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="chest-art" data-kind={kind} data-open={open || undefined}>
+      <defs>
+        <linearGradient id={`${k}-b`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c.hi} /><stop offset="1" stopColor={c.lo} /></linearGradient>
+        <linearGradient id={`${k}-m`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={c.band} /><stop offset="1" stopColor={c.bandLo} /></linearGradient>
+        <radialGradient id={`${k}-g`} cx=".5" cy=".5" r=".5"><stop offset="0" stopColor={c.glow} /><stop offset=".55" stopColor={c.glow} stopOpacity=".55" /><stop offset="1" stopColor={c.glow} stopOpacity="0" /></radialGradient>
+      </defs>
+      <ellipse cx="32" cy="58.5" rx="21" ry="3.2" fill="rgb(0 0 0 / .22)" />
+      {open && <g className="chest-light"><path d="M14 30 L2 2 H62 L50 30 Z" fill={`url(#${k}-g)`} opacity=".85" /><ellipse cx="32" cy="30" rx="18" ry="6" fill={c.glow} /></g>}
+      {/* body */}
+      <rect x="9" y="29" width="46" height="27" rx="5" fill={`url(#${k}-b)`} stroke="rgb(0 0 0 / .38)" strokeWidth="1.6" />
+      <path d="M11 41 H53" stroke="rgb(0 0 0 / .16)" strokeWidth="1.2" />
+      <path d="M11 48 H53" stroke="rgb(0 0 0 / .12)" strokeWidth="1.2" />
+      <rect x="12" y="29" width="6" height="27" fill={`url(#${k}-m)`} stroke="rgb(0 0 0 / .3)" strokeWidth="1" />
+      <rect x="46" y="29" width="6" height="27" fill={`url(#${k}-m)`} stroke="rgb(0 0 0 / .3)" strokeWidth="1" />
+      <rect x="9" y="29" width="46" height="4" rx="1.5" fill={`url(#${k}-m)`} stroke="rgb(0 0 0 / .3)" strokeWidth="1" />
+      {[15, 49].map((x) => [37, 51].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.1" fill="rgb(0 0 0 / .35)" />))}
+      {/* the lid */}
+      <g className="chest-lid" transform={open ? "translate(1 -9) rotate(16 55 30)" : undefined}>
+        <path d="M9 30 V22 C9 13 18 9 32 9 C46 9 55 13 55 22 V30 Z" fill={`url(#${k}-b)`} stroke="rgb(0 0 0 / .38)" strokeWidth="1.6" />
+        <path d="M14 16 C19 12 26 11 32 11" stroke="rgb(255 255 255 / .5)" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+        <path d="M12 30 V20 C12 15 14 12.5 18 11.2 V30 Z" fill={`url(#${k}-m)`} stroke="rgb(0 0 0 / .3)" strokeWidth="1" />
+        <path d="M46 11.2 C50 12.5 52 15 52 20 V30 H46 Z" fill={`url(#${k}-m)`} stroke="rgb(0 0 0 / .3)" strokeWidth="1" />
+        <rect x="9" y="26.5" width="46" height="4" rx="1.5" fill={`url(#${k}-m)`} stroke="rgb(0 0 0 / .3)" strokeWidth="1" />
+      </g>
+      {/* lock plate and gem */}
+      <g transform={open ? "translate(0 2)" : undefined}>
+        <path d="M27 27 H37 V37 C37 40 34.5 42 32 42 C29.5 42 27 40 27 37 Z" fill={`url(#${k}-m)`} stroke="rgb(0 0 0 / .38)" strokeWidth="1.3" />
+        {kind === "quiz" ? <text x="32" y="38.5" textAnchor="middle" fontSize="10" fontWeight="900" fill={c.lo}>?</text>
+          : kind === "flash" ? <path d="M33.5 29.5 L29 35.5 H32 L30.5 40 L35.5 33.5 H32.5 Z" fill={c.lo} />
+          : <><path d="M32 29.5 L35.2 33.6 L32 38.4 L28.8 33.6 Z" fill={c.gem} stroke="rgb(0 0 0 / .35)" strokeWidth=".9" /><path d="M32 29.5 L33.3 33.6 L32 34.8 L30.6 33.6 Z" fill="rgb(255 255 255 / .55)" /></>}
+      </g>
+      {kind === "legendary" && <g fill="#fff">{[[6, 14], [58, 18], [55, 6]].map(([x, y], i) => <path key={i} className="chest-star" d={`M${x} ${y - 3} L${x + .9} ${y - .9} L${x + 3} ${y} L${x + .9} ${y + .9} L${x} ${y + 3} L${x - .9} ${y + .9} L${x - 3} ${y} L${x - .9} ${y - .9} Z`} />)}</g>}
+      {open && <g fill="#ffe27a" className="chest-sparks">{[[18, 6], [46, 4], [32, 1], [54, 12], [10, 12]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.6" />)}</g>}
     </svg>
   );
 }
@@ -76,10 +115,12 @@ export function useAct() {
     setBusy(key);
     try {
       const r = await api7.act(a);
-      // v13: gifts (daily chest, map chest, flash spot, New Year calendar) fill the screen; other gains stay a toast
-      const gift = ["daily", "open", "advent", "quest", "tier", "battle", "duel"].includes(a.t) || (a.t === "answer" && r.right);
-      if (r.kind === "boost" && a.t === "open") showReward({ kind: "boost", xp: 0, coins: 0, boost: true });
-      else if ((r.coins > 0 || r.xp > 0) && gift && showReward({ kind: a.t === "advent" ? "common" : r.kind ?? "common", xp: r.xp, coins: r.coins, title: undefined })) { /* shown */ }
+      // v17: every Fixcoin/XP claim opens a chest on the full screen; a New Year gift shows its look or boost
+      const chestKind = a.t === "daily" ? (r.kind ?? "day") : a.t === "open" ? (r.kind ?? "common") : a.t === "answer" ? "right" : a.t;
+      const claims = ["daily", "open", "quest", "tier", "battle", "duel"].includes(a.t) || (a.t === "answer" && r.right);
+      if (a.t === "advent") showReward({ kind: "advent", xp: 0, coins: 0, item: r.item ?? null, boostMin: r.boostUntil ? 1 : 0, boostUntil: r.boostUntil ?? null });
+      else if (r.kind === "boost" && a.t === "open") showReward({ kind: "boost", xp: 0, coins: 0, boost: true });
+      else if ((r.coins > 0 || r.xp > 0 || r.item) && claims && showReward({ kind: chestKind, xp: r.xp, coins: r.coins, item: r.item ?? null, next: a.t === "daily" })) { /* shown */ }
       else if (r.coins > 0 || r.xp > 0) toast([r.xp > 0 ? `+${r.xp} XP` : "", r.coins > 0 ? `+${r.coins} Fixcoin` : ""].filter(Boolean).join(" · "));
       else if (r.coins < 0) toast(t("g.spent", { coins: -r.coins }));
       after?.(r);
@@ -104,6 +145,7 @@ export function DailyChest({ g, compact }: { g: GameView; compact?: boolean }) {
           {!d.done && <> · {t("g.daily.next", { xp: d.next.xp, coins: d.next.coins })}</>}
         </span>
         <StreakDots n={d.streak} />
+        {d.done && <NextIn />}
       </div>
       {d.canSave && !d.done ? (
         <div className="stack g4" style={{ alignItems: "flex-end" }}>
@@ -115,6 +157,22 @@ export function DailyChest({ g, compact }: { g: GameView; compact?: boolean }) {
       )}
     </div>
   );
+}
+/** v17: a taken daily chest cannot be opened again: the time until the next one (Tashkent midnight). */
+function NextIn() {
+  const { t } = useI18n();
+  const [left, setLeft] = useState("");
+  useEffect(() => {
+    const tick = () => {
+      const ms = Math.max(0, Date.parse(`${new Date(Date.now() + 5 * 3_600_000 + 86_400_000).toISOString().slice(0, 10)}T00:00:00Z`) - 5 * 3_600_000 - Date.now());
+      const h = Math.floor(ms / 3_600_000), m = Math.floor((ms % 3_600_000) / 60_000);
+      setLeft(t("g.daily.in", { h, m }));
+    };
+    tick();
+    const id = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(id);
+  }, [t]);
+  return <span className="t-small daily7-next num">{left}</span>;
 }
 function StreakDots({ n }: { n: number }) {
   const shown = n % 7 === 0 && n > 0 ? 7 : n % 7;

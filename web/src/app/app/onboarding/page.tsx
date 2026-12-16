@@ -1,8 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MissionCard } from "@/components/mission-card";
 import { QuickStart } from "@/components/quick-start";
+import { TourDeck, tourSeen } from "@/components/tour-deck";
 import { useMe } from "@/components/providers";
 import { PageHead } from "@/components/shell";
 import { ButtonLink, Empty, Skeleton } from "@/components/ui";
@@ -16,7 +17,11 @@ export default function Onboarding() {
   const { me, reload } = useMe();
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
+  // v20: a new account first sees the shuffled cards that explain the platform
+  const [tour, setTour] = useState(false);
+  useEffect(() => { if (!tourSeen()) setTour(true); }, []);
   if (!me) return null;
+  if (tour) return <TourDeck onDone={() => setTour(false)} />;
   const done = () => { try { if (!localStorage.getItem("worfix.promo.app")) localStorage.setItem("worfix.promo.app", "pending"); } catch { /* ignore */ } };
   return (
     <div style={{ maxWidth: 640, margin: "0 auto", width: "100%" }} className="stack g16">

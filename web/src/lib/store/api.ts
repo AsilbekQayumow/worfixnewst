@@ -4,6 +4,7 @@
  * Never trusts caller-supplied role, status, reward or verification values: it re-reads stored records.
  * Errors carry i18n keys (lib/i18n/dict.ts).
  */
+import { isReaction } from "./reactions";
 import { MAP_COLORS } from "../map-colors";
 import { agentOrgId, assertActive, canEnterArea, canManageMission, DomainError, isAdmin, isAgentOrg, type Area } from "../domain/permissions";
 import { computeMissionReward, dayKey, levelForXp, nextCertificateLevel } from "../domain/rewards";
@@ -220,9 +221,7 @@ export function publicSubmission(s: Submission) {
 export type PublicSubmission = ReturnType<typeof publicSubmission>;
 
 const chatIdOf = (a: string, b: string) => [a, b].sort().join("_");
-export const REACTIONS = ["👍", "❤️", "😂", "🔥", "👏", "😮", "😢", "🙏"];
-/** v15: the "+" panel; frequent ones are the quick row above. */
-export const MORE_REACTIONS = ["😍", "🥳", "🤝", "💪", "🎉", "😊", "😎", "🤔", "😅", "🥹", "😡", "👀", "✅", "❌", "💯", "🌟", "🌱", "♻️", "🏆", "🫡", "😴", "🤗", "👌", "🙌"];
+export { REACTIONS, REACTION_GROUPS } from "./reactions";
 
 /* ───────────────────────── api ───────────────────────── */
 
@@ -405,6 +404,20 @@ export const api = {
       me.lastLogin = nowIso();
       me.emailVerified = true;
     });
+    return strip(u);
+  },
+
+  /** v17: the new Telegram login already checked on the server: sign in with the custom token it made. */
+  async loginTelegramToken(token: string) {
+    await ready();
+    if (!FIREBASE) throw new DomainError("forbidden", "e.tgDemo");
+    const id = await cloud.signInToken(token);
+    for (let i = 0; i < 60 && !getDB().users.some((x) => x.id === id); i++) await new Promise((r) => setTimeout(r, 100));
+    const u = getDB().users.find((x) => x.id === id);
+    if (!u || u.status !== "active") {
+      await cloud.logOut();
+      throw new DomainError(u?.status === "suspended" ? "suspended" : "forbidden", u?.status === "suspended" ? "e.suspended" : "e.tgFailed");
+    }
     return strip(u);
   },
 
@@ -1493,7 +1506,7 @@ export const api = {
 
   async reactToMessage(messageId: string, emoji: string) {
     await ready();
-    if (!REACTIONS.includes(emoji) && !MORE_REACTIONS.includes(emoji)) return;
+    if (!isReaction(emoji)) return;
     await commit((db) => {
       const u = actor(db);
       const m = findMessage(db, messageId);

@@ -17,6 +17,7 @@ import { handleClientError, handleClientErrors, handleClientPerf, handlePerfStat
 import { handleChannelCards } from "./channel-panel";
 import { handleHealth } from "./health";
 import { handleTelegramConfig, handleTelegramLogin } from "./tg-login";
+import { handleTelegramCallback, handleTelegramStart } from "./tg-oidc";
 import { handlePublicStats, handleTelegram, handleTelegramLink, handleTranslate } from "./v14";
 
 export const FUNCTIONS: Record<string, { method: "GET" | "POST"; run: (req: Request) => Promise<Response> }> = {
@@ -60,6 +61,9 @@ export const FUNCTIONS: Record<string, { method: "GET" | "POST"; run: (req: Requ
   // sign in with Telegram (Login Widget): the bot id for the button, then a Firebase custom token
   "telegram-config": { method: "GET", run: handleTelegramConfig },
   "telegram-login": { method: "POST", run: handleTelegramLogin },
+  // the new Log In With Telegram (OpenID Connect): confirm in Telegram, the site gets the name, photo and phone
+  "telegram-start": { method: "GET", run: handleTelegramStart },
+  "telegram-callback": { method: "GET", run: handleTelegramCallback },
   "translate": { method: "POST", run: handleTranslate },
   // the admin's card editor (a Telegram Mini App), signed in with Telegram initData
   "channel-cards": { method: "POST", run: handleChannelCards },

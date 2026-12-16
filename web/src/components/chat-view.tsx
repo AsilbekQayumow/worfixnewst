@@ -3,7 +3,8 @@ import { ReportDialog } from "./v6-bits";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useErrorText, useFmt, useI18n } from "@/lib/i18n";
-import { api, REACTIONS, MORE_REACTIONS } from "@/lib/store/api";
+import { api } from "@/lib/store/api";
+import { ReactionBurst, ReactionPicker } from "./reaction-picker";
 import { useApi } from "@/lib/store/hooks";
 import { RecordingBar, VoiceBubble, canRecordVoice, useVoiceRecorder } from "./voice";
 import { isOnline, sendTyping, usePresence, useTyping } from "@/lib/store/presence";
@@ -137,7 +138,7 @@ export function Thread({ id, base }: { id: string; base: string }) {
   const count = q.data?.messages.length ?? 0;
   const isGroupChat = id.startsWith("g_");
   const meId = q.data?.me ?? null;
-  const [morePanel, setMorePanel] = useState<string | null>(null);
+  const [burst, setBurst] = useState<{ id: string; e: string; k: number } | null>(null);
   const [whoFor, setWhoFor] = useState<string | null>(null);
   const lastTap = useRef<{ id: string; at: number } | null>(null);
   const typers = useTyping(isGroupChat ? id.slice(2) : meId, meId);
@@ -178,6 +179,11 @@ export function Thread({ id, base }: { id: string; base: string }) {
     } catch (err) { toast(errText(err), "error"); } finally { setSending(false); }
   };
   const act = async (fn: () => Promise<unknown>) => { try { await fn(); } catch (err) { toast(errText(err), "error"); } };
+  const react = (id: string, e: string, had: boolean) => {
+    setSelected(null);
+    if (!had) { const k = Date.now(); setBurst({ id, e, k }); window.setTimeout(() => setBurst((b) => (b?.k === k ? null : b)), 1100); }
+    void act(() => api.reactToMessage(id, e));
+  };
   const nameOf = (uid: string) => (uid === d.me ? t("chat.you") : (d.names[uid]?.name ?? "—").split(" ")[0]);
   const startMode = (m: Mode) => {
     setMode(m);
@@ -257,6 +263,7 @@ export function Thread({ id, base }: { id: string; base: string }) {
           }
           return (
             <div key={m.id} id={`msg-${m.id}`} className="msg stack" style={{ alignItems: mine ? "flex-end" : "flex-start" }}>
+              {burst?.id === m.id && <ReactionBurst key={burst.k} e={burst.e} />}
               {sep && <span className="t-meta" style={{ alignSelf: "center", margin: "12px 0 6px" }}>{day}</span>}
               {showName && <span className="t-meta msg-name">{d.names[m.from]?.name ?? "—"}</span>}
               {m.kind === "signal" && m.signal ? (
@@ -292,7 +299,7 @@ export function Thread({ id, base }: { id: string; base: string }) {
                     aria-haspopup="menu" aria-expanded={selected === m.id}
                     onClick={() => {
                       const now = Date.now();
-                      if (lastTap.current?.id === m.id && now - lastTap.current.at < 320) { lastTap.current = null; setSelected(null); if (!(m.reactions?.["❤️"] ?? []).includes(d.me)) void act(() => api.reactToMessage(m.id, "❤️")); return; }
+                      if (lastTap.current?.id === m.id && now - lastTap.current.at < 320) { lastTap.current = null; if (!(m.reactions?.["❤️"] ?? []).includes(d.me)) react(m.id, "❤️", false); else setSelected(null); return; }
                       lastTap.current = { id: m.id, at: now };
                       window.setTimeout(() => { if (lastTap.current?.id === m.id && Date.now() - lastTap.current.at >= 300) setSelected((x) => (x === m.id ? null : m.id)); }, 330);
                     }}>
@@ -321,20 +328,7 @@ export function Thread({ id, base }: { id: string; base: string }) {
                   )}
                   {selected === m.id && (
                     <div className="msg-actions" role="menu" data-mine={mine || undefined}>
-                      <div className="msg-reacts">
-                        {REACTIONS.map((e) => (
-                          <button key={e} type="button" role="menuitem" data-on={(m.reactions?.[e] ?? []).includes(d.me) || undefined}
-                            onClick={() => { setSelected(null); void act(() => api.reactToMessage(m.id, e)); }} aria-label={t("chat.react", { e })}>{e}</button>
-                        ))}
-                        <button type="button" role="menuitem" onClick={() => setMorePanel(morePanel === m.id ? null : m.id)} aria-label={t("chat.moreReacts")} aria-expanded={morePanel === m.id}>+</button>
-                      </div>
-                      {morePanel === m.id && (
-                        <div className="msg-reacts msg-reacts-more">
-                          {MORE_REACTIONS.map((e) => (
-                            <button key={e} type="button" role="menuitem" onClick={() => { setSelected(null); setMorePanel(null); void act(() => api.reactToMessage(m.id, e)); }} aria-label={t("chat.react", { e })}>{e}</button>
-                          ))}
-                        </div>
-                      )}
+                      <ReactionPicker mine={(e) => (m.reactions?.[e] ?? []).includes(d.me)} onPick={(e) => react(m.id, e, (m.reactions?.[e] ?? []).includes(d.me))} />
                       <div className="msg-cmds">
                         {d.canWrite && <button type="button" role="menuitem" onClick={() => startMode({ kind: "reply", id: m.id, text: m.text, from: m.from })}><Icon name="arrowLeft" size={16} />{t("chat.reply")}</button>}
                         <button type="button" role="menuitem" onClick={() => { void navigator.clipboard?.writeText(m.text); setSelected(null); toast(t("chat.copied")); }}><Icon name="copy" size={16} />{t("chat.copy")}</button>
