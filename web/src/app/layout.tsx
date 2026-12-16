@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { AuroraPointer } from "@/components/aurora-pointer";
 import { Providers } from "@/components/providers";
 import { PwaRegister } from "@/components/pwa";
 import { UtmCapture } from "@/components/utm-capture";
@@ -12,6 +13,7 @@ import "./theme-play.css";
 import "./theme-winter.css";
 import "@fontsource-variable/onest/wght.css";
 import "./theme-app.css";
+import "./theme-aurora.css";
 import { SEASON_SCRIPT } from "@/lib/season/winter";
 
 export const metadata: Metadata = {
@@ -51,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Providers>{children}</Providers>
         <PwaRegister />
+        <AuroraPointer />
         <UtmCapture />
       </body>
     </html>

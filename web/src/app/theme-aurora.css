@@ -1,0 +1,210 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   WORFIX v19 — "aurora"
+   Logotip ranglaridagi (ohak #A3E635, barg #439635, siyoh #0C2414) sekin harakatlanuvchi shimol yog'dusi.
+   Hamma effekt faqat transform / opacity / background-position bilan ishlaydi (telefonda silliq),
+   blur filtrlari yo'q. prefers-reduced-motion va data-lite (tejamkor rejim) da harakat to'xtaydi.
+   Eng oxirida yuklanadi.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --au-lime: 163 230 53;
+  --au-mint: 197 239 99;
+  --au-leaf: 67 150 53;
+  --au-deep: 31 138 76;
+  --au-ink: 12 36 20;
+  --au-a: 0.16;            /* fon yog'dusining kuchi (yorug' mavzu) */
+  --au-sheen: color-mix(in oklab, var(--ink) 72%, #a3e635);
+}
+:root[data-theme="dark"] { --au-a: 0.22; --au-sheen: color-mix(in oklab, var(--ink) 70%, #ffffff); }
+
+@keyframes au-drift-a { 0% { transform: translate3d(-6%, -4%, 0) rotate(-8deg) scale(1); } 50% { transform: translate3d(5%, 3%, 0) rotate(4deg) scale(1.08); } 100% { transform: translate3d(-2%, 6%, 0) rotate(10deg) scale(1.02); } }
+@keyframes au-drift-b { 0% { transform: translate3d(4%, 2%, 0) rotate(6deg) scale(1.05); } 50% { transform: translate3d(-5%, -3%, 0) rotate(-6deg) scale(.96); } 100% { transform: translate3d(3%, -6%, 0) rotate(2deg) scale(1.1); } }
+@keyframes au-flow { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+@keyframes au-pulse { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+@keyframes au-spin { to { transform: rotate(360deg); } }
+
+/* ── 1. butun sayt foni: yuqorida yumshoq yog'du pardalari ── */
+:root:not(#_):not(#__) .shell { background: transparent; }
+:root:not(#_):not(#__) .side { background: color-mix(in oklab, var(--surface) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+body::before, body::after {
+  content: ""; position: fixed; z-index: -1; pointer-events: none; inset: -25vmax -25vmax auto -25vmax; height: 95vmax;
+  will-change: transform;
+}
+body::before {
+  background:
+    radial-gradient(38% 28% at 30% 42%, rgb(var(--au-lime) / var(--au-a)) 0%, transparent 70%),
+    radial-gradient(30% 22% at 62% 30%, rgb(var(--au-leaf) / calc(var(--au-a) * 1.05)) 0%, transparent 72%);
+  animation: au-drift-a 26s ease-in-out infinite alternate;
+}
+body::after {
+  background:
+    radial-gradient(34% 20% at 75% 48%, rgb(var(--au-mint) / calc(var(--au-a) * .9)) 0%, transparent 70%),
+    radial-gradient(26% 18% at 18% 22%, rgb(var(--au-deep) / calc(var(--au-a) * .8)) 0%, transparent 72%);
+  animation: au-drift-b 32s ease-in-out infinite alternate;
+}
+html.is-native body::before, html.is-native body::after { height: 80vmax; }
+
+/* ── 2. bosh sahifa qahramoni: rangli pardalar ── */
+:root:not(#_):not(#__) .hero5-sky { overflow: hidden; }
+:root:not(#_):not(#__) .hero5-sky span { filter: none; opacity: 1; border-radius: 0; will-change: transform; }
+:root:not(#_):not(#__) .hero5-sky .b1 {
+  width: 120%; height: 70%; left: -10%; right: auto; top: -18%;
+  background: radial-gradient(45% 40% at 70% 55%, rgb(var(--au-lime) / .42), transparent 70%), radial-gradient(35% 35% at 30% 45%, rgb(var(--au-leaf) / .30), transparent 72%);
+  animation: au-drift-a 18s ease-in-out infinite alternate;
+}
+:root:not(#_):not(#__) .hero5-sky .b2 {
+  width: 90%; height: 60%; left: -20%; bottom: -20%; top: auto;
+  background: radial-gradient(40% 40% at 40% 50%, rgb(var(--au-mint) / .34), transparent 70%), radial-gradient(30% 30% at 75% 60%, rgb(var(--au-deep) / .22), transparent 72%);
+  animation: au-drift-b 22s ease-in-out infinite alternate;
+}
+:root:not(#_):not(#__) .hero5-sky .b3 {
+  width: 60%; height: 55%; left: 45%; top: 25%;
+  background: radial-gradient(45% 45% at 50% 50%, rgb(var(--au-lime) / .22), transparent 72%);
+  animation: au-drift-a 28s ease-in-out infinite alternate-reverse;
+}
+:root[data-theme="dark"]:not(#_):not(#__) .hero5-sky span { opacity: .7; }
+
+/* sarlavhaning urg'u qatori: ostidagi chiziq — oqib turadigan yog'du */
+@keyframes au-underline-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+:root:not(#_):not(#__) .hero5-accent::after {
+  background: linear-gradient(90deg, #c5ef63, #a3e635, #439635, #7cc52c, #c5ef63); background-size: 220% 100%; opacity: .6;
+  transform-origin: left center; animation: au-underline-in 900ms var(--ease-out) 700ms both, au-flow 8s linear 1.6s infinite;
+}
+
+/* ── 3. asosiy tugmalar: ustiga kelganda yog'du yaltirashi ── */
+:root:not(#_):not(#__):not(#___) .btn-primary, :root:not(#_):not(#__):not(#___) .btn-ink {
+  background-color: var(--ink);
+  background-image: linear-gradient(110deg, transparent 0 38%, var(--au-sheen) 50%, transparent 62% 100%);
+  background-size: 260% 100%; background-position: 120% 0; background-repeat: no-repeat;
+  transition: background-position 700ms var(--ease-out), background-color 160ms var(--ease-out), transform 140ms var(--ease-out), box-shadow 240ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  :root:not(#_):not(#__):not(#___) .btn-primary:hover:not(:disabled), :root:not(#_):not(#__):not(#___) .btn-ink:hover:not(:disabled) {
+    background-color: var(--ink); background-position: -20% 0;
+    box-shadow: 0 10px 26px -10px rgb(var(--au-leaf) / .55), 0 0 0 1px rgb(var(--au-lime) / .25) !important;
+  }
+}
+/* katta asosiy tugma (bosh sahifa) — o'zi ham vaqti-vaqti bilan yaltiraydi */
+@keyframes au-sheen { 0%, 70% { background-position: 120% 0; } 100% { background-position: -20% 0; } }
+:root:not(#_):not(#__):not(#___) .hero-ctas .btn-primary { animation: au-sheen 5.5s var(--ease-out) 1.2s infinite; }
+
+/* ── 4. bosiladigan kartalar: ko'tarilish va yog'du hoshiyasi ── */
+@media (hover: hover) and (pointer: fine) {
+  :root:not(#_):not(#__) a.card, :root:not(#_):not(#__) a.mcard {
+    transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out), border-color 260ms var(--ease-out);
+  }
+  /* bosh sahifa kartalari: paydo bo'lish animatsiyasi (.rv) buzilmasin — tez o'tish faqat hover holatida */
+  :root:not(#_):not(#__) .rv[data-in] .cause5:hover, :root:not(#_):not(#__) .rv[data-in] .stat5:hover, :root:not(#_):not(#__) .rv[data-in] .step5:hover {
+    transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out), border-color 260ms var(--ease-out); transition-delay: 0ms;
+  }
+  :root:not(#_):not(#__) a.card:hover, :root:not(#_):not(#__) a.mcard:hover, :root:not(#_):not(#__) .cause5:hover, :root:not(#_):not(#__) .stat5:hover, :root:not(#_):not(#__) .step5:hover {
+    transform: translateY(-4px); border-color: rgb(var(--au-lime) / .55);
+    box-shadow: 0 0 0 1px rgb(var(--au-lime) / .35), 0 22px 44px -22px rgb(var(--au-leaf) / .55), 0 8px 18px -12px rgb(var(--au-lime) / .45);
+  }
+}
+
+/* sichqoncha ortidan yuradigan yumshoq ohak nur (aurora-pointer.tsx --mx/--my ni qo'yadi) */
+@media (hover: hover) and (pointer: fine) {
+  :root:not(#_):not(#__) a.card:hover, :root:not(#_):not(#__) a.mcard:hover, :root:not(#_):not(#__) .cause5:hover, :root:not(#_):not(#__) .stat5:hover, :root:not(#_):not(#__) .step5:hover {
+    background-image: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgb(var(--au-lime) / .16), transparent 65%);
+  }
+}
+
+/* ── 5. menyular ── */
+/* telefon pastki menyusi: faol tab — oqib turadigan ohak gradiyent */
+@media (max-width: 899px) {
+  :root:not(#_):not(#__):not(#___) .tabbar a[aria-current="page"] {
+    background-image: linear-gradient(110deg, #c5ef63 0%, #a3e635 30%, #7cc52c 55%, #a3e635 75%, #c5ef63 100%);
+    background-size: 220% 100%; animation: au-flow 7s linear infinite;
+  }
+  :root:not(#_):not(#__) .tabbar::before {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; padding: 1px;
+    background: linear-gradient(110deg, rgb(var(--au-lime) / 0) 10%, rgb(var(--au-lime) / .55) 40%, rgb(var(--au-leaf) / .5) 60%, rgb(var(--au-lime) / 0) 90%);
+    background-size: 220% 100%; animation: au-flow 9s linear infinite;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  }
+}
+/* kompyuter yon menyusi: faol bo'lim kapsulasida yog'du */
+:root:not(#_):not(#__):not(#___) .nav a[aria-current="page"] {
+  background-color: var(--ink);
+  background-image: radial-gradient(70% 140% at 0% 50%, rgb(var(--au-lime) / .28), transparent 60%), radial-gradient(60% 140% at 100% 50%, rgb(var(--au-leaf) / .35), transparent 65%);
+  background-size: 200% 100%; animation: au-flow 10s ease-in-out infinite alternate;
+}
+:root[data-theme="dark"]:not(#_):not(#__):not(#___) .nav a[aria-current="page"] { background-image: radial-gradient(70% 140% at 0% 50%, rgb(255 255 255 / .35), transparent 60%); }
+
+/* sayt sarlavhasi pastida, aylantirilganda — ingichka yog'du chizig'i */
+:root:not(#_):not(#__) .site-head::after, :root:not(#_):not(#__) .topbar::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; opacity: 0; transition: opacity 300ms ease;
+  background: linear-gradient(90deg, rgb(var(--au-lime) / 0), rgb(var(--au-lime) / .9), rgb(var(--au-leaf) / .9), rgb(var(--au-mint) / .9), rgb(var(--au-lime) / 0));
+  background-size: 200% 100%; animation: au-flow 8s linear infinite;
+}
+:root:not(#_):not(#__) .site-head[data-scrolled="true"]::after { opacity: .9; }
+:root:not(#_):not(#__) .site-head[data-scrolled="true"] { border-bottom-color: transparent; }
+@media (max-width: 899px) { :root:not(#_):not(#__) .topbar::after { opacity: .6; } }
+
+/* logotip: ustiga kelganda shar aylanadi */
+:root:not(#_):not(#__) .logo img { transition: transform 900ms cubic-bezier(.2,.8,.2,1), filter 300ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  :root:not(#_):not(#__) .logo:hover img { transform: rotate(360deg) scale(1.08); filter: drop-shadow(0 4px 10px rgb(var(--au-lime) / .55)); }
+}
+
+/* ── 6. kirish sahifalari: to'liq yog'du maydoni, shisha karta ── */
+:root:not(#_):not(#__) .auth16 { position: relative; isolation: isolate; overflow: hidden; background: var(--bg); }
+:root:not(#_):not(#__) .auth16::before, :root:not(#_):not(#__) .auth16::after { content: ""; position: absolute; z-index: -1; pointer-events: none; inset: -20%; will-change: transform; }
+:root:not(#_):not(#__) .auth16::before {
+  background: radial-gradient(40% 30% at 30% 20%, rgb(var(--au-lime) / .40), transparent 70%), radial-gradient(35% 28% at 75% 30%, rgb(var(--au-leaf) / .30), transparent 72%);
+  animation: au-drift-a 16s ease-in-out infinite alternate;
+}
+:root:not(#_):not(#__) .auth16::after {
+  background: radial-gradient(36% 26% at 70% 80%, rgb(var(--au-mint) / .34), transparent 70%), radial-gradient(30% 24% at 20% 75%, rgb(var(--au-deep) / .22), transparent 72%);
+  animation: au-drift-b 20s ease-in-out infinite alternate;
+}
+:root:not(#_):not(#__) .auth16-card {
+  background: color-mix(in oklab, var(--surface) 86%, transparent); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  border-color: rgb(255 255 255 / .6); box-shadow: 0 1px 2px rgb(var(--au-ink) / .05), 0 30px 70px -30px rgb(var(--au-leaf) / .55);
+}
+:root[data-theme="dark"]:not(#_):not(#__) .auth16-card { border-color: rgb(var(--au-lime) / .14); }
+:root:not(#_):not(#__) .signin-mark { animation: au-float 6s ease-in-out infinite; }
+@keyframes au-float { 0%, 100% { transform: translateY(0); filter: drop-shadow(0 10px 18px rgb(var(--au-ink) / .18)); } 50% { transform: translateY(-6px); filter: drop-shadow(0 16px 24px rgb(var(--au-lime) / .45)); } }
+
+/* ── 7. yuklanish ekrani: siyoh ustida yog'du pardalari ── */
+:root:not(#_):not(#__) .boot::before {
+  content: ""; position: absolute; inset: -30%; pointer-events: none; z-index: -1; will-change: transform;
+  background: radial-gradient(40% 22% at 35% 30%, rgb(var(--au-lime) / .22), transparent 70%), radial-gradient(34% 20% at 68% 62%, rgb(var(--au-leaf) / .30), transparent 72%);
+  animation: au-drift-a 9s ease-in-out infinite alternate;
+}
+:root:not(#_):not(#__) .boot { isolation: isolate; }
+
+/* ── 8. bosh sahifadagi kichik detallar ── */
+:root:not(#_):not(#__) .v5 .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, #a3e635, #439635); box-shadow: 0 0 0 3px rgb(var(--au-lime) / .22); animation: au-pulse 2.6s ease-in-out infinite; }
+:root:not(#_):not(#__) .pulse-dot { background: #7cc52c; }
+:root:not(#_):not(#__) .stat5-num { background: linear-gradient(180deg, var(--text) 40%, #2f7a22); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-theme="dark"]:not(#_):not(#__) .stat5-num { background-image: linear-gradient(180deg, #eef4ef 40%, #a3e635); }
+
+/* sayt pastki qismi: yuqorida ingichka oqib turadigan yog'du chizig'i */
+:root:not(#_):not(#__) .site-foot { position: relative; border-top-color: transparent; }
+:root:not(#_):not(#__) .site-foot::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px;
+  background: linear-gradient(90deg, rgb(var(--au-lime) / 0), rgb(var(--au-lime) / .8), rgb(var(--au-leaf) / .8), rgb(var(--au-mint) / .8), rgb(var(--au-lime) / 0));
+  background-size: 200% 100%; animation: au-flow 12s linear infinite;
+}
+
+/* ilova bosh sahifasi salomlashuvi: qo'shimcha yaltirash pardasi */
+:root:not(#_):not(#__) .hello5 { position: relative; isolation: isolate; overflow: hidden; }
+:root:not(#_):not(#__) .hello5::before {
+  content: ""; position: absolute; inset: -40%; z-index: -1; pointer-events: none; will-change: transform;
+  background: radial-gradient(30% 18% at 60% 40%, rgb(var(--au-mint) / .22), transparent 70%), radial-gradient(26% 16% at 30% 65%, rgb(var(--au-lime) / .18), transparent 72%);
+  animation: au-drift-b 14s ease-in-out infinite alternate;
+}
+
+/* ── harakatni kamaytirish / tejamkor rejim: hammasi joyida turadi ── */
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after, .hero5-sky span, .hero5-accent::after, .btn-primary, .btn-ink, .tabbar a, .tabbar::before, .nav a,
+  .site-head::after, .topbar::after, .auth16::before, .auth16::after, .signin-mark, .boot::before, .v5 .eyebrow::before, .site-foot::before, .hello5::before { animation: none !important; }
+  .logo img { transition: none !important; }
+  a.card:hover, a.mcard:hover, .cause5:hover, .stat5:hover, .step5:hover { transform: none !important; }
+}
+html[data-lite] body::before, html[data-lite] body::after, html[data-lite] .hero5-sky span, html[data-lite] .hero5-accent::after, html[data-lite] .btn-primary,
+html[data-lite] .tabbar a, html[data-lite] .tabbar::before, html[data-lite] .nav a, html[data-lite] .site-head::after, html[data-lite] .topbar::after,
+html[data-lite] .auth16::before, html[data-lite] .auth16::after, html[data-lite] .signin-mark, html[data-lite] .boot::before, html[data-lite] .site-foot::before, html[data-lite] .hello5::before { animation: none !important; }
+html[data-lite] .auth16-card, html[data-lite] .side { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); }
