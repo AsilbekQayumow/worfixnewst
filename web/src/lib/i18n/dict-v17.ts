@@ -65,4 +65,5 @@ export const R17: Record<string, [string, string, string]> = {
   "cs.flagDown": ["{name}ning bayrog‘i yiqildi", "Флаг {name} упал", "{name}'s flag fell"],
   "cs.fort": ["{name}ning qal’asi olindi", "Крепость {name} взята", "Took {name}'s fort"],
   "cs.tap": ["Davom etish uchun bosing", "Нажмите, чтобы продолжить", "Tap to continue"],
+  "ld.causeSee": ["Missiyalarni ko‘rish", "Смотреть миссии", "See missions"],
 };

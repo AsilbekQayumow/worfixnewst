@@ -27,30 +27,43 @@
 @keyframes lv-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes lv-spin { to { transform: rotate(360deg); } }
 
-/* ════════ 1. butun sayt: ikkinchi, ko'p rangli yog'du pardasi (to'lqinlanuvchi lentalar) ════════ */
-html::before, html::after {
-  content: ""; position: fixed; z-index: -2; pointer-events: none; left: -30vw; right: -30vw; height: 70vh; will-change: transform;
+/* ════════ 1. butun sayt: bitta, tiniq va doim harakatdagi shimol yog'dusi ════════
+   Ilgari ikki qatlam (body va html pardalari) ustma-ust tushib, rang loyqa bo'lib qolardi.
+   Endi yagona tizim: body::before — asosiy lentalar, body::after — qarama-qarshi oqadigan ikkinchi qatlam.
+   Pastga qarab silliq so'nadi (keskin chegara yo'q), kontent ustida o'qilishi buzilmaydi. */
+html::before, html::after { content: none; display: none; }
+body::before, body::after {
+  content: ""; position: fixed; z-index: -1; pointer-events: none; inset: -18vh -25vw auto -25vw; height: 92vh;
+  will-change: transform;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 38%, rgb(0 0 0 / .45) 66%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 38%, rgb(0 0 0 / .45) 66%, transparent 100%);
 }
-html::before {
-  top: -14vh;
+body::before {
   background:
-    linear-gradient(180deg, transparent 0%, rgb(var(--lv-teal) / calc(var(--lv-a) * .9)) 38%, rgb(var(--lv-lime) / calc(var(--lv-a) * 1.1)) 52%, transparent 78%),
-    radial-gradient(30% 32% at 32% 52%, rgb(var(--lv-violet) / calc(var(--lv-a) * .55)), transparent 70%),
-    radial-gradient(28% 30% at 70% 50%, rgb(var(--lv-sky) / calc(var(--lv-a) * .6)), transparent 70%);
-  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 9%, rgb(0 0 0 / .35) 13%, #000 18%);
-  mask-image: repeating-linear-gradient(90deg, #000 0 9%, rgb(0 0 0 / .35) 13%, #000 18%);
-  animation: lv-wave-a 19s ease-in-out infinite alternate;
+    radial-gradient(34% 26% at 18% 40%, rgb(var(--lv-teal) / var(--lv-t)), transparent 70%),
+    radial-gradient(30% 22% at 46% 30%, rgb(var(--lv-lime) / var(--lv-l)), transparent 70%),
+    radial-gradient(32% 26% at 78% 42%, rgb(var(--lv-violet) / var(--lv-v)), transparent 70%);
+  animation: lv-sway-a 22s ease-in-out infinite alternate;
 }
-html::after {
-  top: 2vh; height: 55vh;
+body::after {
   background:
-    linear-gradient(180deg, transparent 0%, rgb(var(--lv-mint) / calc(var(--lv-a) * .8)) 45%, rgb(var(--lv-sky) / calc(var(--lv-a) * .55)) 60%, transparent 85%);
-  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 6%, transparent 11%, #000 16%);
-  mask-image: repeating-linear-gradient(90deg, #000 0 6%, transparent 11%, #000 16%);
-  animation: lv-wave-b 24s ease-in-out infinite alternate;
+    radial-gradient(30% 20% at 62% 56%, rgb(var(--lv-sky) / var(--lv-s)), transparent 70%),
+    radial-gradient(28% 22% at 30% 62%, rgb(var(--lv-mint) / var(--lv-m)), transparent 70%),
+    radial-gradient(22% 18% at 92% 22%, rgb(var(--lv-teal) / calc(var(--lv-t) * .8)), transparent 70%);
+  animation: lv-sway-b 28s ease-in-out infinite alternate;
 }
-/* ichki sahifalarda pardalar ekranning yuqori qismida, kontent o'qilishi uchun pastga qarab so'nadi */
-html.is-native::before, html.is-native::after { height: 50vh; }
+@keyframes lv-sway-a { 0% { transform: translate3d(-5%, -2%, 0) rotate(-4deg) scale(1); } 50% { transform: translate3d(4%, 2%, 0) rotate(3deg) scale(1.06); } 100% { transform: translate3d(-1%, 4%, 0) rotate(6deg) scale(1.02); } }
+@keyframes lv-sway-b { 0% { transform: translate3d(5%, 2%, 0) rotate(4deg) scale(1.04); } 50% { transform: translate3d(-4%, -3%, 0) rotate(-4deg) scale(.97); } 100% { transform: translate3d(2%, -4%, 0) rotate(2deg) scale(1.08); } }
+/* rang kuchlari: kunduzi pastel, tunda yorqinroq — tunda ohak kamroq (qora-yashil fonda loyqa jigarrang bo'lib ketmasin) */
+:root { --lv-t: .20; --lv-l: .22; --lv-v: .14; --lv-s: .14; --lv-m: .18; }
+:root[data-theme="dark"] { --lv-t: .24; --lv-l: .12; --lv-v: .22; --lv-s: .18; --lv-m: .12; }
+html.is-native body::before, html.is-native body::after { height: 70vh; }
+
+/* bosh sahifa qahramoni: umumiy yog'du ustiga ozgina qo'shimcha nur (avval juda qalin edi) */
+:root:not(#_):not(#__) .hero5-sky .b1 { background: radial-gradient(42% 38% at 72% 52%, rgb(var(--lv-lime) / .20), transparent 70%), radial-gradient(32% 30% at 30% 45%, rgb(var(--lv-teal) / .14), transparent 72%); }
+:root:not(#_):not(#__) .hero5-sky .b2 { background: radial-gradient(40% 40% at 40% 50%, rgb(var(--lv-mint) / .16), transparent 70%), radial-gradient(30% 30% at 75% 60%, rgb(var(--lv-violet) / .10), transparent 72%); }
+:root:not(#_):not(#__) .hero5-sky .b3 { background: radial-gradient(45% 45% at 50% 50%, rgb(var(--lv-sky) / .10), transparent 72%); }
+:root[data-theme="dark"]:not(#_):not(#__) .hero5-sky span { opacity: .55; }
 
 /* ════════ 2. kunduzgi mavzu: yorug' fonga moslangan ranglar ════════ */
 :root:not([data-theme="dark"]) {
@@ -450,3 +463,58 @@ html[data-lite] .side::before, html[data-lite] .side::after, html[data-lite] .pa
 html[data-lite]::before, html[data-lite]::after { display: none; }
 html[data-lite] .me-card, html[data-lite] .bar > span, html[data-lite] .main-inner .btn-primary, html[data-lite] .bubble-me, html[data-lite] .tut-orb, html[data-lite] .nav-ico { animation: none !important; }
 html[data-lite] .topbar, html[data-lite] .side, html[data-lite] .site-head, html[data-lite] [class*="mapx-card"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* ════════ v21 sayqal: bosh sahifa sarlavhasidagi urg'u chizig'i ingichkaroq, harflar bilan qo'shilib ketmaydi ════════ */
+:root:not(#_):not(#__) .hero5-accent .word { background-size: 200% .13em; }
+:root[data-theme="dark"]:not(#_):not(#__) .hero5-accent .word {
+  background-image: linear-gradient(90deg, rgb(var(--lv-teal) / .55), rgb(var(--lv-lime) / .45), rgb(var(--lv-violet) / .45), rgb(var(--lv-teal) / .55));
+}
+
+/* ───────── v21 · sahifama-sahifa tekshiruvdan keyingi tuzatishlar ───────── */
+
+/* /app salomlashish kartasi: asosiy tugma qorong'i karta ustida ko'rinmay qolardi */
+:root:not(#_):not(#__):not(#___) .hello5-actions .btn-primary,
+:root:not(#_):not(#__):not(#___) .hello5-actions .btn-primary:not(:disabled) {
+  background-color: #a3e635; background-image: none; color: #0c2414; border-color: transparent;
+  box-shadow: 0 10px 24px -12px rgb(163 230 53 / .8);
+}
+:root:not(#_):not(#__):not(#___) .hello5-actions .btn-primary:hover { background-color: #b4ec58; }
+:root:not(#_):not(#__):not(#___) .hello5-actions .btn-primary svg { color: currentColor; }
+
+/* kunduzgi mavzu: tanlangan chiplar oq fonda och-yashil yozuv bo'lib qolardi */
+:root:not([data-theme="dark"]):not(#_):not(#__) .chip[aria-pressed="true"],
+:root:not([data-theme="dark"]):not(#_):not(#__) .chip[aria-selected="true"],
+:root:not([data-theme="dark"]):not(#_):not(#__) .chip[data-on],
+:root:not([data-theme="dark"]):not(#_):not(#__) .chip.is-on {
+  background: #0c2414; border-color: #0c2414; color: #a3e635;
+}
+
+/* kunduzgi mavzu: toifa nomlari oq kartada o'qilsin (rang saqlanadi, faqat to'qroq) */
+:root:not([data-theme="dark"]):not(#_) .mcard-cat { color: color-mix(in srgb, var(--cat) 62%, #0b1f12); }
+
+/* hisoblagich nishoni: oq yozuv uchun yetarli kontrast */
+:root:not(#_):not(#__):not(#___) .count-badge { background: #d93a40; color: #fff; }
+:root[data-season="winter"]:not(#_):not(#__):not(#___) .count-badge { background: #c8303a; }
+
+/* Telegram tugmasi: brend ko'k, oq yozuv o'qiladigan to'qlikda */
+:root:not(#_) .sso-tg { background: #168acd; }
+:root:not(#_) .sso-tg:hover:not(:disabled) { background: #1279b5; }
+
+/* tungi mavzu: bosh sahifadagi yakuniy chaqiruv bloki (och yashil fonda oq yozuv) */
+:root[data-theme="dark"]:not(#_) .cta5 .t-h1 { color: #0c2414; }
+:root[data-theme="dark"]:not(#_) .cta5 .cta-body { color: rgb(12 36 20 / .82); }
+:root[data-theme="dark"]:not(#_) .cta5-btn { background: #0c2414; color: #a3e635; }
+:root[data-theme="dark"]:not(#_) .cta5-btn:hover { background: #163a22; }
+
+/* kunduzgi mavzu: sariq ogohlantirish yozuvlari */
+:root:not([data-theme="dark"]):not(#_) .mapx-dock-warn,
+:root:not([data-theme="dark"]):not(#_) .first-look,
+:root:not([data-theme="dark"]):not(#_) .demo-banner,
+:root:not([data-theme="dark"]):not(#_) .demo-banner strong { color: #7f5200; }
+:root:not([data-theme="dark"]):not(#_) .mapx-dock-border { color: #c0353b; }
+:root[data-theme="dark"]:not(#_) .first-look { color: #f0b545; }
+
+/* /app bosh sahifa: hudud, taklif va guruh kartalari tekis joylashsin */
+:root:not(#_):not(#__) .spots5 { align-items: stretch; }
+:root:not(#_):not(#__) .spots5 > .invite-wide { grid-column: 1 / -1; order: -1; }
+:root:not(#_):not(#__) .spots5 > .map-spot { height: 100%; }
