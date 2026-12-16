@@ -2,6 +2,8 @@ name: Design screens
 on:
   push:
     branches: [audit-screens]
+permissions:
+  contents: write
 jobs:
   screens:
     runs-on: ubuntu-latest
@@ -24,8 +26,9 @@ jobs:
           (npx next start -p 3000 > /tmp/next.log 2>&1 &)
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/login && break; sleep 1; done
           node scripts/screens.mjs http://localhost:3000
-      - uses: actions/upload-artifact@v4
-        with:
-          name: screens
-          path: web/screens
-          retention-days: 3
+      - name: Save the screenshots on a side branch
+        run: |
+          cd screens
+          git init -q -b screens-out && git add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -qm "screens $GITHUB_SHA"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens-out

@@ -63,7 +63,7 @@ for (const [sz, w, h, mobile] of SIZES) for (const theme of ["light", "dark"]) f
       await p.waitForTimeout(path.includes("map") ? 6000 : 2500);
       await p.evaluate(async () => { const h = document.documentElement.scrollHeight; for (let y = 0; y < h; y += innerHeight * 0.7) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 180)); } scrollTo(0, 0); await new Promise((r) => setTimeout(r, 400)); });
       const low = await p.evaluate(contrast);
-      await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: !path.includes("map") && !path.includes("chat") });
+      await p.screenshot({ path: `${OUT}/${name}.jpg`, type: "jpeg", quality: 62, fullPage: !path.includes("map") && !path.includes("chat") });
       report.push({ name, errors: [...errs], low });
     } catch (e) { report.push({ name, errors: ["did not open: " + e.message.slice(0, 120)], low: [] }); }
   }
@@ -78,8 +78,8 @@ for (const [sz, w, h, mobile] of SIZES) for (const theme of ["light", "dark"]) f
   await p.fill("input[autocomplete=username]", ROLES.volunteer[0]); await p.fill("input[type=password]", ROLES.volunteer[1]);
   await p.locator("form button[type=submit]").click(); await p.waitForTimeout(3000);
   await p.goto(B + "/app/onboarding"); await p.waitForTimeout(2500);
-  await p.screenshot({ path: `${OUT}/x-tour-1.png` });
-  for (let i = 2; i <= 3; i++) { await p.locator(".tour button").last().click().catch(() => {}); await p.waitForTimeout(900); await p.screenshot({ path: `${OUT}/x-tour-${i}.png` }); }
+  await p.screenshot({ path: `${OUT}/x-tour-1.jpg`, type: "jpeg", quality: 70 });
+  for (let i = 2; i <= 3; i++) { await p.locator(".tour button").last().click().catch(() => {}); await p.waitForTimeout(900); await p.screenshot({ path: `${OUT}/x-tour-${i}.jpg`, type: "jpeg", quality: 70 }); }
   await ctx.close();
 }
 writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 1));
