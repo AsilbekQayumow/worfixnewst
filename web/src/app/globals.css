@@ -1151,3 +1151,51 @@ a.mcard:hover { border-color: var(--line-strong); }
 .fab-menu button { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; font-size: 15px; text-align: left; }
 .fab-menu button:hover { background: var(--raised); }
 [data-lite] .rec-dot { animation: none; }
+
+/* ───────── v16: one sign-in screen (Telegram, Google), Mutolaa-style ───────── */
+.auth16 {
+  min-height: 100dvh; display: flex; flex-direction: column; align-items: center; padding: 16px 20px 40px;
+  background:
+    radial-gradient(60% 40% at 50% 0%, color-mix(in oklab, var(--brand-b, #4DAA27) 18%, transparent) 0%, transparent 70%),
+    radial-gradient(45% 35% at 100% 100%, color-mix(in oklab, var(--brand-a, #086B2E) 10%, transparent) 0%, transparent 70%),
+    var(--bg);
+}
+.auth16-top { width: 100%; max-width: 1120px; display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.auth16-home { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; text-decoration: none; padding: 8px 10px; margin-left: -10px; border-radius: 10px; transition: color .15s ease, background-color .15s ease; }
+.auth16-home:hover { color: var(--text); background: color-mix(in oklab, var(--text) 5%, transparent); }
+.auth16-card {
+  width: 100%; max-width: 440px; margin: auto 0; padding: 40px 32px 28px;
+  background: var(--surface); border: 1px solid color-mix(in oklab, var(--brand-a, #086B2E) 10%, var(--line));
+  border-radius: 28px; box-shadow: 0 1px 2px rgba(16,38,26,.04), 0 24px 60px -28px rgba(8,107,46,.28);
+}
+@media (max-width: 520px) { .auth16-card { padding: 32px 20px 24px; border-radius: 24px; } }
+.signin-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+.signin-mark { width: 104px; height: auto; margin-bottom: 10px; filter: drop-shadow(0 8px 16px rgba(8,107,46,.16)); }
+.signin-title { font-size: clamp(22px, 5vw, 26px); line-height: 1.2; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+.signin-sub { color: var(--text-2); font-size: 15px; line-height: 1.5; margin: 0; }
+.sso {
+  width: 100%; min-height: 54px; display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  border-radius: 16px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+  transition: transform .14s cubic-bezier(.23,1,.32,1), box-shadow .2s ease, background-color .2s ease, border-color .2s ease;
+}
+.sso:active:not(:disabled) { transform: scale(.98); }
+.sso:disabled { opacity: .6; cursor: default; }
+.sso[aria-busy] { opacity: .75; }
+.sso-tg { background: #2AABEE; color: #fff; border: 0; box-shadow: 0 8px 20px -10px rgba(42,171,238,.8); }
+.sso-g { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
+@media (hover: hover) and (pointer: fine) {
+  .sso-tg:hover:not(:disabled) { background: #229ED9; box-shadow: 0 12px 26px -12px rgba(42,171,238,.9); }
+  .sso-g:hover:not(:disabled) { border-color: color-mix(in oklab, var(--text) 25%, var(--line)); background: color-mix(in oklab, var(--text) 3%, var(--surface)); }
+}
+.sso:focus-visible { outline: 3px solid color-mix(in oklab, var(--accent) 45%, transparent); outline-offset: 2px; }
+.signin-more { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+.signin-toggle { align-self: center; background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); }
+.signin-toggle:hover { color: var(--text); }
+.signin-email { animation: signin-open .28s cubic-bezier(.23,1,.32,1) both; }
+@keyframes signin-open { from { opacity: 0; transform: translateY(-6px); } }
+.signin-foot { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 13px; padding-top: 18px; border-top: 1px solid var(--line); }
+.signin-foot p { margin: 0; }
+.spinner-lg { width: 28px; height: 28px; border-width: 3px; }
+@media (prefers-reduced-motion: reduce) { .signin-email { animation: none; } .sso { transition: none; } }
+.bad-text { color: var(--coral-lip, #d9452d); }
+.qs-card { border-radius: 24px; }

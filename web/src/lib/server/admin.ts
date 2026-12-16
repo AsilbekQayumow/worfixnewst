@@ -10,7 +10,7 @@
  */
 import { Firestore, parseServiceAccount, verifyIdToken, type ServiceAccount } from "./firestore-rest";
 
-let state: { db: Firestore; projectId: string; emulator: boolean } | null | undefined;
+let state: { db: Firestore; projectId: string; emulator: boolean; sa?: ServiceAccount } | null | undefined;
 let key = "";
 
 function setup() {
@@ -27,7 +27,7 @@ function setup() {
   } catch (e) {
     console.error("[worfix] FIREBASE_SERVICE_ACCOUNT is not valid JSON:", (e as Error).message);
   }
-  if (sa) state = { db: new Firestore({ projectId: sa.project_id, serviceAccount: sa }), projectId: sa.project_id, emulator: false };
+  if (sa) state = { db: new Firestore({ projectId: sa.project_id, serviceAccount: sa }), projectId: sa.project_id, emulator: false, sa };
   else if (emulatorHost && projectId) state = { db: new Firestore({ projectId, emulatorHost }), projectId, emulator: true }; // local tests
   else state = null;
   return state;
@@ -36,6 +36,8 @@ function setup() {
 /** True when the server can write to Firestore. */
 export const adminReady = () => setup() !== null;
 export const adminDb = () => setup()!.db;
+/** The service account (to sign custom tokens), or null in the emulator / when not configured. */
+export const adminAccount = () => setup()?.sa ?? null;
 
 export const notConfigured = () => Response.json({ error: "server.notConfigured" }, { status: 501 });
 

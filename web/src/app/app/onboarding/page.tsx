@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MissionCard } from "@/components/mission-card";
-import { ProfileForm } from "@/components/profile-form";
+import { QuickStart } from "@/components/quick-start";
 import { useMe } from "@/components/providers";
 import { PageHead } from "@/components/shell";
 import { ButtonLink, Empty, Skeleton } from "@/components/ui";
@@ -19,16 +19,15 @@ export default function Onboarding() {
   if (!me) return null;
   const done = () => { try { if (!localStorage.getItem("worfix.promo.app")) localStorage.setItem("worfix.promo.app", "pending"); } catch { /* ignore */ } };
   return (
-    <div style={{ maxWidth: 760 }} className="stack g16">
+    <div style={{ maxWidth: 640, margin: "0 auto", width: "100%" }} className="stack g16">
       <ol className="ob14-steps" aria-label={t("ob.steps")}>
         <li data-on={step === 1 || undefined} data-done={step > 1 || undefined}>{t("ob.step1")}</li>
         <li data-on={step === 2 || undefined}>{t("ob.step2")}</li>
       </ol>
       {step === 1 ? (
         <>
-          <PageHead title={t("ob.title")} sub={t("ob.sub")} />
-          <div className="card pad-lg">
-            <ProfileForm me={me} onboarding onSaved={() => { done(); reload(); if (me.role === "volunteer") setStep(2); else router.replace("/app"); }} />
+          <div className="card pad-lg qs-card">
+            <QuickStart me={me} onDone={() => { done(); reload(); if (me.role === "volunteer") setStep(2); else router.replace("/app"); }} />
           </div>
         </>
       ) : <FirstMission />}

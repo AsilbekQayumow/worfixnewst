@@ -1,0 +1,161 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   WORFIX v17 — "ilova"
+   Sayt ilova bilan bir xil tilga o'tadi: minimalistik oq-kulrang yuzalar, Onest shrifti,
+   to'q siyoh (#0F1D15) asosiy tugmalar va tanlangan holatlar, ohak (#D8F66A) urg'u,
+   barg yashili (#0B7A35) havolalar uchun. Tugmalar kapsula shaklida, "lab" soyalari yo'q.
+   Mobil pastki menyu — ilovadagi kabi suzuvchi to'q kapsula.
+   Eng oxirida yuklanadi, shuning uchun faqat o'zgaradigan narsalarni qayta belgilaydi.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --font-onest: "Onest Variable";
+  --font-body: var(--font-onest), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+
+  --bg: #f5f7f4;
+  --bg-deep: #eef1ec;
+  --surface: #ffffff;
+  --raised: #f1f4f0;
+  --line: #e6eae5;
+  --line-strong: #d7ddd5;
+  --text: #0e1a12;
+  --text-2: #3f4c43;
+  --muted: #6b776f;
+
+  --ink: #0f1d15;
+  --ink-2: #1f3527;
+  --lime: #d8f66a;
+  --on-ink: #d8f66a;
+  --brand-a: #0f1d15;
+  --brand-b: #1f3527;
+
+  --accent: #0b7a35;
+  --accent-hover: #096a2e;
+  --accent-lip: transparent;
+  --on-accent: #ffffff;
+  --accent-soft: #e7f3eb;
+  --on-accent-soft: #0b7a35;
+  --leaf: #4daa27;
+
+  --shadow-1: 0 1px 2px rgb(14 26 18 / 0.05);
+  --shadow-2: 0 18px 40px -18px rgb(14 26 18 / 0.25);
+
+  --r-xs: 10px;
+  --r-sm: 14px;
+  --r-md: 18px;
+  --r-lg: 24px;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0b130e;
+  --bg-deep: #070d09;
+  --surface: #121d16;
+  --raised: #18261d;
+  --line: #213127;
+  --line-strong: #2c3f33;
+  --text: #eef4ef;
+  --text-2: #b4c2b8;
+  --muted: #84958a;
+  --ink: #d8f66a;
+  --ink-2: #c4e45a;
+  --on-ink: #0f1d15;
+  --brand-a: #d8f66a;
+  --brand-b: #c4e45a;
+  --accent: #7fd36a;
+  --accent-hover: #93e07f;
+  --accent-soft: #17301f;
+  --on-accent-soft: #b6f0a5;
+}
+
+/* ── type ── */
+body { font-family: var(--font-body); font-size: 15px; letter-spacing: 0; font-feature-settings: "ss01"; }
+h1, h2, h3, h4, .t-h1, .t-h2, .t-h3, .t-display { font-weight: 700; }
+:root:not(#_):not(#__) .t-display { letter-spacing: -0.035em; line-height: 1.02; }
+:root:not(#_):not(#__) .t-h1 { letter-spacing: -0.025em; }
+:root:not(#_):not(#__) .t-h2 { letter-spacing: -0.015em; }
+:root:not(#_):not(#__) .t-meta { font-family: var(--font-body); }
+
+/* ── buttons: kapsula, lab soyasiz, bosilganda biroz kichrayadi ── */
+:root:not(#_):not(#__) .btn {
+  border-radius: 999px; border: 1px solid transparent; box-shadow: none !important; font-weight: 600;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+:root:not(#_):not(#__) .btn:active:not(:disabled) { transform: scale(0.97); }
+:root:not(#_):not(#__) .btn-primary, :root:not(#_):not(#__) .btn-ink { background: var(--ink); color: var(--on-ink); }
+:root:not(#_):not(#__) .btn-primary:hover:not(:disabled), :root:not(#_):not(#__) .btn-ink:hover:not(:disabled) { background: var(--ink-2); filter: none; }
+:root:not(#_):not(#__) .btn-secondary { background: var(--surface); border-color: var(--line-strong); color: var(--text); }
+:root:not(#_):not(#__) .btn-secondary:hover:not(:disabled) { background: var(--raised); border-color: var(--line-strong); }
+:root:not(#_):not(#__) .btn-ghost { color: var(--text-2); }
+:root:not(#_):not(#__) .btn-ghost:hover:not(:disabled) { background: var(--raised); }
+:root:not(#_):not(#__) .btn-danger { background: var(--surface); color: var(--danger); border-color: color-mix(in oklab, var(--danger) 35%, transparent); }
+:root:not(#_):not(#__) .btn-sm { border-radius: 999px; }
+:root:not(#_):not(#__) .btn-lg { border-radius: 999px; }
+
+/* ── cards, inputs, chips, segmented ── */
+:root:not(#_):not(#__) .card { border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-1); background: var(--surface); }
+:root:not(#_):not(#__) .input, :root:not(#_):not(#__) .select, :root:not(#_):not(#__) .textarea { border: 1px solid var(--line-strong); border-radius: 14px; font-weight: 500; background: var(--surface); }
+:root:not(#_):not(#__) .input:focus, :root:not(#_):not(#__) .select:focus, :root:not(#_):not(#__) .textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 16%, transparent); }
+:root:not(#_):not(#__) .chip { border: 1px solid var(--line-strong); box-shadow: none; font-weight: 600; color: var(--text); background: var(--surface); }
+:root:not(#_):not(#__) .chip[aria-pressed="true"], :root:not(#_):not(#__) .chip[aria-selected="true"], :root:not(#_):not(#__) .chip.is-on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: none; }
+:root:not(#_):not(#__) .seg { background: #e6ebe5; border: 0; border-radius: 16px; }
+:root[data-theme="dark"]:not(#_):not(#__) .seg { background: var(--raised); }
+:root:not(#_):not(#__) .seg button { font-weight: 600; border-radius: 12px; }
+:root:not(#_):not(#__) .seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); box-shadow: 0 6px 14px -8px rgb(4 18 10 / 0.6); }
+:root:not(#_):not(#__) .count-badge { background: #ff5a5f; color: #fff; }
+
+/* ── desktop sidebar: oq, tinch; faol bo'lim — siyoh kapsula ── */
+:root:not(#_):not(#__) .side { background: var(--surface); border-right: 1px solid var(--line); }
+:root:not(#_):not(#__) .nav-label { font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
+:root:not(#_):not(#__) .nav a, :root:not(#_):not(#__) .nav button.nav-btn { border: 0; border-radius: 999px; font-weight: 600; color: var(--text-2); }
+:root:not(#_):not(#__) .nav a .nav-ico { background: transparent !important; width: 26px; }
+:root:not(#_):not(#__) .nav a .nav-ico svg { color: var(--muted); }
+:root:not(#_):not(#__) .nav a:hover { background: var(--raised); }
+:root:not(#_):not(#__) .nav a[aria-current="page"] { background: var(--ink); color: #fff; border: 0; box-shadow: none; }
+:root:not(#_):not(#__) .nav a[aria-current="page"] .nav-ico { background: transparent !important; }
+:root:not(#_):not(#__) .nav a[aria-current="page"] .nav-ico svg { color: var(--on-ink); }
+:root[data-theme="dark"]:not(#_):not(#__) .nav a[aria-current="page"] { color: var(--on-ink); }
+
+/* ── mobil pastki menyu: suzuvchi to'q kapsula, faol tab — ohak kapsula ── */
+@media (max-width: 899px) {
+  :root { --tabbar: calc(92px + env(safe-area-inset-bottom)); }
+  :root:not(#_):not(#__) .tabbar {
+    left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); height: 64px; padding: 7px;
+    border: 1px solid rgb(255 255 255 / 0.08); border-radius: 999px; gap: 2px;
+    background: rgb(13 25 18 / 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 16px 32px -10px rgb(4 18 10 / 0.55), 0 3px 8px rgb(4 18 10 / 0.25);
+  }
+  :root:not(#_):not(#__) .tabbar a { border-radius: 999px; margin: 0; color: rgb(255 255 255 / 0.66); font-weight: 600; transition: background-color 220ms var(--ease-out), color 220ms var(--ease-out), flex-grow 320ms var(--ease-out); }
+  :root:not(#_):not(#__) .tabbar a .nav-ico { background: transparent !important; box-shadow: none !important; transform: none !important; }
+  :root:not(#_):not(#__) .tabbar a .nav-ico svg { color: rgb(255 255 255 / 0.66); }
+  :root:not(#_):not(#__) .tabbar a[aria-current="page"] { background: linear-gradient(135deg, #e6ff8a 0%, #d8f66a 45%, #a9d63a 100%); color: #0b3d1c; flex-grow: 1.6; box-shadow: 0 6px 18px -4px rgb(216 246 106 / 0.5); }
+  :root:not(#_):not(#__) .tabbar a[aria-current="page"] .nav-ico svg { color: #0b3d1c; }
+}
+
+/* ── kichik detallar ── */
+::selection { background: var(--lime); color: var(--ink); }
+:focus-visible { outline-color: var(--accent); }
+:root:not(#_):not(#__) .avatar { box-shadow: none; }
+@media (max-width: 899px) {
+  :root:not(#_):not(#__) .tabbar { display: flex; }
+  :root:not(#_):not(#__) .tabbar a { flex: 1 1 0; min-width: 0; flex-direction: row; gap: 6px; }
+  :root:not(#_):not(#__) .tabbar a > .truncate { display: none; }
+  :root:not(#_):not(#__) .tabbar a[aria-current="page"] > .truncate { display: block; font-size: 13px; font-weight: 700; }
+  :root:not(#_):not(#__) .tabbar .count-badge { top: 6px; right: 18%; }
+}
+
+/* ── bosh sahifa salomlashuvi: ilovadagi kabi to'q siyoh + harakatlanuvchi ohak yog'du ── */
+:root:not(#_):not(#__) .hello5 {
+  background: radial-gradient(60% 80% at 90% 0%, rgb(216 246 106 / 0.32), transparent 70%), radial-gradient(50% 70% at 0% 100%, rgb(20 184 166 / 0.25), transparent 70%), linear-gradient(135deg, #0f1d15, #1f3527);
+  background-size: 160% 160%, 160% 160%, 100% 100%; animation: wf-aurora 14s ease-in-out infinite alternate; box-shadow: 0 18px 40px -20px rgb(4 18 10 / 0.6);
+}
+@keyframes wf-aurora { from { background-position: 0% 0%, 100% 100%, 0 0; } to { background-position: 100% 60%, 0% 20%, 0 0; } }
+@media (prefers-reduced-motion: reduce) { :root:not(#_):not(#__) .hello5 { animation: none; } }
+:root:not(#_):not(#__) .hello5-level { background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.08); }
+:root:not(#_):not(#__) .hello5-level .bar > span { background: linear-gradient(90deg, #e6ff8a, #d8f66a); }
+:root:not(#_):not(#__) .hello5-chip { box-shadow: none; border-radius: 999px; font-weight: 700; }
+:root:not(#_):not(#__) .hello5-actions .btn-primary { background: #d8f66a; color: #0f1d15; }
+:root:not(#_):not(#__) .hello5-actions .btn-secondary { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.25); color: #fff; backdrop-filter: none; }
+@media (max-width: 899px) {
+  :root:not(#_):not(#__) .tabbar a[aria-current="page"] { flex-grow: 2.4; }
+  :root:not(#_):not(#__) .tabbar a[aria-current="page"] .count-badge { display: none; }
+}

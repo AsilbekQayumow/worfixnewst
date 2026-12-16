@@ -1,26 +1,22 @@
 "use client";
-import { Logo } from "@/components/brand";
+import Link from "next/link";
 import { DemoBanner } from "@/components/demo-banner";
 import { LangSwitch } from "@/components/lang-switch";
-import { TopoMap } from "@/components/topo";
-import { WinterScene } from "@/components/winter/scene";
-import { useSeason } from "@/components/winter/season";
-import { MusicButton } from "@/components/shell";
+import { Icon } from "@/components/icons";
+import { useI18n } from "@/lib/i18n";
 
+/** v16: one calm, centred card for every sign-in screen (Mutolaa-style), on a soft green field. */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  const { winter } = useSeason();
+  const { t } = useI18n();
   return (
     <>
       <DemoBanner />
-      <div className="auth" data-winter={winter ? "" : undefined}>
-        <div className="auth-form">
-          <div className="row between" style={{ marginBottom: 40 }}>
-            <Logo />
-            <div className="row g8">{winter && <MusicButton />}<LangSwitch /></div>
-          </div>
-          <div className="enter" style={{ width: "100%", maxWidth: 420 }}>{children}</div>
-        </div>
-        <div className="auth-art" aria-hidden>{winter ? <WinterScene /> : <TopoMap />}</div>
+      <div className="auth16">
+        <header className="auth16-top">
+          <Link href="/" className="auth16-home" aria-label={t("nav.home")}><Icon name="arrowLeft" size={18} /><span>worfix.uz</span></Link>
+          <LangSwitch />
+        </header>
+        <main className="auth16-card enter">{children}</main>
       </div>
     </>
   );

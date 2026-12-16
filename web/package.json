@@ -17,6 +17,7 @@
     "@capacitor/core": "^8.6.2",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource-variable/nunito": "^5.3.0",
+    "@fontsource-variable/onest": "^5.3.2",
     "@turf/area": "^7.4.0",
     "@turf/bbox": "^7.4.0",
     "@turf/boolean-point-in-polygon": "^7.4.0",

@@ -6,7 +6,7 @@
   "backgroundColor": "#f4f8f1",
   "server": {
     "url": "https://worfix.uz/app",
-    "allowNavigation": ["worfix.uz", "*.worfix.uz", "worfix.site", "*.worfix.site"],
+    "allowNavigation": ["worfix.uz", "*.worfix.uz", "worfix.site", "*.worfix.site", "oauth.telegram.org"],
     "errorPath": "offline.html",
     "androidScheme": "https"
   },

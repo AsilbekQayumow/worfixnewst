@@ -408,6 +408,26 @@ export const api = {
     return strip(u);
   },
 
+  /** Telegram (Login Widget data from oauth.telegram.org) → our server checks it and returns a custom token. */
+  async loginTelegram(data: Record<string, string | number>, language: Lang) {
+    await ready();
+    if (!FIREBASE) throw new DomainError("forbidden", "e.tgDemo");
+    let res: Response;
+    try {
+      res = await fetch("/.netlify/functions/telegram-login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...data, lang: language }) });
+    } catch { throw new DomainError("forbidden", "e.network"); }
+    const j = (await res.json().catch(() => ({}))) as { token?: string; error?: string };
+    if (!res.ok || !j.token) throw new DomainError(res.status === 403 && j.error === "e.suspended" ? "suspended" : "forbidden", j.error && j.error.startsWith("e.") ? j.error : "e.tgFailed");
+    const id = await cloud.signInToken(j.token);
+    for (let i = 0; i < 60 && !getDB().users.some((x) => x.id === id); i++) await new Promise((r) => setTimeout(r, 100));
+    const u = getDB().users.find((x) => x.id === id);
+    if (!u || u.status !== "active") {
+      await cloud.logOut();
+      throw new DomainError(u?.status === "suspended" ? "suspended" : "forbidden", u?.status === "suspended" ? "e.suspended" : "e.tgFailed");
+    }
+    return strip(u);
+  },
+
   async login(input: { login?: string; email?: string; password: string }) {
     await ready();
     const data = unwrap(validateLogin(input));

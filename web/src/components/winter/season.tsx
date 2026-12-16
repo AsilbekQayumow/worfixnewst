@@ -1,6 +1,8 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { isWinter, SEASON_KEY } from "@/lib/season/winter";
+
+const SEASON_ON = false;
 import { loadSeasonConfig } from "@/lib/store/site-config";
 import { music } from "@/lib/season/music";
 import { Snow } from "./snow";
@@ -45,7 +47,8 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const s = isWinter();
+    // v17: Yangi yil ko'rinishi o'chirilgan — sayt ilova bilan bir xil minimalist dizaynda qoladi.
+    const s = SEASON_ON && isWinter();
     setIn(s);
     setW(s && read("worfix.season") !== "off");
     setS(read("worfix.snow") !== "off");
@@ -72,7 +75,7 @@ export function SeasonProvider({ children }: { children: ReactNode }) {
 
   const setWinter = useCallback((on: boolean) => {
     write("worfix.season", on ? "on" : "off");
-    setW(on && isWinter());
+    setW(on && SEASON_ON && isWinter());
     if (!on) music.stop();
   }, []);
   const setSnow = useCallback((on: boolean) => { write("worfix.snow", on ? "on" : "off"); setS(on); }, []);

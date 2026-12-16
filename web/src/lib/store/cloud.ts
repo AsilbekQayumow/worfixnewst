@@ -9,7 +9,7 @@
 import { getApps, initializeApp } from "firebase/app";
 import {
   connectAuthEmulator, createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, getAuth, onAuthStateChanged, reauthenticateWithCredential,
-  GoogleAuthProvider, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut,
+  GoogleAuthProvider, sendEmailVerification, sendPasswordResetEmail, signInWithCustomToken, signInWithEmailAndPassword, signInWithPopup, signOut,
   updatePassword, type Auth, type User,
 } from "firebase/auth";
 import { collection, connectFirestoreEmulator, doc, getDocFromServer, getFirestore, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, query, waitForPendingWrites, limit as fsLimit, where, writeBatch, type Firestore, type Query, type Unsubscribe } from "firebase/firestore";
@@ -351,6 +351,14 @@ export async function signInGoogle() {
   const cred = await wrap(signInWithPopup(auth, provider));
   await synced(cred.user.uid);
   return { uid: cred.user.uid, email: cred.user.email ?? "", name: cred.user.displayName ?? "", photo: cred.user.photoURL ?? null };
+}
+
+/** Sign in with a custom token from our server (Telegram login). */
+export async function signInToken(token: string) {
+  init();
+  const cred = await wrap(signInWithCustomToken(auth, token));
+  await synced(cred.user.uid);
+  return cred.user.uid;
 }
 
 export async function logOut() {

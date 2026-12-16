@@ -10,6 +10,8 @@ import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./globals.css";
 import "./theme-play.css";
 import "./theme-winter.css";
+import "@fontsource-variable/onest/wght.css";
+import "./theme-app.css";
 import { SEASON_SCRIPT } from "@/lib/season/winter";
 
 export const metadata: Metadata = {

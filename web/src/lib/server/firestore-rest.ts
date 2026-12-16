@@ -105,6 +105,21 @@ async function accessToken(sa: ServiceAccount): Promise<string> {
   return j.access_token;
 }
 
+/** A Firebase Auth custom token for `uid` (signInWithCustomToken), signed with the service account. */
+export async function createCustomToken(sa: ServiceAccount, uid: string, claims?: Record<string, unknown>): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const pem = sa.private_key.replace(/\\n/g, "\n").replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const key = await crypto.subtle.importKey("pkcs8", fromB64(pem), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const payload: Record<string, unknown> = {
+    iss: sa.client_email, sub: sa.client_email, iat: now, exp: now + 3600, uid,
+    aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+  };
+  if (claims) payload.claims = claims;
+  const unsigned = `${b64urlJson({ alg: "RS256", typ: "JWT" })}.${b64urlJson(payload)}`;
+  const sig = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)));
+  return `${unsigned}.${b64url(sig)}`;
+}
+
 /* ───────────── ID-token verification (Firebase Auth) ───────────── */
 
 const JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";

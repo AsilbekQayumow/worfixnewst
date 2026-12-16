@@ -26,7 +26,7 @@
     "NEXT_PUBLIC_FIREBASE_PROJECT_ID": "worfix3",
     "SITE_URL": "https://worfix.uz",
     // Maintenance mode: "1" shows the maintenance page on every request and pauses the cron jobs. Set "" to go live again.
-    "MAINTENANCE": "1",
+    "MAINTENANCE": "",
     "MAIL_TO": "support@worfix.site"
   },
   // Workers AI: FLUX.1 schnell pictures for the Telegram channel (free 10,000 neurons/day, no key)

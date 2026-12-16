@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { Icon } from "@/components/icons";
 import { useMe } from "@/components/providers";
 import { Button, Checkbox, Notice, PasswordInput, Select, TextArea, TextInput } from "@/components/ui";
 import type { OrganizationInput } from "@/lib/domain/validation";
@@ -10,7 +9,6 @@ import { useErrorText, useI18n } from "@/lib/i18n";
 import { api, ValidationError } from "@/lib/store/api";
 import { api7 } from "@/lib/store/api7";
 import { emptyPlace, PlacePicker, type PlaceValue } from "@/components/place-picker";
-import { GoogleButton } from "@/components/google-button";
 import { UsernameField } from "@/components/username-field";
 
 const ORG_TYPES = ["ngo", "school", "university", "government", "company", "community", "other"] as const;
@@ -21,9 +19,14 @@ function Register() {
   const router = useRouter();
   const { reload } = useMe();
   const params = useSearchParams();
-  const [type, setType] = useState<"volunteer" | "organization">(params.get("type") === "organization" ? "organization" : "volunteer");
+  // v16: volunteers sign up with one tap on /login (Telegram, Google); this form is for organizations
+  const type = "organization" as "volunteer" | "organization";
   // v14 · proposal 27: an invitation link (?ref=username) is remembered until onboarding finishes
-  useEffect(() => { const r = params.get("ref"); if (r && /^[a-z0-9_.]{3,30}$/i.test(r)) try { localStorage.setItem("worfix.ref", r.toLowerCase()); } catch { /* private */ } }, [params]);
+  useEffect(() => {
+    const r = params.get("ref");
+    if (r && /^[a-z0-9_.]{3,30}$/i.test(r)) try { localStorage.setItem("worfix.ref", r.toLowerCase()); } catch { /* private */ }
+    if (params.get("type") !== "organization") router.replace(`/login${params.get("next") ? `?next=${encodeURIComponent(params.get("next")!)}` : ""}`);
+  }, [params, router]);
   const [v, setV] = useState({ fullName: "", username: "", email: "", password: "", birthYear: "", ageConfirmed: false, guardianConsent: false });
   const [o, setO] = useState<OrganizationInput>({ name: "", organizationType: "ngo", description: "", email: "", phone: "", website: "", address: "", country: "Uzbekistan", city: "" });
   const [place, setPlace] = useState<PlaceValue>(emptyPlace());
@@ -61,25 +64,12 @@ function Register() {
   return (
     <form className="stack g20" onSubmit={submit} noValidate>
       <div className="stack g8">
-        <h1 className="t-h1">{t("auth.registerTitle")}</h1>
-        <p className="secondary">{t("auth.registerSub")}</p>
+        <h1 className="t-h1">{t("in.orgLink")}</h1>
+        <p className="secondary">{t("auth.orgReview")}</p>
       </div>
 
-      <div className="grid cols-2" role="radiogroup" aria-label={t("auth.accountType")}>
-        {(["volunteer", "organization"] as const).map((k) => (
-          <label key={k} className="radio-card" data-on={type === k} style={{ position: "relative" }}>
-            <input type="radio" name="type" checked={type === k} onChange={() => setType(k)} />
-            <Icon name={k === "volunteer" ? "user" : "building"} />
-            <span className="stack g4">
-              <span style={{ fontWeight: 500, fontSize: 14 }}>{t(`auth.as.${k}`)}</span>
-              <span className="t-small secondary">{t(`auth.as.${k}.b`)}</span>
-            </span>
-          </label>
-        ))}
-      </div>
-
+      <Notice tone="info">{t("reg.volunteerHere")} <Link href="/login" className="link">{t("auth.login")}</Link></Notice>
       {error && <Notice tone="bad">{error}</Notice>}
-      {type === "volunteer" && <GoogleButton label={t("auth.googleReg")} onError={setError} />}
 
       <TextInput label={type === "organization" ? t("auth.contactName") : t("auth.fullName")} autoComplete="name" value={v.fullName} onChange={(e) => setV({ ...v, fullName: e.target.value })} error={fields.fullName} />
       <UsernameField value={v.username} onChange={(username) => setV({ ...v, username })} error={fields.username} />
