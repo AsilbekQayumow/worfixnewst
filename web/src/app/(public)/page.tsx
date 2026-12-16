@@ -29,6 +29,12 @@ export default function Landing() {
     { icon: "users", title: t("ld.how2"), body: t("ld.how2b") },
     { icon: "camera", title: t("ld.how3"), body: t("ld.how3b") },
   ];
+  const shownStats = stats.data ? ([
+    [t("home.statActions"), stats.data.verifiedActions, "checkCircle", "var(--accent)"],
+    [t("home.statHours"), stats.data.hours, "clock", "var(--sky)"],
+    [t("home.statOpen"), stats.data.openMissions, "flag", "var(--flame)"],
+    [t("home.statOrgs"), stats.data.organizations, "building", "var(--berry)"],
+  ] as const).filter(([, v]) => v > 0) : [];
   const titleWords = t("ld.title1").split(" ").length;
   const { winter } = useSeason();
 
@@ -40,7 +46,7 @@ export default function Landing() {
           <div className="stack g24 hero5-copy">
             <span className="live-chip">
               <span className="pulse-dot" aria-hidden />
-              {t("ld.live")}{stats.data ? <> · <strong className="num">{f.num(stats.data.openMissions)}</strong> {t("home.statOpen").toLowerCase()}</> : null}
+              {t("ld.live")}{stats.data && stats.data.openMissions > 0 ? <> · <strong className="num">{f.num(stats.data.openMissions)}</strong> {t("home.statOpen").toLowerCase()}</> : null}
             </span>
             <h1 className="t-display hero-title">
               <span className="line"><Words text={t("ld.title1")} start={100} /></span>
@@ -98,30 +104,27 @@ export default function Landing() {
             <Link key={c} href={`/missions?cat=${c}`} className={`cause5 cat-${c}`} style={{ ["--i" as string]: i }}>
               <span className="cause5-ico"><Icon name={CATEGORY_ICON[c]} size={30} /></span>
               <span className="cause5-name">{t(`cat.${c}`)}</span>
-              <span className="cause5-count t-small">{t("ld.causeCount", { n: open.filter((m) => m.category === c).length })}</span>
+              <span className="cause5-count t-small">{(() => { const n = open.filter((m) => m.category === c).length; return n > 0 ? t("ld.causeCount", { n }) : t("ld.causeSee"); })()}</span>
               <Icon name="arrowRight" size={18} className="cause5-go" />
             </Link>
           ))}
         </Reveal>
       </section>
 
-      <section className="container section5">
-        <Reveal className="stats5">
-          {stats.data ? ([
-            [t("home.statActions"), stats.data.verifiedActions, "checkCircle", "var(--accent)"],
-            [t("home.statHours"), stats.data.hours, "clock", "var(--sky)"],
-            [t("home.statOpen"), stats.data.openMissions, "flag", "var(--flame)"],
-            [t("home.statOrgs"), stats.data.organizations, "building", "var(--berry)"],
-          ] as const).map(([k, v, icon, tone], i) => (
-            <div key={k} className="stat5" style={{ ["--tone" as string]: tone, ["--i" as string]: i }}>
-              <span className="stat5-ico"><Icon name={icon} size={20} /></span>
-              <span className="stat5-num"><CountUp value={v} format={(n) => f.num(Math.round(n))} /></span>
-              <span className="t-small secondary">{k}</span>
-            </div>
-          )) : <Skeleton rows={1} height={110} />}
-        </Reveal>
-        {stats.data?.includesDemoData && <p className="t-small muted" style={{ marginTop: 12 }}>{t("home.demoNote")}</p>}
-      </section>
+      {shownStats.length > 0 && (
+        <section className="container section5">
+          <Reveal className="stats5">
+            {shownStats.map(([k, v, icon, tone], i) => (
+              <div key={k} className="stat5" style={{ ["--tone" as string]: tone, ["--i" as string]: i }}>
+                <span className="stat5-ico"><Icon name={icon} size={20} /></span>
+                <span className="stat5-num"><CountUp value={v} format={(n) => f.num(Math.round(n))} /></span>
+                <span className="t-small secondary">{k}</span>
+              </div>
+            ))}
+          </Reveal>
+          {stats.data?.includesDemoData && <p className="t-small muted" style={{ marginTop: 12 }}>{t("home.demoNote")}</p>}
+        </section>
+      )}
 
       <section className="container section5">
         <Reveal className="ranks5">
@@ -141,17 +144,17 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      <section className="container section5">
+      {(!missions.data || open.length > 0) && <section className="container section5">
         <Reveal className="row between wrap g12" style={{ marginBottom: 20 }}>
           <div className="stack g8"><span className="eyebrow">{t("ld.nearEyebrow")}</span><h2 className="t-h1">{t("home.upcoming")}</h2></div>
           <ButtonLink href="/missions" variant="secondary">{t("home.allMissions")} <Icon name="arrowRight" size={16} /></ButtonLink>
         </Reveal>
         {missions.data ? (
           <Reveal className="grid cols-3 stagger-cards">
-            {missions.data.slice(0, 3).map((m, i) => <div key={m.id} style={{ ["--i" as string]: i }} className="lift"><MissionCard m={m} href={`/missions/${m.id}`} /></div>)}
+            {open.slice(0, 3).map((m, i) => <div key={m.id} style={{ ["--i" as string]: i }} className="lift"><MissionCard m={m} href={`/missions/${m.id}`} /></div>)}
           </Reveal>
         ) : <Skeleton rows={2} height={180} />}
-      </section>
+      </section>}
 
       <section className="container section5">
         <Reveal className="org5">
