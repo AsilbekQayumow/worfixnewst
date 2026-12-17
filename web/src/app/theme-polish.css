@@ -1,0 +1,50 @@
+/* ═══ v19 — yakuniy sayqal (eng oxirida yuklanadi) ═══
+   Bosh sahifa bloklari: katta xira raqamlar o'rniga aniq raqam belgisi, neytral kartalar,
+   ikkala temada ham kontrastli siyoh CTA lentasi (yorug' temada tugma matni ko'rinmasdi). */
+
+/* "Qanday ishlaydi" */
+:root:not(#_):not(#__) .step5::before { display: none; }
+:root:not(#_):not(#__) .step5 { border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+:root:not(#_):not(#__) .step5-num {
+  top: 22px; right: 22px; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; color: var(--muted); border: 1px solid var(--line-strong); font-variant-numeric: tabular-nums;
+}
+:root:not(#_):not(#__) .step5-ico { width: 52px; height: 52px; border-radius: 16px; box-shadow: none; background: color-mix(in oklab, var(--tone) 16%, var(--surface)); color: var(--tone); }
+:root:not(#_):not(#__) .step5:nth-child(2) .step5-ico { color: color-mix(in oklab, var(--tone) 68%, #000); }
+:root[data-theme="dark"]:not(#_):not(#__) .step5:nth-child(2) .step5-ico { color: var(--tone); }
+
+/* Yo'nalishlar: rang faqat belgida */
+:root:not(#_):not(#__) .cause5 { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
+:root:not(#_):not(#__) .cause5-ico { width: 48px; height: 48px; border-radius: 14px; box-shadow: none; background: color-mix(in oklab, var(--cat) 15%, var(--surface)); color: var(--cat); }
+:root:not(#_):not(#__) .cause5-name { font-weight: 700; }
+:root:not(#_):not(#__) .cause5-count { font-weight: 500; color: var(--muted); }
+:root:not(#_):not(#__) .cause5-go { color: var(--muted); transition: transform 200ms cubic-bezier(.23,1,.32,1), color 200ms; }
+@media (hover: hover) and (pointer: fine) {
+  :root:not(#_):not(#__) .cause5:hover { border-color: color-mix(in oklab, var(--cat) 40%, var(--line)); }
+  :root:not(#_):not(#__) .cause5:hover .cause5-go { color: var(--cat); transform: translateX(4px); }
+}
+
+/* Tashkilotlar bloki */
+:root:not(#_):not(#__) .org5-point { font-weight: 500; }
+:root:not(#_):not(#__) .org5-tick { background: #0c2414; color: #a3e635; border-radius: 999px; }
+:root[data-theme="dark"]:not(#_):not(#__) .org5-tick { background: #a3e635; color: #0c2414; }
+
+/* Yakuniy CTA: siyoh lenta, ohak nur va ohak tugma — ikkala temada bir xil */
+:root:not(#_):not(#__) .cta5 { background: #0c2414; border: 1px solid rgb(163 230 53 / .16); box-shadow: 0 30px 60px -30px rgb(12 36 20 / .55); isolation: isolate; }
+:root:not(#_):not(#__) .cta5::before {
+  inset: -12%; z-index: -1;
+  background: radial-gradient(55% 110% at 100% 0%, rgb(163 230 53 / .30), transparent 62%), radial-gradient(50% 100% at 0% 100%, rgb(67 150 53 / .38), transparent 66%);
+  animation: wf-polish-drift 16s ease-in-out infinite alternate;
+}
+:root:not(#_):not(#__) .cta5 .t-h1 { color: #f3f8ef; }
+:root:not(#_):not(#__) .cta5 .cta-body { color: rgb(243 248 239 / .72); font-weight: 500; }
+:root:not(#_):not(#__) .cta5-btn { background: #a3e635; color: #0c2414; border-color: transparent; }
+:root:not(#_):not(#__) .cta5-btn:hover { background: #b8f05a; }
+:root:not(#_):not(#__) .cta5-faces > span { box-shadow: 0 0 0 3px #0c2414; }
+@keyframes wf-polish-drift { from { transform: translate3d(-3%, -2%, 0); } to { transform: translate3d(4%, 3%, 0) scale(1.06); } }
+
+/* Telefon: hero xaritasi ekran chetidan chiqib, gorizontal surilish bermasin */
+@media (max-width: 640px) { :root:not(#_):not(#__) .hero5 { overflow-x: clip; } }
+
+@media (prefers-reduced-motion: reduce) { :root:not(#_):not(#__) .cta5::before { animation: none; } }
+html[data-lite] .cta5::before { animation: none !important; }

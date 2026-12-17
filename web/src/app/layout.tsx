@@ -15,7 +15,7 @@ import "@fontsource-variable/onest/wght.css";
 import "./theme-app.css";
 import "./theme-aurora.css";
 import "./theme-live.css";
-import { SEASON_SCRIPT } from "@/lib/season/winter";
+import "./theme-polish.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://worfix.uz"),
@@ -48,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </>}
         <script
           // Set the theme before paint so dark-mode users don't see a light flash.
-          dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("worfix.theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;var l=localStorage.getItem("worfix.lang");if(l)document.documentElement.lang=l}catch(e){}${SEASON_SCRIPT}` }}
+          dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("worfix.theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;var l=localStorage.getItem("worfix.lang");if(l)document.documentElement.lang=l}catch(e){}` }}
         />
       </head>
       <body>
