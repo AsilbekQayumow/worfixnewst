@@ -25,13 +25,13 @@ function Turntable({ id }: { id: HeroId }) {
       const scene = new THREE.Scene();
       lights(scene);
       const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-      cam.position.set(0, 1.35, 5.2);
-      cam.lookAt(0, 0.9, 0);
+      cam.position.set(0, 1.7, 6.2);
+      cam.lookAt(0, 1.22, 0);
       const hero = buildHero(id);
       const turn = new THREE.Group();
       turn.add(hero.root, shadowDisc());
       scene.add(turn);
-      const snow = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.12, 40), new THREE.MeshToonMaterial({ color: 0xffffff }));
+      const snow = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.2, 0.12, 40), new THREE.MeshLambertMaterial({ color: 0xf3f2ec }));
       snow.position.y = -0.06;
       scene.add(snow);
       let walking = false, raf = 0, angle = -0.5;
@@ -68,8 +68,8 @@ function Turntable({ id }: { id: HeroId }) {
 export function HeroPicker({ onDone }: { onDone?: () => void }) {
   const { t } = useI18n();
   const { me, reload } = useMe();
-  const [id, setId] = useState<HeroId>("santa");
-  const [saved, setSaved] = useState<HeroId>("santa");
+  const [id, setId] = useState<HeroId>("worfix");
+  const [saved, setSaved] = useState<HeroId>("worfix");
   useEffect(() => {
     const local = savedHero();
     // the account's choice wins on a new device

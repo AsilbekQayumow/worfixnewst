@@ -392,3 +392,5 @@ main > :not(.lp) + .site-foot { margin-top: 64px; }
 :root:not(#_):not(#__):not(#___) .rw-ico { background: #e0b13c; color: #13231c; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { :root:not(#_):not(#__):not(#___) .rw[data-phase="open"] .rw-btn.rw-btn { animation: none; opacity: 1; } }
 html[data-lite] .rw .rw-btn { opacity: 1; }
+:root:not(#_):not(#__):not(#___) :is(.coin, .fixcoin) { filter: none; }
+:root:not(#_):not(#__):not(#___) .hero-stage { background: var(--raised); }

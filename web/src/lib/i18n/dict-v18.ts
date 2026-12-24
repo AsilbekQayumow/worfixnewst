@@ -33,5 +33,7 @@ export const R18: Record<string, T> = {
   "h5.noGround": ["Aylanib chiqing va birinchi hududingizni oling", "Пройдите круг и займите первую территорию", "Walk a loop and take your first area"],
   "h5.today": ["Bugun qilish mumkin", "Можно сделать сегодня", "You can do today"],
   "rt.scope": ["Hudud", "Район", "Area"],
+  "hero.worfix": ["WORFIX bayroqdori", "Знаменосец WORFIX", "The WORFIX flag bearer"],
+  "hero.worfix.b": ["Yashil yelek, ryukzak va WORFIX bayrog‘i", "Зелёный жилет, рюкзак и флаг WORFIX", "Green vest, backpack and the WORFIX flag"],
   "pf.start": ["Bo‘sh maydonga naqsh chizing yoki tayyoridan boshlang", "Нарисуйте узор на пустом поле или начните с готового", "Draw a pattern on the blank field or start from a ready one"],
 };

@@ -72,7 +72,7 @@ export function savedHero(): HeroId {
     // out of season the festive heroes (saved during the winter) give way to the official WORFIX one
     if (isHero(v) && (isWinter() || !FESTIVE_HEROES.includes(v))) return v;
   } catch { /* private mode */ }
-  return isWinter() ? "santa" : "worfix";
+  return "worfix"; // the festive people are a choice, never the default
 }
 export function saveHero(h: HeroId) {
   try { localStorage.setItem(HERO_KEY, h); } catch { /* private mode */ }

@@ -5,7 +5,7 @@ export function ShopArt({ art, image }: { art: ShopItem["art"]; image?: string |
   if (image) return <img src={image} alt="" style={{ width: "100%", aspectRatio: "200 / 170", objectFit: "cover", borderRadius: 10, background: "var(--raised)", display: "block" }} />;
   const ink = "#2a251e";
   const paper = "var(--raised)";
-  const g = "#3f8a2a", g2 = "#7cbf4f", sand = "#d9c7a3", brass = "#c9922f", clay = "#b0503c", sky = "#8db3c7";
+  const g = "#1f5c45", g2 = "#a9d3b5", sand = "#d9c7a3", brass = "#b98a22", clay = "#a9583f", sky = "#86b6d4";
   const scenes: Record<ShopItem["art"], React.ReactNode> = {
     bottle: <>
       <rect x="84" y="30" width="32" height="14" rx="3" fill={ink} />
@@ -27,7 +27,7 @@ export function ShopArt({ art, image }: { art: ShopItem["art"]; image?: string |
     </>,
     cap: <>
       <path d="M58 104c0-34 18-50 42-50s42 16 42 50Z" fill={g} />
-      <path d="M100 104h52c0 8-8 12-20 12h-32Z" fill="#2d6b1f" />
+      <path d="M100 104h52c0 8-8 12-20 12h-32Z" fill="#184a37" />
       <circle cx="100" cy="56" r="5" fill={ink} />
       <path d="M100 60v42" stroke="#fff" strokeOpacity=".25" strokeWidth="3" />
     </>,
@@ -47,8 +47,8 @@ export function ShopArt({ art, image }: { art: ShopItem["art"]; image?: string |
       <path d="M64 70h72l-8 70H72Z" fill="#5b6b5f" />
       <path d="M118 30l-14 70" stroke={ink} strokeWidth="5" strokeLinecap="round" />
       <path d="M100 96l8 6 4-8" stroke={ink} strokeWidth="4" fill="none" strokeLinecap="round" />
-      <path d="M70 60c6-8 18-8 22 0" fill="#e8b33a" />
-      <rect x="64" y="62" width="30" height="12" rx="6" fill="#e8b33a" />
+      <path d="M70 60c6-8 18-8 22 0" fill="#e0b13c" />
+      <rect x="64" y="62" width="30" height="12" rx="6" fill="#e0b13c" />
     </>,
     frame: <>
       <circle cx="100" cy="86" r="44" fill="none" stroke={g} strokeWidth="3" />
