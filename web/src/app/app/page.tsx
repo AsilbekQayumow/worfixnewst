@@ -9,7 +9,8 @@ import Link from "next/link";
 import { Medal } from "@/components/achievements";
 import { GroupSpot } from "@/components/group-bits";
 import { Icon } from "@/components/icons";
-import { MissionRow } from "@/components/mission-card";
+import { MissionCard } from "@/components/mission-card";
+import { Object3D } from "@/components/object3d";
 import { useMe } from "@/components/providers";
 import { Avatar, ButtonLink, Coins, Empty, Notice, Progress, Skeleton, Status, VerificationStatusTag } from "@/components/ui";
 import { levelProgress, levelTitleKey } from "@/lib/domain/rewards";
@@ -52,21 +53,22 @@ export default function Home() {
             <span className="row between g8"><strong>{t(levelTitleKey(lp.level))}, {t("lvl.long", { n: lp.level })}</strong><span className="t-small secondary num">{t("home.app.xpToNext", { n: f.num(lp.next - me.xp), level: lp.level + 1 })}</span></span>
             <Progress value={lp.fraction} />
           </Link>
-          <div className="hm-stats">
-            <span title={t("home.app.streakHint")}><b className="num">{me.streak}</b>{t("h5.days")}</span>
-            <Link href="/app/shop"><b className="num">{f.num(me.points)}</b>Fixcoin</Link>
-            <Link href="/app/profile?tab=achievements"><b className="num">{d?.unlocked ?? 0}</b>{t("h5.badges")}</Link>
-          </div>
           <div className="hm-actions">
             <ButtonLink href="/app/missions?agent=1" variant="primary" icon="radar">{t("home.app.agent")}</ButtonLink>
-            <ButtonLink href="/app/signals?new=1" variant="secondary" icon="zap">{t("sg.call")}</ButtonLink>
+            <ButtonLink href="/app/map" variant="secondary" icon="map">{t("nav.map")}</ButtonLink>
           </div>
         </div>
         <Link href="/app/map" className="hm-model" aria-label={t("nav.map")}>
-          <img src="/brand/tile_day.webp" alt="" width={1045} height={1045} className="only-light" />
-          <img src="/brand/tile_dark.webp" alt="" width={1045} height={1045} className="only-dark" />
+          <img src="/brand/tile.webp" alt="" width={1045} height={1045} />
         </Link>
       </section>
+
+      <div className="bento">
+        <Link href="/app/play" className="pop pop-sun" title={t("home.app.streakHint")}><Object3D name="flame" /><b className="num">{me.streak}</b>{t("h5.streak")}</Link>
+        <Link href="/app/shop" className="pop pop-green"><Object3D name="fixcoin" /><b className="num">{f.num(me.points)}</b>Fixcoin</Link>
+        <Link href="/app/profile?tab=achievements" className="pop pop-violet"><Object3D name="trophy" /><b className="num">{d?.unlocked ?? 0}</b>{t("h5.badges")}</Link>
+        <Link href="/app/signals?new=1" className="pop pop-coral"><Object3D name="lifebuoy" />{t("sg.call")}</Link>
+      </div>
 
       {me.role === "volunteer" && d && <TodayFocus d={d} />}
       <EmergencyBanner />
@@ -93,7 +95,7 @@ export default function Home() {
             {!d ? <Skeleton rows={2} height={160} /> : d.forYou.length === 0 ? (
               <div className="card"><Empty icon="radar" title={t("home.app.noneNear")} action={<ButtonLink href="/app/missions?agent=1" variant="primary" icon="radar">{t("home.app.agent")}</ButtonLink>} /></div>
             ) : (
-              <div className="card rows">{d.forYou.map((m) => <MissionRow key={m.id} m={m} href={`/app/missions/${m.id}`} />)}</div>
+              <div className="mstrip">{d.forYou.map((m) => <MissionCard key={m.id} m={m} href={`/app/missions/${m.id}`} />)}</div>
             )}
           </section>
           <section>

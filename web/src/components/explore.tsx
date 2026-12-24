@@ -5,7 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 import { CATEGORY_ICON, Icon } from "./icons";
-import { MissionCard, MissionRow } from "./mission-card";
+import { MissionCard } from "./mission-card";
 import { useMe } from "./providers";
 import { Empty, Skeleton } from "./ui";
 
@@ -45,7 +45,6 @@ export function Explore({ base }: { base: "/missions" | "/app/missions" }) {
       {!list.data ? <Skeleton rows={3} height={200} /> : list.data.length === 0 ? (
         <div className="card"><Empty icon="search" title={t("ex.none")} body={t("ex.noneBody")} /></div>
       ) : (
-        base === "/app/missions" ? <div className="card rows">{list.data.map((m) => <MissionRow key={m.id} m={m} href={`${base}/${m.id}`} />)}</div> :
         <div className="grid auto-fill">
           {list.data.map((m) => <MissionCard key={m.id} m={m} href={`${base}/${m.id}`} />)}
         </div>

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { GroupMark } from "@/components/group-bits";
 import { Icon } from "@/components/icons";
+import { Object3D } from "@/components/object3d";
 import { PageHead } from "@/components/shell";
 import { PlayRatingTabs } from "@/components/play-rating-tabs";
 import { Avatar, ButtonLink, Empty, Notice, Segmented, Skeleton } from "@/components/ui";
@@ -46,7 +47,8 @@ function Rating() {
           : <div className="card"><Empty icon="pin" title={t("rt.noArea")} body={t("rt.noAreaBody")} action={<ButtonLink href="/app/settings" variant="primary">{t("rt.fillArea")}</ButtonLink>} /></div>
       ) : (
         <>
-          <div className="card pad row g16 wrap rank-me">
+          <div className="card rank-me stack g8">
+            <Object3D name="trophy" />
             <div className="stack g4 grow">
               <span className="t-small secondary">{t(`sc.${scope}`)} · {areaName}</span>
               <span className="t-h2 num">{d.myRank ? t("rt.yourRank", { n: d.myRank, total: d.total }) : entity === "groups" && !d.hasGroup ? t("rt.noGroupShort") : t("rt.notRanked")}</span>

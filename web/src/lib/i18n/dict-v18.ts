@@ -31,6 +31,8 @@ export const R18: Record<string, T> = {
   "h5.hello": ["Salom, {name}", "Привет, {name}", "Hi, {name}"],
   "h5.ground": ["Hududingiz {area}", "Ваша территория: {area}", "Your area: {area}"],
   "h5.noGround": ["Aylanib chiqing va birinchi hududingizni oling", "Пройдите круг и займите первую территорию", "Walk a loop and take your first area"],
+  "h5.streak": ["kun ketma-ket", "дней подряд", "days in a row"],
+  "ld.causesT": ["Nima qilishni xohlaysiz?", "Чем хотите помочь?", "What would you like to do?"],
   "h5.today": ["Bugun qilish mumkin", "Можно сделать сегодня", "You can do today"],
   "rt.scope": ["Hudud", "Район", "Area"],
   "hero.worfix": ["WORFIX bayroqdori", "Знаменосец WORFIX", "The WORFIX flag bearer"],

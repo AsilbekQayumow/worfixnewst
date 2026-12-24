@@ -49,7 +49,7 @@ export function MissionsBoard({ embedded = false }: { embedded?: boolean }) {
   return (
     <div className={`stack g24${embedded ? "" : " enter"}`}>
       {embedded ? (
-        !agentOpen && <div className="row between wrap g12"><p className="secondary t-small" style={{ maxWidth: 560 }}>{t("my.subMerged")}</p><Button variant="secondary" icon="radar" onClick={() => setAgentOpen(true)}>{t("home.app.agent")}</Button></div>
+        !agentOpen && <div className="row between wrap g12"><p className="secondary t-small mb-lead" style={{ maxWidth: 560 }}>{t("my.subMerged")}</p><Button variant="secondary" icon="radar" onClick={() => setAgentOpen(true)}>{t("home.app.agent")}</Button></div>
       ) : (
         <PageHead title={t("nav.missions")} sub={t("my.subMerged")} actions={!agentOpen && <Button variant="primary" icon="radar" onClick={() => setAgentOpen(true)}>{t("home.app.agent")}</Button>} />
       )}

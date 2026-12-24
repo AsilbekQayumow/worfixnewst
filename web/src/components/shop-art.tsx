@@ -3,9 +3,8 @@ import type { ShopItem } from "@/lib/domain/types";
 /** Flat drawn product art for the Fixcoin shop. One small scene per item, on a paper tile. */
 export function ShopArt({ art, image }: { art: ShopItem["art"]; image?: string | null }) {
   if (image) return <img src={image} alt="" style={{ width: "100%", aspectRatio: "200 / 170", objectFit: "cover", borderRadius: 10, background: "var(--raised)", display: "block" }} />;
-  const ink = "#2a251e";
-  const paper = "var(--raised)";
-  const g = "#1f5c45", g2 = "#a9d3b5", sand = "#d9c7a3", brass = "#b98a22", clay = "#a9583f", sky = "#86b6d4";
+  const ink = "#0c2a1b";
+  const g = "#0b8446", g2 = "#5fd58a", sand = "#fff3d6", brass = "#d98e00", clay = "#ee4a34", sky = "#5cc3ff";
   const scenes: Record<ShopItem["art"], React.ReactNode> = {
     bottle: <>
       <rect x="84" y="30" width="32" height="14" rx="3" fill={ink} />
@@ -27,7 +26,7 @@ export function ShopArt({ art, image }: { art: ShopItem["art"]; image?: string |
     </>,
     cap: <>
       <path d="M58 104c0-34 18-50 42-50s42 16 42 50Z" fill={g} />
-      <path d="M100 104h52c0 8-8 12-20 12h-32Z" fill="#184a37" />
+      <path d="M100 104h52c0 8-8 12-20 12h-32Z" fill="#075c30" />
       <circle cx="100" cy="56" r="5" fill={ink} />
       <path d="M100 60v42" stroke="#fff" strokeOpacity=".25" strokeWidth="3" />
     </>,
@@ -59,7 +58,7 @@ export function ShopArt({ art, image }: { art: ShopItem["art"]; image?: string |
     </>,
   };
   return (
-    <svg viewBox="0 0 200 170" style={{ width: "100%", height: "auto", background: paper, borderRadius: 10 }} aria-hidden>
+    <svg viewBox="0 0 200 170" className="shop-art" style={{ width: "100%", height: "auto", borderRadius: 18 }} aria-hidden>
       <g stroke="var(--map-contour)" fill="none">
         <path d="M-10 150c40-20 80 10 120-6s60-26 100-8" />
         <path d="M-10 162c40-18 80 10 120-4s60-22 100-6" />

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { CATEGORY_ICON, Icon } from "@/components/icons";
+import { Icon } from "@/components/icons";
+import { Object3D } from "@/components/object3d";
 import { MissionCard } from "@/components/mission-card";
 import { ButtonLink, Skeleton } from "@/components/ui";
 import { CATEGORIES } from "@/lib/domain/types";
@@ -8,11 +9,8 @@ import { useFmt, useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 
-/** A render that has a day and a night version; the theme shows the right one. */
-function Render({ name, w, h, alt = "", eager, dark }: { name: string; w: number; h: number; alt?: string; eager?: boolean; dark?: string }) {
-  const img = (n: string, cls?: string) => <img src={`/brand/${n}.webp`} width={w} height={h} alt={alt} className={cls} loading={eager ? "eager" : "lazy"} decoding="async" />;
-  return dark ? <>{img(name, "only-light")}{img(dark, "only-dark")}</> : img(name);
-}
+const Render = ({ name, w, h, eager }: { name: string; w: number; h: number; eager?: boolean }) =>
+  <img src={`/brand/${name}.webp`} width={w} height={h} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />;
 
 export default function Landing() {
   const { t } = useI18n();
@@ -40,12 +38,12 @@ export default function Landing() {
             </div>
           </div>
         </div>
-        <div className="lp-model" aria-hidden><Render name="model_day" dark="model_dark" w={2090} h={1178} eager /></div>
+        <div className="lp-model" aria-hidden><Render name="model" w={2090} h={1178} eager /></div>
       </section>
 
       <section className="lp-band" id="how">
         <div className="container lp-how">
-          <div className="lp-tile" aria-hidden><Render name="tile_day" dark="tile_dark" w={1045} h={1045} /></div>
+          <div className="lp-tile" aria-hidden><Render name="tile" w={1045} h={1045} /></div>
           <div>
             <h2 className="lp-h2">{t("ld.howTitle")}</h2>
             <ol className="lp-steps">
@@ -66,18 +64,22 @@ export default function Landing() {
           {missions.data
             ? <div className="grid cols-3">{open.slice(0, 3).map((m) => <MissionCard key={m.id} m={m} href={`/missions/${m.id}`} />)}</div>
             : <Skeleton rows={2} height={180} />}
-          <ul className="lp-causes">
-            {CATEGORIES.map((c) => (
-              <li key={c}><Link href={`/missions?cat=${c}`} className={`chip cat-${c}`}><Icon name={CATEGORY_ICON[c]} size={18} />{t(`cat.${c}`)}</Link></li>
-            ))}
-          </ul>
         </section>
       )}
 
-      <section className="container lp-sec">
+      <section className="container lp-sec" style={{ paddingTop: 0 }}>
+        <div className="lp-head"><h2 className="lp-h2">{t("ld.causesT")}</h2></div>
+        <ul className="lp-causes">
+          {CATEGORIES.map((c) => (
+            <li key={c}><Link href={`/missions?cat=${c}`} className={`lp-cause cat-${c}`}><strong>{t(`cat.${c}`)}</strong><span>{(() => { const n = open.filter((m) => m.category === c).length; return n > 0 ? t("ld.causeCount", { n }) : t("ld.causeSee"); })()}</span><Object3D name={c} /></Link></li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="lp-flagband"><div className="container lp-sec">
         <div className="lp-head"><h2 className="lp-h2">{t("ld.flagTitle")}</h2><p className="lp-side">{t("ld.flagBody")}</p></div>
         <div className="lp-flags" aria-hidden><Render name="f_siz" w={1615} h={1235} /><Render name="f_jasur" w={1235} h={950} /><Render name="f_malika" w={1235} h={950} /></div>
-      </section>
+      </div></section>
 
       <section className="lp-proof">
         <div className="container lp-proof-grid">

@@ -28,7 +28,7 @@ export function PlayView() {
         <>
           {tab === "today" && (
             <div className="stack g20">
-              <section className="card pad"><DailyChest g={g} /></section>
+              <section className="card pad daily7-card"><DailyChest g={g} /></section>
               {g.boostUntil && <BoostBar until={g.boostUntil} />}
               <section className="card pad"><QuestList g={g} /></section>
               <section className="card pad row between g12 wrap">

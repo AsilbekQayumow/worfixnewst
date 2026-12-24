@@ -12,7 +12,7 @@ export interface Hero {
   dispose: () => void;
 }
 
-const INK = "#17231f", GREEN = "#1f5c45", LEAF = "#a9d3b5", IVORY = "#f3f2ec", BRICK = "#a8402f", BLUE = "#2f6a8f", BRASS = "#e0b13c", WOOD = "#6e4a33";
+const INK = "#17231f", GREEN = "#0b8446", LEAF = "#9be8b0", IVORY = "#ffffff", BRICK = "#ee4a34", BLUE = "#1f86ff", BRASS = "#ffc61a", WOOD = "#6e4a33";
 
 class Kit {
   geos: THREE.BufferGeometry[] = [];

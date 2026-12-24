@@ -15,14 +15,14 @@ export function tintBase(m: MlMap) {
       else if (l.type === "line" && /highway|road|street/.test(id)) set(id, "line-color", id.includes("casing") ? "#1a2822" : "#33463c");
       continue;
     }
-    if (l.type === "background") set(id, "background-color", "#e6ebe7");
+    if (l.type === "background") set(id, "background-color", "#f0f3ea");
     else if (id === "building-3d") set(id, "fill-extrusion-color", "#fbfcfa");
-    else if (id === "building") { set(id, "fill-color", "#f7f9f6"); set(id, "fill-outline-color", "#d3dad5"); }
-    else if (l.type === "fill" && id === "water") set(id, "fill-color", "#8fc3cb");
-    else if (l.type === "line" && id.startsWith("waterway")) set(id, "line-color", "#7fb9c2");
-    else if (l.type === "fill" && /^(park|landcover_(wood|grass)|landuse_(pitch|track|cemetery))$/.test(id)) set(id, "fill-color", id === "landcover_wood" ? "#b9cfbf" : "#cbdccf");
-    else if (l.type === "fill" && /^landuse_/.test(id)) set(id, "fill-color", "#e1e7e2");
-    else if (l.type === "line" && /^(road|bridge|tunnel)_/.test(id) && !id.includes("rail")) set(id, "line-color", id.includes("casing") ? "#cdd5cf" : "#ffffff");
+    else if (id === "building") { set(id, "fill-color", "#f7f9f6"); set(id, "fill-outline-color", "#d8dfcf"); }
+    else if (l.type === "fill" && id === "water") set(id, "fill-color", "#7fd0fb");
+    else if (l.type === "line" && id.startsWith("waterway")) set(id, "line-color", "#7fd0fb");
+    else if (l.type === "fill" && /^(park|landcover_(wood|grass)|landuse_(pitch|track|cemetery))$/.test(id)) set(id, "fill-color", id === "landcover_wood" ? "#a9e08a" : "#c8f0ac");
+    else if (l.type === "fill" && /^landuse_/.test(id)) set(id, "fill-color", "#eaf0e2");
+    else if (l.type === "line" && /^(road|bridge|tunnel)_/.test(id) && !id.includes("rail")) set(id, "line-color", id.includes("casing") ? "#d5dccb" : "#ffffff");
     else if (l.type === "symbol" && /^(poi|highway-name|label|airport)/.test(id)) { set(id, "text-color", id.startsWith("label") ? "#13231c" : "#5a6962"); set(id, "text-halo-color", "#f7f9f6"); }
   }
 }

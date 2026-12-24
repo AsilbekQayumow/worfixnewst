@@ -14,8 +14,8 @@ export const FLAG_MAX_SAME = 0.9;
 
 /** 16 colours that stay readable on both the light and the dark map. Index = the hex digit in the string. */
 export const FLAG_PALETTE = [
-  "#f3f2ec", "#17231f", "#2f8a54", "#14523a", "#a9d3b5", "#e0b13c", "#d4703a", "#b5392f",
-  "#d98a9a", "#6d5a9c", "#2f5f9e", "#86b6d4", "#1f8a85", "#6e3322", "#9ca3af", "#efe2bf",
+  "#ffffff", "#14261c", "#1fb457", "#0b6b3a", "#9be8b0", "#ffc926", "#ff8a2b", "#f0433a",
+  "#ff86b4", "#7a55f0", "#1f6fff", "#5cc3ff", "#12b5a6", "#8a4a22", "#a3adb3", "#ffe9b0",
 ] as const;
 
 const RE = new RegExp(`^[0-9a-f]{${FLAG_LEN}}$`);
