@@ -704,6 +704,15 @@ html[data-lite] :is(.hud-chip svg, .hud-chip .coin, a > svg, .chest3, .empty-orb
 @media (max-width: 359px) {
   :root:not(#_):not(#__):not(#___) .topbar .hud-chip.flame { display: none; }
   :root:not(#_):not(#__):not(#___) .tabbar { left: 8px; right: 8px; } :root:not(#_):not(#__):not(#___) .tabbar a > .truncate { font-size: 10.5px !important; padding: 0 !important; letter-spacing: -.02em; }
-  :root:not(#_):not(#__):not(#___) .site-head .container { gap: 4px; padding-left: 14px; } :root:not(#_):not(#__):not(#___) .site-head .lang-seg button { min-width: 30px; padding: 0 7px; } :root:not(#_):not(#__):not(#___) .site-head .only-sm { display: none; } :root:not(#_):not(#__):not(#___) .site-head .btn-primary { padding: 0 11px; }
+  :root:not(#_):not(#__):not(#___) .site-head .container { gap: 4px; padding-left: 14px; } :root:not(#_):not(#__):not(#___) .site-head .lang-seg button { min-width: 30px; padding: 0 7px; } :root:not(#_):not(#__):not(#___) .site-head .only-sm { display: none !important; } :root:not(#_):not(#__):not(#___) .site-head .btn-primary { padding: 0 11px; }
   :root:not(#_):not(#__):not(#___) .hm-level .t-small { text-align: right; }
 }
+
+/* the glass header on phones: everything stays inside the pill */
+@media (min-width: 360px) and (max-width: 480px) {
+  :root:not(#_):not(#__):not(#___) .site-head .container { gap: 4px; padding-left: 14px; padding-right: 8px; }
+  :root:not(#_):not(#__):not(#___) .site-head .lang-seg button { min-width: 32px; padding: 0 7px; }
+  :root:not(#_):not(#__):not(#___) .site-head .only-sm { width: 34px; }
+  :root:not(#_):not(#__):not(#___) .site-head .btn-primary { padding: 0 12px; }
+}
+@media (max-width: 940px) { :root:not(#_):not(#__):not(#___) .site-head .site-nav { display: none; } }

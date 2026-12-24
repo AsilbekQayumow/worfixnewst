@@ -154,7 +154,7 @@ const R: Record<string, Row> = {
   "site.verify": ["Sertifikatni tekshirish", "Проверить сертификат", "Verify a certificate"],
   "site.openApp": ["Ilovaga o‘tish", "Открыть кабинет", "Open app"],
   "site.login": ["Kirish", "Войти", "Sign in"],
-  "site.join": ["Qo‘shilish", "Присоединиться", "Join"],
+  "site.join": ["Qo‘shilish", "Вступить", "Join"],
   "site.footer": ["Mahallangizdagi ko‘ngillilik ishlari — surat, GPS va inson tekshiruvi bilan tasdiqlangan", "Волонтёрство рядом с домом — с подтверждением фото, GPS и проверкой человеком", "Volunteering near home, confirmed by photos, GPS and a human reviewer"],
   "pf.presets": ["Yoki tayyor rasm tanlang", "Или выберите готовую картинку", "Or pick a ready-made picture"],
   "pf.mapColor": ["Xaritadagi rangingiz", "Ваш цвет на карте", "Your colour on the map"],
