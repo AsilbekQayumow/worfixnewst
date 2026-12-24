@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="worfix_green">#1FA84A</color>
-    <color name="worfix_green_lip">#13803A</color>
-    <color name="worfix_sky">#1C9BF0</color>
-    <color name="worfix_sun">#FFBF1F</color>
-    <color name="worfix_coral">#FF6248</color>
-    <color name="worfix_berry">#EC4F93</color>
-    <color name="worfix_sea">#10B3A3</color>
-    <color name="worfix_flame">#FF8A1F</color>
+    <color name="worfix_green">#1F5C45</color>
+    <color name="worfix_green_lip">#184A37</color>
+    <color name="worfix_sky">#2F6A8F</color>
+    <color name="worfix_sun">#E0B13C</color>
+    <color name="worfix_coral">#A9583F</color>
+    <color name="worfix_berry">#A9583F</color>
+    <color name="worfix_sea">#1F7A70</color>
+    <color name="worfix_flame">#B5602C</color>
     <!-- widgets follow the system theme -->
     <color name="w_bg">#FFFFFF</color>
     <color name="w_bg_soft">#F4F8F1</color>

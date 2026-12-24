@@ -12,8 +12,7 @@ export default function PlayPage() {
   const { t } = useI18n();
   return (
     <div className="stack g20">
-      <PlayRatingTabs active="play" />
-      <PageHead title={t("nav.play")} />
+      <PageHead title={t("nav.play")} actions={<PlayRatingTabs active="play" />} />
       <Suspense fallback={<Skeleton rows={3} height={90} />}><PlayView /></Suspense>
       <ReferralCard />
     </div>

@@ -5,7 +5,7 @@ import { useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 import { CATEGORY_ICON, Icon } from "./icons";
-import { MissionCard } from "./mission-card";
+import { MissionCard, MissionRow } from "./mission-card";
 import { useMe } from "./providers";
 import { Empty, Skeleton } from "./ui";
 
@@ -28,12 +28,12 @@ export function Explore({ base }: { base: "/missions" | "/app/missions" }) {
 
   return (
     <div className="stack g20">
-      <div className="row g12 wrap">
-        <div className="input-wrap grow" style={{ maxWidth: 360, minWidth: 220 }}>
-          <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ex.search")} aria-label={t("ex.search")} style={{ paddingLeft: 36, paddingRight: 12 }} />
-          <span style={{ position: "absolute", left: 10, top: 11, color: "var(--muted)" }}><Icon name="search" size={18} /></span>
+      <div className="stack g12">
+        <div className="input-wrap" style={{ maxWidth: 520 }}>
+          <input className="input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ex.search")} aria-label={t("ex.search")} style={{ paddingLeft: 42, paddingRight: 12 }} />
+          <span style={{ position: "absolute", left: 14, top: 16, color: "var(--muted)" }}><Icon name="search" size={18} /></span>
         </div>
-        <div className="row g8 wrap" role="group" aria-label={t("ex.filter")}>
+        <div className="ex-chips" role="group" aria-label={t("ex.filter")}>
           <button type="button" className="chip" aria-pressed={cat === "all"} onClick={() => setCat("all")}>{t("ex.all")}</button>
           {cats.map((c) => (
             <button key={c} type="button" className="chip" aria-pressed={cat === c} onClick={() => setCat(c)}>
@@ -45,6 +45,7 @@ export function Explore({ base }: { base: "/missions" | "/app/missions" }) {
       {!list.data ? <Skeleton rows={3} height={200} /> : list.data.length === 0 ? (
         <div className="card"><Empty icon="search" title={t("ex.none")} body={t("ex.noneBody")} /></div>
       ) : (
+        base === "/app/missions" ? <div className="card rows">{list.data.map((m) => <MissionRow key={m.id} m={m} href={`${base}/${m.id}`} />)}</div> :
         <div className="grid auto-fill">
           {list.data.map((m) => <MissionCard key={m.id} m={m} href={`${base}/${m.id}`} />)}
         </div>

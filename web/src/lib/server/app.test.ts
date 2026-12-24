@@ -82,7 +82,7 @@ test("widget data: tree, streak, level, nearest mission, my area and the week, i
   assert.equal(d.lang, "uz");
   assert.equal(d.tree.stage, 2);
   assert.equal(d.tree.count, 3);
-  assert.equal(d.tree.title, "Yosh ko'chat");
+  assert.equal(d.tree.title, "Yosh ko‘chat");
   assert.equal(d.streak.days, 4, "streak alive: last approval yesterday");
   assert.equal(d.streak.safe, false);
   assert.equal(d.streak.hint, "Bugun missiya bajaring");
@@ -95,7 +95,7 @@ test("widget data: tree, streak, level, nearest mission, my area and the week, i
   assert.equal(d.area?.rankText, "Bu oy #2");
   assert.ok(d.area!.rings.length === 1 && d.area!.rings[0].every(([x, y]) => x >= 0 && x <= 1 && y >= 0 && y <= 1));
   assert.deepEqual({ missions: d.pulse.missions, people: d.pulse.people, hours: d.pulse.hours }, { missions: 4, people: 2, hours: 9 });
-  assert.equal(d.labels.join, "Qo'shilish");
+  assert.equal(d.labels.join, "Qo‘shilish");
 
   // Russian reader, no area, streak broken (last approval 3 days ago)
   db.set("users/u2", user("u2", { language: "ru", lastApprovedDay: "2026-11-21", streak: 5 }));

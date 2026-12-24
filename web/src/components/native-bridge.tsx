@@ -243,7 +243,7 @@ function AppLock() {
   return (
     <div className="app-lock" role="dialog" aria-modal="true" aria-labelledby="app-lock-title">
       <div className="app-lock-card">
-        <span className="app-lock-badge"><img src="/worfix-logo.svg" alt="" width={52} height={52} /></span>
+        <span className="app-lock-badge"><img src="/worfix-logo.svg" alt="" width={64} height={64} /></span>
         <h2 id="app-lock-title" className="t-h2">{t("nt.lockTitle")}</h2>
         <p className="secondary">{t("nt.lockBody")}</p>
         <Button variant="primary" size="lg" icon="lock" onClick={() => void unlock()}>{t("nt.unlock")}</Button>

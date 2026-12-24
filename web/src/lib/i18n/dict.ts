@@ -12,6 +12,7 @@ import { R14 } from "./dict-v14";
 import { R15 } from "./dict-v15";
 import { R16 } from "./dict-v16";
 import { R17 } from "./dict-v17";
+import { R18 } from "./dict-v18";
 
 /** [O‘zbekcha, Русский, English] */
 type Row = [string, string, string];
@@ -157,58 +158,58 @@ const R: Record<string, Row> = {
   "site.footer": ["Mahallangizdagi ko‘ngillilik ishlari — surat, GPS va inson tekshiruvi bilan tasdiqlangan", "Волонтёрство рядом с домом — с подтверждением фото, GPS и проверкой человеком", "Volunteering near home, confirmed by photos, GPS and a human reviewer"],
   "pf.presets": ["Yoki tayyor rasm tanlang", "Или выберите готовую картинку", "Or pick a ready-made picture"],
   "pf.mapColor": ["Xaritadagi rangingiz", "Ваш цвет на карте", "Your colour on the map"],
-  "pf.mapColorHint": ["Hududingiz, yurgan yo'lingiz va reytingdagi belgingiz shu rangda bo'ladi.", "Этим цветом будут ваша территория, ваш маршрут и метка в рейтинге.", "Your area, your walked line and your leaderboard mark use this colour."],
+  "pf.mapColorHint": ["Hududingiz, yurgan yo‘lingiz va reytingdagi belgingiz shu rangda bo‘ladi.", "Этим цветом будут ваша территория, ваш маршрут и метка в рейтинге.", "Your area, your walked line and your leaderboard mark use this colour."],
   "pf.autoColor": ["Avtomatik", "Автоматически", "Automatic"],
   "pf.showcase": ["Yutuqlar vitrinasi", "Витрина достижений", "Achievement showcase"],
   "pf.showcaseAll": ["Hammasi", "Все", "See all"],
-  "pf.showcaseEmpty": ["Birinchi tasdiqlangan missiyangizdan keyin bu yerda nishonlar paydo bo'ladi.", "Здесь появятся награды после первой подтверждённой миссии.", "Badges appear here after your first verified mission."],
+  "pf.showcaseEmpty": ["Birinchi tasdiqlangan missiyangizdan keyin bu yerda nishonlar paydo bo‘ladi.", "Здесь появятся награды после первой подтверждённой миссии.", "Badges appear here after your first verified mission."],
   "tree.title": ["Mening daraxtim", "Моё дерево", "My tree"],
   "tree.titleOther": ["Daraxti", "Дерево", "Their tree"],
-  "tree.s0": ["Urug'", "Семечко", "A seed"],
+  "tree.s0": ["Urug‘", "Семечко", "A seed"],
   "tree.s1": ["Nihol", "Росток", "A sprout"],
-  "tree.s2": ["Yosh ko'chat", "Саженец", "A sapling"],
+  "tree.s2": ["Yosh ko‘chat", "Саженец", "A sapling"],
   "tree.s3": ["Daraxt", "Дерево", "A tree"],
   "tree.s4": ["Gullagan daraxt", "Цветущее дерево", "A tree in bloom"],
-  "tree.next": ["Yana {n} ta tasdiqlangan missiya — va u o'sadi.", "Ещё {n} подтверждённых миссий — и оно подрастёт.", "{n} more verified missions and it grows."],
+  "tree.next": ["Yana {n} ta tasdiqlangan missiya — va u o‘sadi.", "Ещё {n} подтверждённых миссий — и оно подрастёт.", "{n} more verified missions and it grows."],
   "tree.max": ["Eng katta bosqich. Missiyalar uni gullatib turadi.", "Высшая стадия. Миссии держат его в цвету.", "Fully grown. Missions keep it in bloom."],
-  "tree.thirsty": ["Bir haftadan beri missiya yo'q — daraxt chanqadi.", "Неделю без миссий — дерево хочет пить.", "A week without a mission. Your tree is thirsty."],
-  "tree.dry": ["Daraxt so'liyapti. Bitta missiya uni qayta tiriltiradi.", "Дерево вянет. Одна миссия его оживит.", "Your tree is wilting. One mission brings it back."],
+  "tree.thirsty": ["Bir haftadan beri missiya yo‘q — daraxt chanqadi.", "Неделю без миссий — дерево хочет пить.", "A week without a mission. Your tree is thirsty."],
+  "tree.dry": ["Daraxt so‘liyapti. Bitta missiya uni qayta tiriltiradi.", "Дерево вянет. Одна миссия его оживит.", "Your tree is wilting. One mission brings it back."],
   "tree.thirstyOther": ["Bir haftadan beri missiya qilmagan.", "Неделю без миссий.", "No mission for a week."],
   "tree.dryOther": ["Uzoq vaqtdan beri missiya qilmagan.", "Давно не было миссий.", "No mission in a while."],
-  "tm.hot": ["Haftaning eng faol joyi · {n} ko'ngilli", "Самое активное место недели · {n} волонтёров", "Busiest spot this week · {n} volunteers"],
-  "tl.open": ["Mavsumni qayta ko'rish", "Повтор сезона", "Replay my season"],
-  "tl.title": ["Mavsumingiz: qanday o'sdingiz", "Ваш сезон: как вы росли", "Your season, as it grew"],
+  "tm.hot": ["Haftaning eng faol joyi · {n} ko‘ngilli", "Самое активное место недели · {n} волонтёров", "Busiest spot this week · {n} volunteers"],
+  "tl.open": ["Mavsumni qayta ko‘rish", "Повтор сезона", "Replay my season"],
+  "tl.title": ["Mavsumingiz: qanday o‘sdingiz", "Ваш сезон: как вы росли", "Your season, as it grew"],
   "tl.now": ["Hozir", "Сейчас", "Now"],
   "tl.count": ["Bu mavsum {n} ta aylana", "В этом сезоне кругов: {n}", "{n} loops this season"],
-  "tl.again": ["Yana ko'rish", "Ещё раз", "Play again"],
+  "tl.again": ["Yana ko‘rish", "Ещё раз", "Play again"],
   "tl.empty": ["Bu mavsumda hali hudud egallanmagan.", "В этом сезоне территорий ещё нет.", "No area taken this season yet."],
   "mo.approved": ["Missiyangiz tasdiqlandi: +{n} XP", "Миссия подтверждена: +{n} XP", "Mission verified: +{n} XP"],
   "mo.level": ["Yangi daraja: {n}!", "Новый уровень: {n}!", "New level: {n}!"],
   "ba.slider": ["Oldin va keyin suratlarini solishtirish", "Сравнить фото до и после", "Compare the before and after photos"],
-  "rs.title": ["So'nggi natijalar", "Последние результаты", "Latest results"],
+  "rs.title": ["So‘nggi natijalar", "Последние результаты", "Latest results"],
   "rs.onMap": ["Xaritada", "На карте", "On the map"],
   "pc.title": ["Shu hafta platformada", "На платформе за неделю", "On WORFIX this week"],
   "pc.missions": ["tasdiqlangan missiya", "подтверждённых миссий", "verified missions"],
-  "pc.people": ["ko'ngilli", "волонтёров", "volunteers"],
+  "pc.people": ["ko‘ngilli", "волонтёров", "volunteers"],
   "pc.hours": ["soat yordam", "часов помощи", "hours of help"],
   "sc.open": ["Natijamni ulashish", "Поделиться результатом", "Share my results"],
-  "sc.title": ["WORFIX'dagi natijam", "Мой результат в WORFIX", "My WORFIX results"],
+  "sc.title": ["WORFIX’dagi natijam", "Мой результат в WORFIX", "My WORFIX results"],
   "sc.area": ["hudud egalladim", "территории занял(а)", "of ground taken"],
   "sc.missions": ["tasdiqlangan missiya", "подтверждённых миссий", "verified missions"],
-  "sc.hours": ["soat ko'ngillilik", "часов волонтёрства", "volunteer hours"],
+  "sc.hours": ["soat ko‘ngillilik", "часов волонтёрства", "volunteer hours"],
   "sc.download": ["Yuklab olish", "Скачать", "Download"],
   "sc.share": ["Ulashish", "Поделиться", "Share"],
-  "sc.text": ["Men WORFIX'da ko'ngillilik qilyapman. Qo'shiling: worfix.uz", "Я волонтёрю в WORFIX. Присоединяйтесь: worfix.uz", "I volunteer with WORFIX. Join in: worfix.uz"],
+  "sc.text": ["Men WORFIX’da ko‘ngillilik qilyapman. Qo‘shiling: worfix.uz", "Я волонтёрю в WORFIX. Присоединяйтесь: worfix.uz", "I volunteer with WORFIX. Join in: worfix.uz"],
   "sc.alt": ["Natijalarim kartochkasi", "Карточка с моими результатами", "My results card"],
   "dn.title": ["Tozalangan joy", "Здесь уже сделано", "Done here"],
   "dn.toggle": ["Bajarilgan ishlar", "Сделанное", "Work done"],
   "hp.streak": ["kunlik seriya", "дней подряд", "day streak"],
   "hp.taken": ["Hudud sizniki!", "Территория ваша!", "The area is yours!"],
   "hp.verified": ["Surat tasdiqlandi", "Фото подтверждено", "Photo verified"],
-  "ld.joined": ["{n} ko'ngilli allaqachon qo'shildi", "Уже с нами: {n} волонтёров", "{n} volunteers have already joined"],
+  "ld.joined": ["{n} ko‘ngilli allaqachon qo‘shildi", "Уже с нами: {n} волонтёров", "{n} volunteers have already joined"],
   "ld.howEyebrow": ["Qanday ishlaydi", "Как это работает", "How it works"],
   "ld.causes": ["Nima bilan yordam berasiz?", "Чем вы поможете?", "How will you help?"],
-  "ld.causesEyebrow": ["Yo'nalishlar", "Направления", "Causes"],
+  "ld.causesEyebrow": ["Yo‘nalishlar", "Направления", "Causes"],
   "ld.causeCount": ["{n} ta ochiq missiya", "Открытых миссий: {n}", "{n} open missions"],
   "ld.ranksEyebrow": ["Unvonlar", "Звания", "Ranks"],
   "ld.nearEyebrow": ["Hozir ochiq", "Открыто сейчас", "Open now"],
@@ -219,7 +220,7 @@ const R: Record<string, Row> = {
   "h5.report": ["Hisobot", "Отчёт", "Report"],
   "site.rights": ["© 2026 WORFIX. Barcha huquqlar himoyalangan.", "© 2026 WORFIX. Все права защищены.", "© 2026 WORFIX. All rights reserved."],
   "site.forOrgs": ["Tashkilotlar uchun", "Для организаций", "For organizations"],
-  "site.contact": ["Biz bilan bog'laning", "Связаться с нами", "Contact us"],
+  "site.contact": ["Biz bilan bog‘laning", "Связаться с нами", "Contact us"],
 
   // landing
   "home.title": ["Mahallangizdagi yaxshi ishlar, isbotlangan natija bilan", "Добрые дела рядом с домом — с подтверждённым результатом", "Good work near home, with proof that it happened"],
@@ -1081,7 +1082,7 @@ const R: Record<string, Row> = {
   "ai.noPlaces": ["Yaqin atrofda xaritada belgilangan ochiq joy topilmadi", "Рядом не нашлось отмеченных на карте мест", "No mapped public places were found nearby"],
 };
 
-Object.assign(R, R3, R31, R32, R5, R6, R7, R8, R10, R13, R14, R15, R16, R17);
+Object.assign(R, R3, R31, R32, R5, R6, R7, R8, R10, R13, R14, R15, R16, R17, R18);
 
 function build(i: 0 | 1 | 2): Record<string, string> {
   const out: Record<string, string> = {};

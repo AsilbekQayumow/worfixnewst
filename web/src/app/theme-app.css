@@ -70,7 +70,7 @@
 
 /* ── type ── */
 body { font-family: var(--font-body); font-size: 15px; letter-spacing: 0; font-feature-settings: "ss01"; }
-h1, h2, h3, h4, .t-h1, .t-h2, .t-h3, .t-display { font-weight: 700; }
+h1, h2, h3, h4, .t-h1, .t-h2, .t-h3, .t-display { font-weight: 500; }
 :root:not(#_):not(#__) .t-display { letter-spacing: -0.035em; line-height: 1.02; }
 :root:not(#_):not(#__) .t-h1 { letter-spacing: -0.025em; }
 :root:not(#_):not(#__) .t-h2 { letter-spacing: -0.015em; }
@@ -106,7 +106,7 @@ h1, h2, h3, h4, .t-h1, .t-h2, .t-h3, .t-display { font-weight: 700; }
 
 /* ── desktop sidebar: oq, tinch; faol bo'lim — siyoh kapsula ── */
 :root:not(#_):not(#__) .side { background: var(--surface); border-right: 1px solid var(--line); }
-:root:not(#_):not(#__) .nav-label { font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
+:root:not(#_):not(#__) .nav-label { font-weight: 500; letter-spacing: 0.06em; color: var(--muted); }
 :root:not(#_):not(#__) .nav a, :root:not(#_):not(#__) .nav button.nav-btn { border: 0; border-radius: 999px; font-weight: 600; color: var(--text-2); }
 :root:not(#_):not(#__) .nav a .nav-ico { background: transparent !important; width: 26px; }
 :root:not(#_):not(#__) .nav a .nav-ico svg { color: var(--muted); }
@@ -140,7 +140,7 @@ h1, h2, h3, h4, .t-h1, .t-h2, .t-h3, .t-display { font-weight: 700; }
   :root:not(#_):not(#__) .tabbar { display: flex; }
   :root:not(#_):not(#__) .tabbar a { flex: 1 1 0; min-width: 0; flex-direction: row; gap: 6px; }
   :root:not(#_):not(#__) .tabbar a > .truncate { display: none; }
-  :root:not(#_):not(#__) .tabbar a[aria-current="page"] > .truncate { display: block; font-size: 13px; font-weight: 700; }
+  :root:not(#_):not(#__) .tabbar a[aria-current="page"] > .truncate { display: block; font-size: 13px; font-weight: 500; }
   :root:not(#_):not(#__) .tabbar .count-badge { top: 6px; right: 18%; }
 }
 
@@ -153,7 +153,7 @@ h1, h2, h3, h4, .t-h1, .t-h2, .t-h3, .t-display { font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { :root:not(#_):not(#__) .hello5 { animation: none; } }
 :root:not(#_):not(#__) .hello5-level { background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.08); }
 :root:not(#_):not(#__) .hello5-level .bar > span { background: linear-gradient(90deg, #c5ef63, #a3e635); }
-:root:not(#_):not(#__) .hello5-chip { box-shadow: none; border-radius: 999px; font-weight: 700; }
+:root:not(#_):not(#__) .hello5-chip { box-shadow: none; border-radius: 999px; font-weight: 500; }
 :root:not(#_):not(#__) .hello5-actions .btn-primary { background: #a3e635; color: #0c2414; }
 :root:not(#_):not(#__) .hello5-actions .btn-secondary { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.25); color: #fff; backdrop-filter: none; }
 @media (max-width: 899px) {

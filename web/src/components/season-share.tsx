@@ -33,9 +33,9 @@ export function SeasonShare({ areas, name, myAreaM2, rank, of, color }: { areas:
     for (let i = 0; i <= W; i += 60) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
     for (let j = 0; j <= H; j += 60) { x.beginPath(); x.moveTo(0, j); x.lineTo(W, j); x.stroke(); }
     // title
-    x.fillStyle = "#7ce7a4"; x.font = "800 34px Nunito, system-ui, sans-serif"; x.textBaseline = "top";
+    x.fillStyle = "#7ce7a4"; x.font = '800 34px "Host Grotesk Variable", "Onest Variable", sans-serif'; x.textBaseline = "top";
     x.fillText("WORFIX", 72, 70);
-    x.fillStyle = "#ffffff"; x.font = "900 72px Nunito, system-ui, sans-serif";
+    x.fillStyle = "#ffffff"; x.font = '900 72px "Host Grotesk Variable", "Onest Variable", sans-serif';
     x.fillText(t("tm.seasonCard", { month: f.month() }), 72, 116);
     // the map: fit every area into the frame (equirectangular, scaled by latitude)
     const box = { x: 72, y: 230, w: W - 144, h: 760 };
@@ -73,11 +73,11 @@ export function SeasonShare({ areas, name, myAreaM2, rank, of, color }: { areas:
       }
     }
     // my numbers
-    x.fillStyle = "#ffffff"; x.font = "900 96px Nunito, system-ui, sans-serif";
+    x.fillStyle = "#ffffff"; x.font = '900 96px "Host Grotesk Variable", "Onest Variable", sans-serif';
     x.fillText(f.area(myAreaM2), 72, 1030);
-    x.fillStyle = "#b8f3cc"; x.font = "700 36px Nunito, system-ui, sans-serif";
+    x.fillStyle = "#b8f3cc"; x.font = '700 36px "Host Grotesk Variable", "Onest Variable", sans-serif';
     x.fillText([name, rank ? `#${rank} / ${of}` : ""].filter(Boolean).join(" · "), 72, 1146);
-    x.fillStyle = "#7ce7a4"; x.font = "800 34px Nunito, system-ui, sans-serif";
+    x.fillStyle = "#7ce7a4"; x.font = '800 34px "Host Grotesk Variable", "Onest Variable", sans-serif';
     x.fillText("worfix.uz", 72, 1236);
     setUrl(cv.toDataURL("image/png"));
   }, [areas, name, myAreaM2, rank, of, color, t, f]);

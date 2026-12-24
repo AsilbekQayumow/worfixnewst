@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { useApi } from "@/lib/store/hooks";
 import { api } from "@/lib/store/api";
 import {
-  FLAG_H, FLAG_PALETTE, FLAG_PRESETS, FLAG_W, fillFlag, flagClash, pixelFlagSvg, readFlag, stamp,
+  FLAG_H, FLAG_PALETTE, FLAG_PRESETS, FLAG_W, blankFlag, fillFlag, flagClash, pixelFlagSvg, readFlag, stamp,
 } from "@/lib/game/pixel-flag";
 import { buzz } from "@/lib/fx";
 
@@ -35,8 +35,8 @@ export function PixelFlagEditor({ mine, group, hasArea, onDone }: {
   const [scope, setScope] = useState<"me" | "group">("me");
   const current = scope === "me" ? readFlag(mine) : readFlag(group?.flag);
   const canEdit = scope === "me" || Boolean(group?.leader);
-  const [data, setData] = useState(readFlag(mine) ?? FLAG_PRESETS[0].data);
-  const [color, setColor] = useState("0");
+  const [data, setData] = useState(readFlag(mine) ?? blankFlag("0"));
+  const [color, setColor] = useState("3");
   const [tool, setTool] = useState<"pen" | "bucket">("pen");
   const [size, setSize] = useState(1);
   const [mirror, setMirror] = useState(false);
@@ -48,15 +48,18 @@ export function PixelFlagEditor({ mine, group, hasArea, onDone }: {
   const switchScope = (s: "me" | "group") => {
     setScope(s);
     history.current = [];
-    setData((s === "me" ? readFlag(mine) : readFlag(group?.flag)) ?? FLAG_PRESETS[s === "me" ? 0 : 1].data);
+    setData((s === "me" ? readFlag(mine) : readFlag(group?.flag)) ?? blankFlag("0"));
   };
 
+  // one colour is an empty field: nothing to compare or save yet
+  const blank = /^(.)\1*$/.test(data);
   // v10.1: is it its own? (the server checks the same way)
   const clash = useMemo(() => {
+    if (blank) return null;
     const selfId = scope === "me" ? null : `g_${group?.id}`;
     const others = (gallery.data ?? []).filter((f) => !(scope === "me" ? f.mine && f.kind === "user" : f.id === selfId)).map((f) => ({ id: f.id, name: f.name, data: f.data }));
     return flagClash(data, others);
-  }, [data, gallery.data, scope, group?.id]);
+  }, [data, blank, gallery.data, scope, group?.id]);
 
   const push = (next: string) => {
     if (next === data) return;
@@ -125,8 +128,8 @@ export function PixelFlagEditor({ mine, group, hasArea, onDone }: {
           </div>
 
           <div className={`pf-unique${clash ? " is-clash" : ""}`} role="status">
-            <Icon name={clash ? "alert" : "checkCircle"} size={16} />
-            <span>{clash
+            <Icon name={blank ? "edit" : clash ? "alert" : "checkCircle"} size={16} />
+            <span>{blank ? t("pf.start") : clash
               ? t(clash.id.startsWith("preset:") ? "pf.clashPreset" : "pf.clash", { name: clash.id.startsWith("preset:") ? presetName(clash.id) : clash.name, p: Math.round(clash.same * 100), n: clash.need })
               : t("pf.unique")}</span>
           </div>
@@ -145,7 +148,7 @@ export function PixelFlagEditor({ mine, group, hasArea, onDone }: {
             </div>
             <button type="button" className="pf-toggle" aria-pressed={mirror} onClick={() => setMirror((x) => !x)}><Icon name="layers" size={16} />{t("pf.mirror")}</button>
             <Button size="sm" variant="ghost" icon="arrowLeft" onClick={undo} disabled={!history.current.length}>{t("pf.undo")}</Button>
-            <Button size="sm" variant="ghost" onClick={() => push("0".repeat(FLAG_W * FLAG_H))}>{t("pf.clear")}</Button>
+            <Button size="sm" variant="ghost" onClick={() => push(blankFlag("0"))}>{t("pf.clear")}</Button>
           </div>
 
           <div className="pf-palette" role="radiogroup" aria-label={t("pf.color")}>
@@ -175,7 +178,7 @@ export function PixelFlagEditor({ mine, group, hasArea, onDone }: {
           <div className="row g8 pf-actions wrap">
             <Link href="/app/flags" className="btn btn-ghost"><Icon name="image" size={18} />{t("pf.gallery")}</Link>
             {current && <Button variant="ghost" loading={busy === "pfx"} onClick={remove}>{t("pf.remove")}</Button>}
-            <Button variant="primary" icon="flag" className="grow" loading={busy === "pf"} disabled={Boolean(clash)} onClick={save}>{t("pf.save")}</Button>
+            <Button variant="primary" icon="flag" className="grow" loading={busy === "pf"} disabled={blank || Boolean(clash)} onClick={save}>{t("pf.save")}</Button>
           </div>
         </>
       ) : (

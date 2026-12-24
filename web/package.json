@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@capacitor/core": "^8.6.2",
+    "@fontsource-variable/host-grotesk": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource-variable/nunito": "^5.3.0",
     "@fontsource-variable/onest": "^5.3.2",

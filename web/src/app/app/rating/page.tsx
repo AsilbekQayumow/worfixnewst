@@ -7,7 +7,7 @@ import { GroupMark } from "@/components/group-bits";
 import { Icon } from "@/components/icons";
 import { PageHead } from "@/components/shell";
 import { PlayRatingTabs } from "@/components/play-rating-tabs";
-import { Avatar, ButtonLink, Empty, Notice, Segmented, Skeleton, Tabs } from "@/components/ui";
+import { Avatar, ButtonLink, Empty, Notice, Segmented, Skeleton } from "@/components/ui";
 import { SCOPES, type Scope } from "@/lib/domain/community";
 import { useFmt, useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
@@ -31,13 +31,12 @@ function Rating() {
 
   return (
     <div className="stack g20 enter">
-      <PlayRatingTabs active="rating" />
-      <PageHead title={t("rt.title")} sub={t("rt.sub")} />
-      <div className="row g12 wrap between">
+      <PageHead title={t("rt.title")} actions={<PlayRatingTabs active="rating" />} />
+      <div className="rt-bar">
         <Segmented value={entity} onChange={(v) => set("entity", v)} label={t("rt.who")} items={[{ value: "volunteers", label: t("rt.volunteers") }, { value: "groups", label: t("rt.groups") }, { value: "schools", label: t("sl.tab") }]} />
-        <Segmented value={period} onChange={(v) => set("period", v)} label={t("rt.period")} items={[{ value: "month", label: t("rt.month") }, { value: "all", label: t("rt.all") }]} />
+        <select className="select rt-pick" aria-label={t("rt.scope")} value={scope} onChange={(e) => set("scope", e.target.value)}>{SCOPES.map((s) => <option key={s} value={s}>{t(`sc.${s}`)}</option>)}</select>
+        <select className="select rt-pick" aria-label={t("rt.period")} value={period} onChange={(e) => set("period", e.target.value)}><option value="month">{t("rt.month")}</option><option value="all">{t("rt.all")}</option></select>
       </div>
-      <Tabs value={scope} onChange={(v) => set("scope", v)} items={SCOPES.map((s) => ({ value: s, label: t(`sc.${s}`) }))} />
 
       {!d ? <Skeleton rows={6} height={48} /> : d.missing ? (
         entity === "schools"
@@ -48,7 +47,6 @@ function Rating() {
       ) : (
         <>
           <div className="card pad row g16 wrap rank-me">
-            <Icon name="trophy" size={28} className="accent-text" />
             <div className="stack g4 grow">
               <span className="t-small secondary">{t(`sc.${scope}`)} · {areaName}</span>
               <span className="t-h2 num">{d.myRank ? t("rt.yourRank", { n: d.myRank, total: d.total }) : entity === "groups" && !d.hasGroup ? t("rt.noGroupShort") : t("rt.notRanked")}</span>

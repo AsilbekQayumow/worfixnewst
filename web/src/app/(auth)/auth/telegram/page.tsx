@@ -1,4 +1,5 @@
 "use client";
+import { WfMark } from "@/components/brand";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -54,7 +55,7 @@ function TelegramReturn() {
   return (
     <div className="signin stack g24" style={{ textAlign: "center" }}>
       <div className="signin-head">
-        <img src="/worfix-logo.svg" alt="" width={72} height={72} className="signin-mark" />
+        <WfMark height={44} className="signin-mark" />
       </div>
       {error ? (
         <>

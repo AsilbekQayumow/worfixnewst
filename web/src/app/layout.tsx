@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { AuroraPointer } from "@/components/aurora-pointer";
 import { Providers } from "@/components/providers";
 import { PwaRegister } from "@/components/pwa";
 import { UtmCapture } from "@/components/utm-capture";
 // Self-hosted (not next/font/google): a build in a sandboxed CI runner can't always reach
 // fonts.googleapis.com, and next/font/google's build-time fetch has no graceful fallback for that.
 // These npm packages bundle the actual woff2 files, so the build never touches the network for fonts.
+// Nunito and JetBrains Mono are only used by the card editor; the files load when a card needs them.
 import "@fontsource-variable/nunito/wght.css";
 import "@fontsource-variable/jetbrains-mono/wght.css";
 import "./globals.css";
@@ -16,11 +16,13 @@ import "./theme-app.css";
 import "./theme-aurora.css";
 import "./theme-live.css";
 import "./theme-polish.css";
+import "@fontsource-variable/host-grotesk/wght.css";
+import "./theme-premium.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://worfix.uz"),
-  title: { default: "WORFIX — ko'ngillilik, tasdiqlangan natija bilan", template: "%s · WORFIX" },
-  description: "Atrofingizdagi haqiqiy ko'ngillilik missiyalari: bajaring, surat va GPS bilan isbotlang, XP, Fixcoin va sertifikat oling.",
+  title: { default: "WORFIX — ko‘ngillilik, tasdiqlangan natija bilan", template: "%s · WORFIX" },
+  description: "Atrofingizdagi haqiqiy ko‘ngillilik missiyalari: bajaring, surat va GPS bilan isbotlang, XP, Fixcoin va sertifikat oling.",
   icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/worfix-logo.svg", type: "image/svg+xml" }], apple: "/icons/apple-touch-icon.png" },
   openGraph: { siteName: "WORFIX", type: "website", locale: "uz_UZ" },
   twitter: { card: "summary_large_image" },
@@ -33,7 +35,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f4f8f1" }, { media: "(prefers-color-scheme: dark)", color: "#0e1915" }],
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#ecefec" }, { media: "(prefers-color-scheme: dark)", color: "#0f1814" }],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -54,7 +56,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Providers>{children}</Providers>
         <PwaRegister />
-        <AuroraPointer />
         <UtmCapture />
       </body>
     </html>

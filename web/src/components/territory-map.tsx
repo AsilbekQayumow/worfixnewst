@@ -1,4 +1,5 @@
 "use client";
+import { tintBase } from "@/lib/map-tint";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { quietMissingIcons } from "@/lib/geo/map-icons";
 import type { GeoJSONSource, Map as MlMap, Marker as MlMarker, StyleSpecification } from "maplibre-gl";
@@ -395,16 +396,17 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     if (m.getSource("openmaptiles") && !m.getLayer("building-3d") && !isLite()) {
       try {
         m.addLayer({ id: "building-3d", type: "fill-extrusion", source: "openmaptiles", "source-layer": "building", minzoom: 15.5,
-          paint: { "fill-extrusion-color": "hsl(220,8%,26%)", "fill-extrusion-height": ["get", "render_height"], "fill-extrusion-base": ["get", "render_min_height"], "fill-extrusion-opacity": 0.85 } }, before);
+          paint: { "fill-extrusion-color": "#34483e", "fill-extrusion-height": ["get", "render_height"], "fill-extrusion-base": ["get", "render_min_height"], "fill-extrusion-opacity": 0.85 } }, before);
         m.addLayer({ id: "poi-names", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 15.5,
           filter: ["all", ["==", ["geometry-type"], "Point"], ["<", ["get", "rank"], 12]],
           layout: { "text-field": ["coalesce", ["get", "name_en"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": 12, "text-max-width": 8, "text-anchor": "top", "text-offset": [0, 0.4] },
-          paint: { "text-color": "#cfd2d8", "text-halo-color": "#101114", "text-halo-width": 1.4 } });
+          paint: { "text-color": "#c0ccc5", "text-halo-color": "#0f1814", "text-halo-width": 1.4 } });
         for (const id of ["highway_name_other", "highway_name_motorway", "place_suburb", "place_village", "place_other"]) {
-          if (m.getLayer(id)) { m.setPaintProperty(id, "text-color", "#cfd2d8"); m.setPaintProperty(id, "text-halo-color", "#101114"); m.setPaintProperty(id, "text-halo-width", 1.4); }
+          if (m.getLayer(id)) { m.setPaintProperty(id, "text-color", "#c0ccc5"); m.setPaintProperty(id, "text-halo-color", "#0f1814"); m.setPaintProperty(id, "text-halo-width", 1.4); }
         }
       } catch { /* a style without these sources keeps its own look */ }
     }
+    tintBase(m);
     m.addSource("areas", { type: "geojson", data: fc([]) });
     m.addSource("area-sel", { type: "geojson", data: fc([]) });
     // v12: one name per area, at its centre (a multi-part area used to get a label on every part)
@@ -443,8 +445,8 @@ export function TerritoryMap({ areas, missions, me, trace, flash, taken, hot, do
     add({ id: "sel-fill", type: "fill", source: "area-sel", paint: { "fill-color": ["get", "color"], "fill-opacity": 0.5 } });
     add({ id: "sel-line", type: "line", source: "area-sel", layout: { "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": 3, "line-opacity": 0.95 } });
     add({ id: "sel-line2", type: "line", source: "area-sel", layout: { "line-join": "round" }, paint: { "line-color": ["get", "color"], "line-width": 7, "line-opacity": 0.9, "line-blur": 1 } });
-    add({ id: "borders-glow", type: "line", source: "borders", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ff3b30", "line-width": 12, "line-opacity": 0.35, "line-blur": 6 } });
-    add({ id: "borders-line", type: "line", source: "borders", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ff3b30", "line-width": 3, "line-dasharray": [1.2, 1] } });
+    add({ id: "borders-glow", type: "line", source: "borders", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#b5392f", "line-width": 12, "line-opacity": 0.35, "line-blur": 6 } });
+    add({ id: "borders-line", type: "line", source: "borders", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#b5392f", "line-width": 3, "line-dasharray": [1.2, 1] } });
     add({ id: "plan-fill", type: "fill", source: "plan", filter: ["==", ["get", "k"], "poly"], paint: { "fill-color": accent, "fill-opacity": 0.18 } });
     add({ id: "plan-line", type: "line", source: "plan", filter: ["==", ["get", "k"], "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": accent, "line-width": 3.5, "line-dasharray": [1.4, 1] } });
     add({ id: "plan-dots", type: "circle", source: "plan", filter: ["==", ["get", "k"], "dot"], paint: { "circle-radius": 6, "circle-color": "#ffffff", "circle-stroke-color": accent, "circle-stroke-width": 3 } });

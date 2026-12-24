@@ -63,7 +63,7 @@ function navItems(area: Area, t: (k: string) => string, b: Badges | undefined): 
   };
   return {
     main: [
-      { href: "/admin", label: t("nav.dashboard"), icon: "home", mobile: true, exact: true },
+      { href: "/admin", label: t("nav.overview"), icon: "home", mobile: true, exact: true },
       { href: "/admin?tab=review", label: t("nav.review"), icon: "shield", mobile: true, badge: (b?.adminQueue ?? 0) + (b?.aiAudit ?? 0) },
       { href: "/admin?tab=moderation", label: t("nav.moderation"), icon: "building", mobile: true },
       { href: "/admin?tab=users", label: t("nav.users"), icon: "users" },

@@ -8,21 +8,21 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 WEB = ROOT.parent / "web/public"
 RES = ROOT / "android/app/src/main/res"
 PATHS = re.findall(r'<path[^>]*d="([^"]*)"', (WEB / "worfix-logo.svg").read_text())
-VB = (727, 386)  # viewBox of the mark
+VB = (704, 366)  # viewBox of the mark
 
 # name: (background top-right, background bottom-left, mark body, mark leaf)
 VARIANTS = {
-    "":      ("#4DAA27", "#086B2E", "#FFFFFF", "#FFFFFF"),
-    "night": ("#173A25", "#0A1810", "#6CCB3F", "#9BE06A"),
-    "light": ("#FFFFFF", "#E3F0DD", "#086B2E", "#2E9A24"),
-    "sun":   ("#FFB43F", "#FF6A2A", "#FFFFFF", "#FFFFFF"),
-    "sky":   ("#1FA38F", "#0B5A7A", "#FFFFFF", "#FFFFFF"),
+    "":      ("#1F5C45", "#1F5C45", "#FFFFFF", "#A9D3B5"),
+    "night": ("#13231C", "#13231C", "#FFFFFF", "#8CC7A2"),
+    "light": ("#FFFFFF", "#FFFFFF", "#13231C", "#1F5C45"),
+    "sun":   ("#E0B13C", "#E0B13C", "#13231C", "#1F5C45"),
+    "sky":   ("#2F6A8F", "#2F6A8F", "#FFFFFF", "#BCD9EA"),
 }
 hexrgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 def mark(width, body, leaf):
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="405 337 727 386">'
-           f'<path fill-rule="evenodd" fill="{body}" d="{PATHS[1]}"/><path fill-rule="evenodd" fill="{leaf}" d="{PATHS[2]}"/></svg>')
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="416 347 704 366">'
+           f'<path fill-rule="evenodd" fill="{body}" d="{PATHS[0]}"/><path fill-rule="evenodd" fill="{leaf}" d="{PATHS[1]}"/></svg>')
     png = subprocess.run(["rsvg-convert", "-w", str(width)], input=svg.encode(), capture_output=True, check=True).stdout
     return Image.open(io.BytesIO(png)).convert("RGBA")
 
@@ -94,3 +94,15 @@ save(full(180, "", 0.62).convert("RGB"), WEB / "icons/apple-touch-icon.png")
 for v in VARIANTS:
     save(full(256, v, 0.60, "square"), WEB / "icons/variants" / f"{v or 'default'}.png")
 print("icons written")
+
+# launch screens: the mark on the app's own ground, day and night
+def splash(path):
+    w, h = Image.open(path).size
+    dark = "night" in str(path) or "dark" in str(path)
+    img = Image.new("RGBA", (w, h), hexrgb("#0F1814" if dark else "#ECEFEC") + (255,))
+    big_square = w == h
+    m = mark(round(min(w, h) * (0.2 if big_square else 0.36)), *(("#FFFFFF", "#A9D3B5") if dark else ("#13231C", "#1F5C45")))
+    save(place(img, m).convert("RGB"), path)
+for f in [*RES.glob("drawable*/splash.png"), *(ROOT / "assets").glob("splash*.png"), *(ROOT / "ios/App/App/Assets.xcassets/Splash.imageset").glob("*.png")]:
+    splash(f)
+print("launch screens written")

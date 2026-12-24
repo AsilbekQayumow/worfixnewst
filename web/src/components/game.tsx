@@ -272,7 +272,7 @@ export function QuizDialog({ quiz, onClose }: { quiz: QuizAsk | null; onClose: (
             </button>
           ))}
         </div>
-        {result && <p className="row g8" style={{ fontWeight: 700 }}><Icon name={result.right ? "checkCircle" : "xCircle"} size={18} />{result.right ? t("quiz.right") : t("quiz.wrong")}</p>}
+        {result && <p className="row g8" style={{ fontWeight: 600 }}><Icon name={result.right ? "checkCircle" : "xCircle"} size={18} />{result.right ? t("quiz.right") : t("quiz.wrong")}</p>}
       </div>
     </Dialog>
   );
@@ -382,7 +382,7 @@ export function BattlePanel({ g }: { g: GameView }) {
           <div key={r.key} className="row-item battle7-row" data-me={r.key === b!.mine || undefined}>
             <span className="num battle7-rank">{i + 1}</span>
             <span className="stack grow" style={{ minWidth: 0 }}><span className="truncate" style={{ fontWeight: 600 }}>{r.name}</span><span className="t-small secondary">{t("bt.row", { m: r.members, a: r.active, area: f.num(r.area), h: r.hours })}</span></span>
-            <span className="num" style={{ fontWeight: 700 }}>{f.num(r.score)}</span>
+            <span className="num" style={{ fontWeight: 600 }}>{f.num(r.score)}</span>
           </div>
         ))}
         {!b?.rows.length && <p className="pad t-small secondary">{t("bt.empty")}</p>}

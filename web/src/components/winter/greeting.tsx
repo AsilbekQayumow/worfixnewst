@@ -64,10 +64,10 @@ function draw(c: HTMLCanvasElement, o: { theme: Theme; to: string; text: string;
   // words
   const pad = 80;
   x.fillStyle = th.accent;
-  x.font = "800 40px Nunito, system-ui, sans-serif";
+  x.font = '800 40px "Host Grotesk Variable", "Onest Variable", sans-serif';
   x.fillText(o.to ? `${o.to},` : "", pad, 150);
   x.fillStyle = th.ink;
-  x.font = "900 112px Nunito, system-ui, sans-serif";
+  x.font = '900 112px "Host Grotesk Variable", "Onest Variable", sans-serif';
   const words = o.title.split(" ");
   let line = "", y = 280;
   for (const w of words) {
@@ -76,20 +76,20 @@ function draw(c: HTMLCanvasElement, o: { theme: Theme; to: string; text: string;
   }
   x.fillText(line, pad, y);
   x.fillStyle = th.accent;
-  x.font = "900 150px Nunito, system-ui, sans-serif";
+  x.font = '900 150px "Host Grotesk Variable", "Onest Variable", sans-serif';
   x.fillText(String(o.year), pad, y + 170);
   x.fillStyle = th.ink;
-  x.font = "600 40px Nunito, system-ui, sans-serif";
+  x.font = '600 40px "Host Grotesk Variable", "Onest Variable", sans-serif';
   let l2 = "", y2 = y + 270;
   for (const w of o.text.split(/\s+/)) {
     const test = l2 ? `${l2} ${w}` : w;
     if (x.measureText(test).width > 440 && l2) { x.fillText(l2, pad, y2); l2 = w; y2 += 54; if (y2 > 980) break; } else l2 = test;
   }
   if (y2 <= 980) x.fillText(l2, pad, y2);
-  x.font = "800 38px Nunito, system-ui, sans-serif";
+  x.font = '800 38px "Host Grotesk Variable", "Onest Variable", sans-serif';
   x.fillStyle = "#12202f";
   if (o.from) x.fillText(`— ${o.from}`, pad, 1270);
-  x.globalAlpha = 0.65; x.font = "700 30px Nunito, system-ui, sans-serif"; x.fillText("worfix.uz", W - 250, 1290); x.globalAlpha = 1;
+  x.globalAlpha = 0.65; x.font = '700 30px "Host Grotesk Variable", "Onest Variable", sans-serif'; x.fillText("worfix.uz", W - 250, 1290); x.globalAlpha = 1;
 }
 
 /** v8: a New Year card to send to friends — written here, shared as a picture. */

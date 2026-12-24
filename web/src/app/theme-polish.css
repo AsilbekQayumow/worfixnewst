@@ -7,7 +7,7 @@
 :root:not(#_):not(#__) .step5 { border: 1px solid var(--line); box-shadow: var(--shadow-1); }
 :root:not(#_):not(#__) .step5-num {
   top: 22px; right: 22px; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center;
-  font-size: 13px; font-weight: 700; color: var(--muted); border: 1px solid var(--line-strong); font-variant-numeric: tabular-nums;
+  font-size: 13px; font-weight: 500; color: var(--muted); border: 1px solid var(--line-strong); font-variant-numeric: tabular-nums;
 }
 :root:not(#_):not(#__) .step5-ico { width: 52px; height: 52px; border-radius: 16px; box-shadow: none; background: color-mix(in oklab, var(--tone) 16%, var(--surface)); color: var(--tone); }
 :root:not(#_):not(#__) .step5:nth-child(2) .step5-ico { color: color-mix(in oklab, var(--tone) 68%, #000); }
@@ -16,7 +16,7 @@
 /* Yo'nalishlar: rang faqat belgida */
 :root:not(#_):not(#__) .cause5 { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); }
 :root:not(#_):not(#__) .cause5-ico { width: 48px; height: 48px; border-radius: 14px; box-shadow: none; background: color-mix(in oklab, var(--cat) 15%, var(--surface)); color: var(--cat); }
-:root:not(#_):not(#__) .cause5-name { font-weight: 700; }
+:root:not(#_):not(#__) .cause5-name { font-weight: 500; }
 :root:not(#_):not(#__) .cause5-count { font-weight: 500; color: var(--muted); }
 :root:not(#_):not(#__) .cause5-go { color: var(--muted); transition: transform 200ms cubic-bezier(.23,1,.32,1), color 200ms; }
 @media (hover: hover) and (pointer: fine) {

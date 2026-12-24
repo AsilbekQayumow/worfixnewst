@@ -303,7 +303,7 @@ export function AdminPerf() {
     return ((await r.json()) as { list: { path: string; n: number; avgMs: number; maxMs: number; slowPct: number }[] }).list;
   }, []);
   if (!q.data) return <Skeleton rows={3} />;
-  if (!q.data.length) return <Empty title="Hali ma'lumot yo'q" icon="check" />;
+  if (!q.data.length) return <Empty title="Hali ma'lumot yo‘q" icon="check" />;
   return (
     <div className="stack g12">
       <p className="t-small secondary">Oxirgi 7 kun, eng sekin sahifalar birinchi (kamida 3 ta namuna).</p>

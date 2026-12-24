@@ -31,7 +31,7 @@ export function ProfileForm({ me, onboarding, onSaved }: { me: SelfUser; onboard
   const toast = useToast();
   const [form, setForm] = useState({
     fullName: me.fullName, username: me.username.startsWith("user_") && onboarding ? "" : me.username, bio: me.bio, country: me.country || "Uzbekistan",
-    province: me.province, city: me.city, feedVisible: me.feedVisible, languages: me.languages.length ? me.languages : ["O'zbek"], skills: me.skills, school: me.school ?? "",
+    province: me.province, city: me.city, feedVisible: me.feedVisible, languages: me.languages.length ? me.languages : ["O‘zbek"], skills: me.skills, school: me.school ?? "",
     interests: me.interests as Category[], district: me.district ?? "", mahalla: me.mahalla ?? "",
     districtId: me.districtId ?? null as number | null, mahallaId: me.mahallaId ?? null as string | null,
   });

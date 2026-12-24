@@ -110,13 +110,13 @@ export function MissionDetail({ id, inApp }: { id: string; inApp: boolean }) {
         <div className="stack g24" style={{ minWidth: 0 }}>
           {joined && started && m.coordinates && sub?.verificationStatus !== "approved" ? (
             <section className="card pad stack g12">
-              <div className="row between g8"><h2 className="t-h2">{t("md.route")}</h2><span className="t-meta">{f.coords(m.coordinates.lat, m.coordinates.lng)}</span></div>
+              <h2 className="t-h2">{t("md.route")}</h2>
               <RoutePanel target={m.coordinates} radiusM={radius} onFix={setFix} />
             </section>
           ) : m.coordinates ? (
             <section className="stack g8">
               <TileMap height={260} markers={[{ ...m.coordinates, kind: "target" }]} animateRoute={false} />
-              <span className="t-meta">{f.coords(m.coordinates.lat, m.coordinates.lng)} · {t("md.radius", { m: radius })}</span>
+              <span className="t-meta">{t("md.radius", { m: radius })}</span>
             </section>
           ) : null}
 
@@ -159,7 +159,7 @@ export function MissionDetail({ id, inApp }: { id: string; inApp: boolean }) {
               <ol className="stack g8">
                 {m.checklist!.map((c, i) => (
                   <li key={c} className="row g12" style={{ alignItems: "flex-start" }}>
-                    <span className="t-meta" style={{ width: 20, paddingTop: 2 }}>{String(i + 1).padStart(2, "0")}</span>
+                    <span className="t-meta" style={{ width: 20, paddingTop: 2 }}>{i + 1}</span>
                     <span className="secondary">{c}</span>
                   </li>
                 ))}
@@ -288,6 +288,13 @@ export function MissionDetail({ id, inApp }: { id: string; inApp: boolean }) {
           )}
         </aside>
       </div>
+
+      {inApp && me?.role === "volunteer" && !joined && !q.data.canManage && spots > 0 && m.status === "published" && (
+        <div className="md-bar">
+          <span className="stack"><b className="num">+{m.rewardXP} XP</b><span className="t-small secondary">{m.rewardPoints} Fixcoin</span></span>
+          <Button variant="primary" loading={busy === "join"} onClick={() => act("join", () => api.joinMission(m.id), t("md.joinedToast"))}>{t("md.join")}</Button>
+        </div>
+      )}
 
       {rating && rateItem && <RateDialog open onClose={() => { setRating(false); toRate.reload(); }} kind="vol_to_org" missionId={m.id} toId={rateItem.orgId} name={rateItem.orgName} />}
       <InviteDialog open={invite} onClose={() => setInvite(false)} missionId={m.id} friends={s?.friends ?? []} />

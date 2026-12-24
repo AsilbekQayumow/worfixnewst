@@ -1,22 +1,22 @@
 "use client";
-import Link from "next/link";
 import { DemoBanner } from "@/components/demo-banner";
 import { LangSwitch } from "@/components/lang-switch";
-import { Icon } from "@/components/icons";
-import { useI18n } from "@/lib/i18n";
+import { Logo } from "@/components/brand";
 
-/** v16: one calm, centred card for every sign-in screen (Mutolaa-style), on a soft green field. */
+/** v16: one calm, card for every sign-in screen, beside the WORFIX flag. */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  const { t } = useI18n();
   return (
     <>
       <DemoBanner />
       <div className="auth16">
         <header className="auth16-top">
-          <Link href="/" className="auth16-home" aria-label={t("nav.home")}><Icon name="arrowLeft" size={18} /><span>worfix.uz</span></Link>
+          <Logo />
           <LangSwitch />
         </header>
-        <main className="auth16-card enter">{children}</main>
+        <div className="auth16-grid">
+          <img src="/brand/f_logo.webp" alt="" width={1615} height={1235} className="auth16-flag" />
+          <main className="auth16-card enter">{children}</main>
+        </div>
       </div>
     </>
   );

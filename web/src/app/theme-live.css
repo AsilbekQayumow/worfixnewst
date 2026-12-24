@@ -265,7 +265,7 @@ html[data-rw] body { overflow: hidden; }
 
 /* sahna */
 .rw-stage { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; width: min(100%, 440px); }
-.rw-kicker { margin: 0; font-size: clamp(22px, 5.6vw, 30px); font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; opacity: 0;
+.rw-kicker { margin: 0; font-size: clamp(22px, 5.6vw, 30px); font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; opacity: 0;
   background: linear-gradient(90deg, #fff, color-mix(in oklab, var(--rw) 60%, #fff), #fff, color-mix(in oklab, var(--rw2) 60%, #fff), #fff); background-size: 300% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: rw-rise .5s .15s cubic-bezier(.2, .8, .2, 1) forwards, lv-flow 6s linear .6s infinite; }
@@ -284,7 +284,7 @@ html[data-rw] body { overflow: hidden; }
 .rw[data-phase="open"] .rw-num { animation: rw-rise .55s cubic-bezier(.2, .8, .2, 1.1) .25s forwards; }
 .rw[data-phase="open"] .rw-num:nth-child(2) { animation-delay: .45s; }
 .rw[data-phase="open"] .rw-num:nth-child(3) { animation-delay: .65s; }
-.rw-num b { font-size: clamp(38px, 10vw, 52px); line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 22px color-mix(in oklab, var(--rw) 70%, transparent); }
+.rw-num b { font-size: clamp(38px, 10vw, 52px); line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 22px color-mix(in oklab, var(--rw) 70%, transparent); }
 .rw-num > span:last-child { font-size: 16px; font-weight: 600; color: rgb(255 255 255 / .82); }
 .rw-coin { width: 56px; height: 56px; animation: rw-coinspin 2.4s ease-in-out 1s infinite; }
 @keyframes rw-coinspin { 0%, 70%, 100% { transform: rotateY(0); } 85% { transform: rotateY(180deg); } }
@@ -324,7 +324,7 @@ html[data-rw] body { overflow: hidden; }
 .tour-sky i:nth-child(2) { top: 5%; background: linear-gradient(180deg, transparent, rgb(var(--lv-teal) / .35) 50%, transparent); animation: lv-wave-b 12s ease-in-out infinite alternate; }
 .tour-sky i:nth-child(3) { bottom: -20%; background: linear-gradient(180deg, transparent, rgb(var(--lv-violet) / .3) 50%, transparent); animation: lv-wave-a 14s ease-in-out infinite alternate-reverse; }
 .tour-top { position: relative; z-index: 1; width: min(100%, 420px); display: flex; align-items: center; justify-content: space-between; }
-.tour-count { font-size: 14px; font-weight: 700; color: rgb(255 255 255 / .75); }
+.tour-count { font-size: 14px; font-weight: 500; color: rgb(255 255 255 / .75); }
 .tour-skip { border: 0; background: rgb(255 255 255 / .1); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 600; cursor: pointer; }
 .tour-skip:hover { background: rgb(255 255 255 / .18); }
 .tour-deck { position: relative; z-index: 1; width: min(86vw, 360px); aspect-ratio: 3 / 4.1; max-height: 62vh; }
@@ -353,7 +353,7 @@ html[data-rw] body { overflow: hidden; }
 .tour-art::after { bottom: -15%; background: linear-gradient(180deg, transparent, rgb(12 36 20 / .2), transparent); animation: lv-wave-b 9s ease-in-out infinite alternate; }
 .tour-art-glow { position: absolute; width: 60%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgb(255 255 255 / .7), transparent 65%); animation: lv-breathe 3s ease-in-out infinite; }
 .tour-icon { position: relative; display: grid; place-items: center; width: 120px; height: 120px; border-radius: 34px; color: #0c2414;
-  background: rgb(255 255 255 / .85); box-shadow: 0 18px 40px -14px rgb(12 36 20 / .5), inset 0 -4px 0 rgb(12 36 20 / .08); animation: lv-float 3.6s ease-in-out infinite; }
+  background: rgb(255 255 255 / .85); box-shadow: 0 18px 40px -14px rgb(12 36 20 / .5); animation: lv-float 3.6s ease-in-out infinite; }
 .tour-coin { position: relative; width: 104px; height: 104px; animation: lv-float 3.6s ease-in-out infinite, rw-coinspin 3s ease-in-out 1s infinite; }
 .tour-body { flex: 1 1 44%; padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 8px; }
 .tour-body h2 { margin: 0; font-size: clamp(21px, 5.4vw, 25px); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
@@ -378,7 +378,7 @@ html[data-rw] body { overflow: hidden; }
 :root:not(#_):not(#__) .msg-reacts button:hover, :root:not(#_):not(#__) .msg-reacts button:focus-visible { transform: scale(1.32) translateY(-3px); background: transparent; }
 :root:not(#_):not(#__) .msg-reacts button:active { transform: scale(.9); }
 :root:not(#_):not(#__) .msg-reacts button[data-on] { background: color-mix(in oklab, var(--accent) 18%, var(--surface)); }
-:root:not(#_):not(#__) .msg-reacts .msg-reacts-plus { font-size: 22px; font-weight: 700; color: var(--text-2); background: var(--surface); }
+:root:not(#_):not(#__) .msg-reacts .msg-reacts-plus { font-size: 22px; font-weight: 500; color: var(--text-2); background: var(--surface); }
 @keyframes rx-in { from { opacity: 0; transform: scale(.3) translateY(8px); } }
 .rx-panel { display: flex; flex-direction: column; gap: 6px; width: min(340px, 82vw); padding-top: 4px; border-top: 1px solid var(--line); animation: rx-panel .25s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes rx-panel { from { opacity: 0; transform: translateY(-6px); } }
@@ -415,7 +415,7 @@ html[data-rw] body { overflow: hidden; }
   animation: rw-ring 1.4s cubic-bezier(.2, .7, .3, 1) both; }
 .cshow-rings i:nth-child(1) { animation-delay: .95s; } .cshow-rings i:nth-child(2) { animation-delay: 1.2s; } .cshow-rings i:nth-child(3) { animation-delay: 1.45s; }
 .cshow-stage { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; width: min(100%, 420px); }
-.cshow-kicker { margin: 0; font-size: clamp(24px, 6.5vw, 34px); font-weight: 800; letter-spacing: -0.015em; text-shadow: 0 4px 24px color-mix(in oklab, var(--me) 60%, transparent); animation: rw-rise .5s cubic-bezier(.2, .8, .2, 1.2) .1s both; }
+.cshow-kicker { margin: 0; font-size: clamp(24px, 6.5vw, 34px); font-weight: 600; letter-spacing: -0.015em; text-shadow: 0 4px 24px color-mix(in oklab, var(--me) 60%, transparent); animation: rw-rise .5s cubic-bezier(.2, .8, .2, 1.2) .1s both; }
 .cshow[data-kind="take"] .cshow-kicker { animation: cs-stamp .55s cubic-bezier(.2, .8, .2, 1.4) .35s both; }
 @keyframes cs-stamp { from { opacity: 0; transform: scale(2.4) rotate(-6deg); } 70% { transform: scale(.94) rotate(1deg); opacity: 1; } to { transform: none; opacity: 1; } }
 .cshow-art { line-height: 0; filter: drop-shadow(0 16px 28px rgb(0 0 0 / .5)); }
@@ -432,7 +432,7 @@ html[data-rw] body { overflow: hidden; }
 @keyframes cs-glow { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 .cshow-flag { opacity: 0; animation: cs-flag .6s cubic-bezier(.2, .8, .3, 1.5) 1.45s forwards; }
 @keyframes cs-flag { from { opacity: 0; transform: translateY(-80px) scale(.6); } to { opacity: 1; transform: none; } }
-.cshow-area { margin: 4px 0 0; font-size: clamp(34px, 9vw, 46px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; animation: rw-rise .5s ease-out .9s both; text-shadow: 0 0 22px color-mix(in oklab, var(--me) 70%, transparent); }
+.cshow-area { margin: 4px 0 0; font-size: clamp(34px, 9vw, 46px); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; animation: rw-rise .5s ease-out .9s both; text-shadow: 0 0 22px color-mix(in oklab, var(--me) 70%, transparent); }
 .cshow-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .cshow-list li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
   background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .16); opacity: 0; animation: cs-chip .45s cubic-bezier(.2, .8, .2, 1.3) var(--d) both; }
@@ -522,7 +522,7 @@ html[data-lite] .topbar, html[data-lite] .side, html[data-lite] .site-head, html
 
 /* salomlashish kartasi: ikkinchi tugma belgisi va Fixcoin raqami boshqa chiplar bilan bir xil */
 :root:not(#_):not(#__):not(#___) .hello5-actions .btn-secondary svg { color: #a3e635; }
-:root:not(#_):not(#__) .hello5-chip .coins > span:last-child { font-size: 17px; font-weight: 900; color: var(--text); }
+:root:not(#_):not(#__) .hello5-chip .coins > span:last-child { font-size: 17px; font-weight: 600; color: var(--text); }
 /* guruh taklifi kartasi: keng ekranda tugma butun qatorga cho'zilmasin */
 @media (min-width: 760px) {
   :root:not(#_):not(#__) .spots5 > .invite-wide .row.g8 > .btn.grow { flex: 0 1 auto; min-width: 220px; }

@@ -40,12 +40,12 @@ export function SiteHeader() {
             <Icon name={theme === "dark" ? "sun" : "moon"} size={16} />
           </button>
           {me ? (
-            <Link href={homeForRole(me.role)} className="btn btn-ink btn-sm">{t("site.openApp")}</Link>
+            <Link href={homeForRole(me.role)} className="btn btn-primary btn-sm">{t("site.openApp")}</Link>
           ) : (
             <>
               <Link href="/login" className="btn btn-ghost btn-sm hide-sm">{t("site.login")}</Link>
               <Link href="/login" className="btn btn-ghost btn-sm btn-icon only-sm" aria-label={t("site.login")} title={t("site.login")}><Icon name="user" size={18} /></Link>
-              <Link href="/register" className="btn btn-ink btn-sm">{t("site.join")}</Link>
+              <Link href="/register" className="btn btn-primary btn-sm">{t("site.join")}</Link>
             </>
           )}
         </div>
@@ -58,21 +58,18 @@ export function SiteFooter() {
   const { t } = useI18n();
   return (
     <footer className="site-foot">
-      <div className="container row between wrap g24">
-        <div className="stack g8">
-          <Logo />
-          <p className="t-small" style={{ maxWidth: 360 }}>{t("site.footer")}</p>
-          <p className="t-small muted">{t("site.rights")}</p>
-        </div>
-        <div className="row g24 wrap t-small">
-          <Link href="/missions" className="link">{t("site.missions")}</Link>
-          <Link href="/organizations" className="link">{t("site.orgs")}</Link>
-          <Link href="/verify" className="link">{t("site.verify")}</Link>
-          <Link href="/stats" className="link">{t("st.nav")}</Link>
-          <Link href="/register?type=organization" className="link">{t("site.forOrgs")}</Link>
-          <Link href="/download" className="link">{t("dl.nav")}</Link>
-          <Link href="/contact" className="link">{t("site.contact")}</Link>
-        </div>
+      <div className="container">
+        <Logo />
+        <p className="t-small secondary">{t("site.made")}</p>
+        <nav className="t-small" aria-label={t("nav.main")}>
+          <Link href="/missions">{t("site.missions")}</Link>
+          <Link href="/organizations">{t("site.orgs")}</Link>
+          <Link href="/verify">{t("site.verify")}</Link>
+          <Link href="/stats">{t("st.nav")}</Link>
+          <Link href="/register?type=organization">{t("site.forOrgs")}</Link>
+          <Link href="/download">{t("dl.nav")}</Link>
+          <Link href="/contact">{t("site.contact")}</Link>
+        </nav>
       </div>
     </footer>
   );

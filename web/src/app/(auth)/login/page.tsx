@@ -94,7 +94,6 @@ function Login() {
   return (
     <div className="signin stack g24">
       <div className="signin-head">
-        <img src="/worfix-logo.svg" alt="" width={72} height={72} className="signin-mark" />
         <h1 className="signin-title">{t("in.title")}</h1>
         <p className="signin-sub">{t("in.sub")}</p>
       </div>

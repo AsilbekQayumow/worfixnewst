@@ -4,15 +4,15 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "WORFIX",
     short_name: "WORFIX",
-    description: "Atrofingizdagi ko'ngillilik missiyalari: bajaring, isbotlang, sertifikat oling.",
+    description: "Atrofingizdagi ko‘ngillilik missiyalari: bajaring, isbotlang, sertifikat oling.",
     id: "/app",
     start_url: "/app",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
     lang: "uz",
-    background_color: "#0C2414",
-    theme_color: "#0C2414",
+    background_color: "#1F5C45",
+    theme_color: "#1F5C45",
     categories: ["social", "lifestyle"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

@@ -1,7 +1,7 @@
 /** v17 strings: Telegram login with confirmation, first-visit cards, rewards, chests, chat reactions, map effects. [uz, ru, en] */
 export const R17: Record<string, [string, string, string]> = {
-  "e.tgCancel": ["Telegram'da kirish tasdiqlanmadi", "Вход в Telegram не подтверждён", "The sign-in was not confirmed in Telegram"],
-  "in.tgHint": ["Telegram ilovasiga kelgan so'rovda «Tasdiqlash»ni bosing", "Нажмите «Подтвердить» в запросе, который придёт в Telegram", "Tap “Confirm” in the request that comes to Telegram"],
+  "e.tgCancel": ["Telegram’da kirish tasdiqlanmadi", "Вход в Telegram не подтверждён", "The sign-in was not confirmed in Telegram"],
+  "in.tgHint": ["Telegram ilovasiga kelgan so‘rovda «Tasdiqlash»ni bosing", "Нажмите «Подтвердить» в запросе, который придёт в Telegram", "Tap “Confirm” in the request that comes to Telegram"],
   // only chests hold Fixcoin and XP; a gift holds a look or a boost
   "rw.title": ["Mukofot", "Награда", "Reward"],
   "rw.k.day": ["Kunlik sandiq ochildi", "Сундук дня открыт", "Daily chest opened"],

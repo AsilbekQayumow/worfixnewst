@@ -37,7 +37,8 @@ export default function DiaryPage() {
               : <Stat label={t("di.walksLabel")} value={<span className="num">{f.num(d.walks)}</span>} />}
             <Stat label={t("di.streak")} value={<span className="num">{d.streak}</span>} sub={t("di.days")} />
           </section>
-          <section className="card pad stack g12" aria-label={t("di.byMonth")}>
+          {/* one or two months make an empty-looking chart, so it appears from the third active month */}
+          {d.summary.months.filter((h) => h > 0).length > 2 && <section className="card pad stack g12" aria-label={t("di.byMonth")}>
             <div className="row between g8"><h2 className="t-h3">{t("di.byMonth")}</h2><span className="t-meta">{t("di.walks", { n: d.walks })}</span></div>
             <div className="di-bars" role="img" aria-label={d.summary.months.map((h, i) => `${monthShort(i)}: ${h}`).join(", ")}>
               {d.summary.months.map((h, i) => (
@@ -47,7 +48,7 @@ export default function DiaryPage() {
                 </span>
               ))}
             </div>
-          </section>
+          </section>}
           <div className="row g12 wrap no-print">
             <Select aria-label={t("di.year")} value={String(year)} onChange={(e) => setYear(Number(e.target.value))}>
               {d.years.map((y) => <option key={y} value={y}>{y}</option>)}

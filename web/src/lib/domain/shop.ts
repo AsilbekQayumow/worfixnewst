@@ -6,7 +6,7 @@ type Seed = Omit<ShopItem, "createdAt" | "active">;
 export const SAMPLE_ITEMS: Seed[] = [
   {
     id: "steel-bottle", art: "bottle", kind: "merch", price: 120, stock: 40,
-    title: { uz: "Po'lat suv idishi", ru: "Стальная бутылка", en: "Steel water bottle" },
+    title: { uz: "Po‘lat suv idishi", ru: "Стальная бутылка", en: "Steel water bottle" },
     description: { uz: "0,6 l, issiq-sovuqni saqlaydi. Plastik idishlardan voz kechish uchun.", ru: "0,6 л, держит температуру. Чтобы отказаться от пластика.", en: "0.6 l, keeps drinks hot or cold. One less plastic bottle a day." },
   },
   {
@@ -17,7 +17,7 @@ export const SAMPLE_ITEMS: Seed[] = [
   {
     id: "plant-a-tree", art: "tree", kind: "donation", price: 150, stock: 500,
     title: { uz: "Sizning nomingizdan daraxt", ru: "Дерево от вашего имени", en: "A tree in your name" },
-    description: { uz: "Hamkor tashkilot kuzgi ekish mavsumida bitta ko'chat ekadi.", ru: "Партнёр посадит саженец в осенний сезон.", en: "A partner organization plants one sapling in the autumn season." },
+    description: { uz: "Hamkor tashkilot kuzgi ekish mavsumida bitta ko‘chat ekadi.", ru: "Партнёр посадит саженец в осенний сезон.", en: "A partner organization plants one sapling in the autumn season." },
   },
   {
     id: "field-cap", art: "cap", kind: "merch", price: 100, stock: 30,
@@ -36,8 +36,8 @@ export const SAMPLE_ITEMS: Seed[] = [
   },
   {
     id: "cleanup-kit", art: "kit", kind: "merch", price: 180, stock: 20,
-    title: { uz: "Tozalash to'plami", ru: "Набор для уборки", en: "Clean-up kit" },
-    description: { uz: "Qo'lqop, qisqich va qayta ishlatiladigan qop — o'z missiyalaringiz uchun.", ru: "Перчатки, захват и многоразовый мешок для своих миссий.", en: "Gloves, a litter picker and a reusable sack for your own missions." },
+    title: { uz: "Tozalash to‘plami", ru: "Набор для уборки", en: "Clean-up kit" },
+    description: { uz: "Qo‘lqop, qisqich va qayta ishlatiladigan qop — o‘z missiyalaringiz uchun.", ru: "Перчатки, захват и многоразовый мешок для своих миссий.", en: "Gloves, a litter picker and a reusable sack for your own missions." },
   },
   {
     id: "profile-frame", art: "frame", kind: "digital", price: 60, stock: 9999,

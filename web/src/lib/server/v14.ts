@@ -101,7 +101,7 @@ export async function handleTelegram(req: Request): Promise<Response> {
     await tgSend(chatId, "Uzildi. / Отключено.");
     return json({ ok: true });
   }
-  await tgSend(chatId, "WORFIX: mahallangizdagi ko'ngillilik missiyalari.\nUlash uchun ilovada Sozlamalar → Xabarlar → Telegram.", "/app");
+  await tgSend(chatId, "WORFIX: mahallangizdagi ko‘ngillilik missiyalari.\nUlash uchun ilovada Sozlamalar → Xabarlar → Telegram.", "/app");
   return json({ ok: true });
 }
 

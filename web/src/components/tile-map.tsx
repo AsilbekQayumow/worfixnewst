@@ -1,4 +1,5 @@
 "use client";
+import { tintBase } from "@/lib/map-tint";
 import { quietMissingIcons } from "@/lib/geo/map-icons";
 import { foldCredits } from "@/lib/map-credits";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -95,7 +96,7 @@ export function TileMap({ markers, route, height = 320, onPick, animateRoute = t
           m.setStyle(RASTER);
         }
       });
-      m.on("style.load", () => { setReady(false); requestAnimationFrame(() => setReady(true)); });
+      m.on("style.load", () => { tintBase(m); setReady(false); requestAnimationFrame(() => setReady(true)); });
       // Keep the attribution folded to its (i) button so it never covers the map; it opens on tap.
       foldCredits(box.current);
       m.on("click", (e) => { if (pick.current) pick.current({ lat: +e.lngLat.lat.toFixed(6), lng: +e.lngLat.lng.toFixed(6) }); });

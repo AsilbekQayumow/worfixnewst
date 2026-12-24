@@ -7,7 +7,6 @@ import { BadgeShelf, ImpactCounter, LookAvatar, LookTitle } from "@/components/g
 import { tierRarity } from "@/lib/game/badges";
 import { api7 } from "@/lib/store/api7";
 import { MyTree } from "@/components/my-tree";
-import { personColor } from "@/lib/map-colors";
 import { ShareCard } from "@/components/results";
 import type { AchievementState } from "@/lib/domain/achievements";
 import { CertificateCanvas } from "@/components/certificate";
@@ -85,15 +84,14 @@ function Profile() {
 
   return (
     <div className="stack g24 enter">
-      <PageHead title={t("nav.profile")} actions={<>{me.role === "volunteer" && <ShareCard />}<ButtonLink href="/app/diary" icon="book">{t("di.title")}</ButtonLink><ButtonLink href="/app/settings" icon="edit">{t("pf.edit")}</ButtonLink></>} />
-      {me.role === "volunteer" && <MyFollows />}
-      <section className="row g20 wrap profile5-head" style={{ ["--tint" as string]: personColor(me.id, me.mapColor) }}>
+      <PageHead title={t("nav.profile")} actions={<>{me.role === "volunteer" && <ShareCard />}<ButtonLink href="/app/diary" icon="book">{t("di.title")}</ButtonLink></>} />
+      <section className="row g20 wrap profile5-head">
         <span className="profile5-avatar"><LookAvatar name={me.fullName} src={me.avatar} size={96} frame={me.look?.frame} /></span>
         <div className="stack g8 grow" style={{ minWidth: 220 }}>
           <h2 className="t-h1">{me.fullName}</h2>
           {me.look?.title && <LookTitle id={me.look.title} />}
           {me.mahalla && <span className="t-small secondary row g4"><Icon name="pin" size={14} />{[me.mahalla, me.district].filter(Boolean).join(", ")}</span>}
-          <span className="secondary">@{me.username} · {t("lvl.long", { n: lp.level })} · {t(levelTitleKey(lp.level))}{me.city ? ` · ${me.city}` : ""}</span>
+          <span className="secondary">@{me.username}, {t("lvl.long", { n: lp.level })}, {t(levelTitleKey(lp.level))}</span>
           {me.bio && <p className="secondary" style={{ maxWidth: 560 }}>{me.bio}</p>}
           <div className="row g12 wrap">{me.interests.map((c) => <CategoryTag key={c} category={c} />)}</div>
         </div>
@@ -144,6 +142,7 @@ function Profile() {
             <p className="t-small muted">{t("pf.certRule")}</p>
           </section>
           <ImpactCounter items={Object.entries(me.impact).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])} />
+          {me.role === "volunteer" && <MyFollows />}
           {me.role === "volunteer" && <ButtonLink href="/app/wrapped" icon="share">{t("wr.open")}</ButtonLink>}
         </div>
       )}

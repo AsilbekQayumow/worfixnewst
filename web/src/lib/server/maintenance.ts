@@ -8,7 +8,7 @@ export function isMaintenance(env: Record<string, unknown>): boolean {
   return v === "1" || v === "true" || v === "on";
 }
 
-const MESSAGE = "Platformani yanada takomillashtirish maqsadida texnik ishlar olib borilmoqda. Yuzaga kelgan noqulaylik uchun uzr so'raymiz.";
+const MESSAGE = "Platformani yanada takomillashtirish maqsadida texnik ishlar olib borilmoqda. Yuzaga kelgan noqulaylik uchun uzr so‘raymiz.";
 
 const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="405 337 727 386" class="logo" role="img" aria-label="WORFIX">
 <defs>

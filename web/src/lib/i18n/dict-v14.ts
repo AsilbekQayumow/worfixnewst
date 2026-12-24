@@ -2,9 +2,9 @@
 type T = [string, string, string];
 export const R14: Record<string, T> = {
   "td.next": ["Keyingi missiyangiz", "Ваша следующая миссия", "Your next mission"],
-  "td.pick": ["Bugun nima qilsam bo'ladi?", "Чем заняться сегодня?", "What can I do today?"],
+  "td.pick": ["Bugun nima qilsam bo‘ladi?", "Чем заняться сегодня?", "What can I do today?"],
   "td.open": ["Ochish", "Открыть", "Open"],
-  "td.join": ["Batafsil va qo'shilish", "Подробнее и записаться", "See and join"],
+  "td.join": ["Batafsil va qo‘shilish", "Подробнее и записаться", "See and join"],
   "imp.pick": ["Standart birlik", "Стандартная единица", "Standard unit"],
   "imp.kg": ["kg chiqindi", "кг мусора", "kg of litter"],
   "imp.trees": ["ekilgan daraxt", "посажено деревьев", "trees planted"],
@@ -27,7 +27,7 @@ export const R14: Record<string, T> = {
   "rx.s.pending": ["Tekshiruvda", "На проверке", "In review"],
   "rx.s.approved": ["Tasdiqlangan", "Подтверждено", "Approved"],
   "rx.s.rejected": ["Rad etilgan", "Отклонено", "Rejected"],
-  "rx.s.needs_more_info": ["Ma'lumot kerak", "Нужны данные", "Needs info"],
+  "rx.s.needs_more_info": ["Ma’lumot kerak", "Нужны данные", "Needs info"],
   "st.title": ["Ochiq statistika", "Открытая статистика", "Open statistics"],
   "st.sub": ["WORFIX ko‘ngillilari qilgan ishlar: faqat tekshirilib tasdiqlangan missiyalar. Ismlar va rasmlar ko‘rsatilmaydi.", "Что сделали волонтёры WORFIX: только проверенные и подтверждённые миссии. Без имён и фото.", "What WORFIX volunteers did: verified missions only. No names or photos."],
   "st.error": ["Statistikani yuklab bo‘lmadi", "Не удалось загрузить статистику", "Could not load the statistics"],

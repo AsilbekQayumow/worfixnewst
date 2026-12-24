@@ -9,12 +9,11 @@ import Link from "next/link";
 import { Medal } from "@/components/achievements";
 import { GroupSpot } from "@/components/group-bits";
 import { Icon } from "@/components/icons";
-import { MissionCard } from "@/components/mission-card";
+import { MissionRow } from "@/components/mission-card";
 import { useMe } from "@/components/providers";
 import { Avatar, ButtonLink, Coins, Empty, Notice, Progress, Skeleton, Status, VerificationStatusTag } from "@/components/ui";
-import { levelProgress, levelTitleKey, rankFor } from "@/lib/domain/rewards";
+import { levelProgress, levelTitleKey } from "@/lib/domain/rewards";
 import { NewsStrip } from "@/components/news";
-import { RankBadge } from "@/components/rank";
 import { SignalRow } from "@/components/signals";
 import { useFmt, useI18n } from "@/lib/i18n";
 import { api, isVerifiedAccount } from "@/lib/store/api";
@@ -22,7 +21,6 @@ import { useApi } from "@/lib/store/hooks";
 import { api7 } from "@/lib/store/api7";
 import { GameHomeCard } from "@/components/game";
 import { PixelFlagArt } from "@/components/pixel-flag";
-import { NewYearCountdown } from "@/components/winter/countdown";
 import { NewYearHub } from "@/components/winter/hub";
 import { useSeason } from "@/components/winter/season";
 
@@ -33,41 +31,41 @@ export default function Home() {
   const q = useApi(() => api.myInsights());
   const signals = useApi(() => api.helpSignals());
   const game = useApi(() => api7.game(null));
+  const ground = useApi(() => api.myTerritory());
+  const flags = useApi(() => api.flagGallery());
   const { winter } = useSeason();
   if (!me) return null;
   const lp = levelProgress(me.xp);
   const d = q.data;
 
   // v10: the week's favourite flag
-  const flags = useApi(() => api.flagGallery());
   const weekFlag = flags.data?.find((x) => x.likes > 0) ?? null;
   return (
     <div className="stack g24 enter home5">
-      <section className="hello5">
-        <div className="hello5-main">
-          <Link href="/app/profile" className="hello5-avatar" aria-label={t("nav.profile")}><Avatar name={me.fullName} src={me.avatar} size={68} /></Link>
-          <div className="stack g4" style={{ minWidth: 0 }}>
-            <span className="t-small hello5-date">{f.today().replace(/^./, (c) => c.toUpperCase())}</span>
-            <h1 className="t-h1 hello5-name">{t("h5.hello", { name: me.fullName.split(/\s+/)[0] })}</h1>
+      <section className="hm">
+        <div className="hm-copy">
+          <div className="stack g4">
+            <h1 className="t-h1">{t("h5.hello", { name: me.fullName.split(/\s+/)[0] })}</h1>
+            <p className="secondary">{ground.data && ground.data.areaM2 > 0 ? t("h5.ground", { area: f.area(ground.data.areaM2) }) : t("h5.noGround")}</p>
+          </div>
+          <Link href="/app/profile" className="hm-level">
+            <span className="row between g8"><strong>{t(levelTitleKey(lp.level))}, {t("lvl.long", { n: lp.level })}</strong><span className="t-small secondary num">{t("home.app.xpToNext", { n: f.num(lp.next - me.xp), level: lp.level + 1 })}</span></span>
+            <Progress value={lp.fraction} />
+          </Link>
+          <div className="hm-stats">
+            <span title={t("home.app.streakHint")}><b className="num">{me.streak}</b>{t("h5.days")}</span>
+            <Link href="/app/shop"><b className="num">{f.num(me.points)}</b>Fixcoin</Link>
+            <Link href="/app/profile?tab=achievements"><b className="num">{d?.unlocked ?? 0}</b>{t("h5.badges")}</Link>
+          </div>
+          <div className="hm-actions">
+            <ButtonLink href="/app/missions?agent=1" variant="primary" icon="radar">{t("home.app.agent")}</ButtonLink>
+            <ButtonLink href="/app/signals?new=1" variant="secondary" icon="zap">{t("sg.call")}</ButtonLink>
           </div>
         </div>
-        <Link href="/app/profile" className="hello5-level">
-          <RankBadge rank={rankFor(lp.level)} size={44} />
-          <span className="stack g8 grow" style={{ minWidth: 0 }}>
-            <span className="row between g8"><strong>{t("lvl.long", { n: lp.level })} · {t(levelTitleKey(lp.level))}</strong><span className="t-small num">{f.num(me.xp)} XP</span></span>
-            <Progress value={lp.fraction} />
-            <span className="t-small secondary num">{t("home.app.xpToNext", { n: f.num(lp.next - me.xp), level: lp.level + 1 })}</span>
-          </span>
+        <Link href="/app/map" className="hm-model" aria-label={t("nav.map")}>
+          <img src="/brand/tile_day.webp" alt="" width={1045} height={1045} className="only-light" />
+          <img src="/brand/tile_dark.webp" alt="" width={1045} height={1045} className="only-dark" />
         </Link>
-        <div className="hello5-chips">
-          <span className="hello5-chip" style={{ ["--tone" as string]: "var(--flame)" }} title={t("home.app.streakHint")}><Icon name="flame" size={20} /><b className="num">{me.streak}</b><span>{t("h5.days")}</span></span>
-          <Link href="/app/shop" className="hello5-chip" style={{ ["--tone" as string]: "var(--sun)" }}><Coins value={f.num(me.points)} size={18} /><span>Fixcoin</span></Link>
-          <Link href="/app/profile?tab=achievements" className="hello5-chip" style={{ ["--tone" as string]: "var(--berry)" }}><Icon name="award" size={20} /><b className="num">{d?.unlocked ?? "·"}</b><span>{t("h5.badges")}</span></Link>
-        </div>
-        <div className="hello5-actions">
-          <ButtonLink href="/app/missions?agent=1" variant="primary" icon="radar">{t("home.app.agent")}</ButtonLink>
-          <ButtonLink href="/app/signals?new=1" variant="secondary" icon="zap">{t("sg.call")}</ButtonLink>
-        </div>
       </section>
 
       {me.role === "volunteer" && d && <TodayFocus d={d} />}
@@ -91,6 +89,14 @@ export default function Home() {
       <div className="split-wide">
         <div className="stack g24" style={{ minWidth: 0 }}>
           <section>
+            <div className="section-title"><h2 className="t-h2">{t("h5.today")}</h2><Link href="/app/map?view=list&tab=explore" className="t-small link">{t("a.all")}</Link></div>
+            {!d ? <Skeleton rows={2} height={160} /> : d.forYou.length === 0 ? (
+              <div className="card"><Empty icon="radar" title={t("home.app.noneNear")} action={<ButtonLink href="/app/missions?agent=1" variant="primary" icon="radar">{t("home.app.agent")}</ButtonLink>} /></div>
+            ) : (
+              <div className="card rows">{d.forYou.map((m) => <MissionRow key={m.id} m={m} href={`/app/missions/${m.id}`} />)}</div>
+            )}
+          </section>
+          <section>
             <div className="section-title"><h2 className="t-h2">{t("home.app.active")}</h2><Link href="/app/map?view=list&tab=active" className="t-small link">{t("a.all")}</Link></div>
             {!d ? <Skeleton rows={2} /> : d.active.length === 0 ? (
               <div className="card"><Empty icon="flag" title={t("home.app.noActive")} body={t("home.app.noActiveBody")} action={<ButtonLink href="/app/map?view=list&tab=explore" variant="primary">{t("nav.explore")}</ButtonLink>} /></div>
@@ -112,14 +118,6 @@ export default function Home() {
           </section>
 
           <FollowedMissions />
-          <section>
-            <div className="section-title"><h2 className="t-h2">{t("home.app.forYou")}</h2><Link href="/app/map?view=list&tab=explore" className="t-small link">{t("a.all")}</Link></div>
-            {!d ? <Skeleton rows={2} height={160} /> : d.forYou.length === 0 ? (
-              <div className="card"><Empty icon="radar" title={t("home.app.noneNear")} action={<ButtonLink href="/app/missions?agent=1" variant="primary" icon="radar">{t("home.app.agent")}</ButtonLink>} /></div>
-            ) : (
-              <div className="grid cols-2">{d.forYou.map((m) => <MissionCard key={m.id} m={m} href={`/app/missions/${m.id}`} />)}</div>
-            )}
-          </section>
         </div>
 
         <aside className="stack g16">
@@ -204,9 +202,10 @@ function LocalReminders() {
 function TodayFocus({ d }: { d: NonNullable<ReturnType<typeof useInsights>> }) {
   const { t } = useI18n();
   const f = useFmt();
+  // without a mission of my own the list below already answers "what today", so this card is only for my next one
   const next = d.active.filter(({ mission: m, status }) => !status && Date.parse(m.date) > Date.now() - 6 * 3_600_000)
     .sort((a, b) => Date.parse(a.mission.date) - Date.parse(b.mission.date))[0]?.mission;
-  const m = next ?? d.forYou[0];
+  const m = next;
   if (!m) return null;
   // v14 · proposal 9: on the day, within two hours of the start, the card becomes the "I'm here" check-in
   const now = next && Date.parse(m.date) - Date.now() <= 2 * 3_600_000;

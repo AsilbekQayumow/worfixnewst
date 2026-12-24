@@ -53,3 +53,21 @@ export function MissionCard({ m, href, aside }: { m: MissionCardData; href: stri
     </Link>
   );
 }
+
+/** A mission as one row of a list: what, when, where, and what it gives. */
+export function MissionRow({ m, href }: { m: MissionCardData; href: string }) {
+  const { t } = useI18n();
+  const f = useFmt();
+  const left = Math.max(0, m.capacity - m.participantsCount);
+  return (
+    <Link href={href} className={`row-item mrow18 cat-${m.category}`}>
+      <span className="mcard-ico" title={t(`cat.${m.category}`)}><Icon name={CATEGORY_ICON[m.category]} size={20} /></span>
+      <span className="stack grow" style={{ minWidth: 0 }}>
+        <strong className="clamp2">{m.title}</strong>
+        <span className="t-small secondary">{f.dayTime(m.date)}, {f.duration(m.duration)}</span>
+        <span className="t-small secondary truncate">{m.location}</span>
+      </span>
+      <span className="stack mrow18-end"><b className="num">+{m.rewardXP} XP</b><span className="t-small secondary">{m.source === "agent" ? t("m.yours") : left > 0 ? t("m.spotsLeft", { n: left }) : t("m.full")}</span></span>
+    </Link>
+  );
+}
