@@ -21,7 +21,9 @@ import { api, isVerifiedAccount } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 import { api7 } from "@/lib/store/api7";
 import { GameHomeCard } from "@/components/game";
-import { PixelFlagArt } from "@/components/pixel-flag";
+import { CountUp } from "@/components/motion";
+import { TileScene } from "@/components/scenes";
+import { WavingFlag } from "@/components/waving-flag";
 import { NewYearHub } from "@/components/winter/hub";
 import { useSeason } from "@/components/winter/season";
 
@@ -59,14 +61,14 @@ export default function Home() {
           </div>
         </div>
         <Link href="/app/map" className="hm-model" aria-label={t("nav.map")}>
-          <img src="/brand/tile.webp" alt="" width={1045} height={1045} />
+          <TileScene flag={me.look?.pixel} />
         </Link>
       </section>
 
       <div className="bento">
-        <Link href="/app/play" className="pop pop-sun" title={t("home.app.streakHint")}><Object3D name="flame" /><b className="num">{me.streak}</b>{t("h5.streak")}</Link>
-        <Link href="/app/shop" className="pop pop-green"><Object3D name="fixcoin" /><b className="num">{f.num(me.points)}</b>Fixcoin</Link>
-        <Link href="/app/profile?tab=achievements" className="pop pop-violet"><Object3D name="trophy" /><b className="num">{d?.unlocked ?? 0}</b>{t("h5.badges")}</Link>
+        <Link href="/app/play" className="pop pop-sun" title={t("home.app.streakHint")}><Object3D name="flame" /><b><CountUp value={me.streak} duration={700} /></b>{t("h5.streak")}</Link>
+        <Link href="/app/shop" className="pop pop-green"><Object3D name="fixcoin" /><b><CountUp value={me.points} duration={900} format={(n) => f.num(Math.round(n))} /></b>Fixcoin</Link>
+        <Link href="/app/profile?tab=achievements" className="pop pop-violet"><Object3D name="trophy" /><b>{d ? <CountUp value={d.unlocked} duration={800} /> : 0}</b>{t("h5.badges")}</Link>
         <Link href="/app/signals?new=1" className="pop pop-coral"><Object3D name="lifebuoy" />{t("sg.call")}</Link>
       </div>
 
@@ -159,7 +161,7 @@ export default function Home() {
       {winter && me.role === "volunteer" && <NewYearHub />}
       {weekFlag && (
         <Link href="/app/flags" className="card home-flag-card">
-          <PixelFlagArt data={weekFlag.data} cell={3} className="home-flag" />
+          <WavingFlag data={weekFlag.data} className="wflag-s" />
           <span className="stack g4" style={{ minWidth: 0 }}>
             <span className="t-meta row g4"><Icon name="trophy" size={13} />{t("pf.week")}</span>
             <strong className="truncate">{weekFlag.name}</strong>

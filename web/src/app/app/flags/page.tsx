@@ -3,6 +3,7 @@ import { useState } from "react";
 import { PageHead } from "@/components/shell";
 import { Icon } from "@/components/icons";
 import { Button, Empty, Skeleton, useToast } from "@/components/ui";
+import { WavingFlag } from "@/components/waving-flag";
 import { PixelFlagArt, PixelFlagEditor } from "@/components/pixel-flag";
 import { Dialog } from "@/components/ui";
 import { useMe } from "@/components/providers";
@@ -37,7 +38,7 @@ export default function FlagsPage() {
           {top && (
             <section className="flagx-top">
               <span className="flagx-badge"><Icon name="trophy" size={14} />{t("pf.week")}</span>
-              <PixelFlagArt data={top.data} cell={8} className="flagx-big" />
+              <WavingFlag data={top.data} pole className="wflag-l" />
               <div className="stack g4">
                 <strong className="t-h3">{top.name}</strong>
                 <span className="t-small secondary">{t("pf.likes", { n: top.likes })}</span>

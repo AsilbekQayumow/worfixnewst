@@ -58,7 +58,7 @@ function Rating() {
           {d.rows.length === 0 ? <div className="card"><Empty icon="trophy" title={t("rt.empty")} /></div> : (
             <ol className="card rows board">
               {d.rows.map((r, i) => (
-                <li key={r.id} className="row-item" data-me={r.isMe || undefined}>
+                <li key={r.id} style={{ ["--n" as string]: i }} className="row-item" data-me={r.isMe || undefined}>
                   <span className={`board-pos pos-${i + 1}`}>{i + 1}</span>
                   {entity === "schools" ? (
                     <span className="row g12 grow" style={{ minWidth: 0 }}>

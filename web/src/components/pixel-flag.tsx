@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { Button, Segmented, useToast } from "@/components/ui";
 import { Icon } from "@/components/icons";
+import { WavingFlag } from "@/components/waving-flag";
 import { useAct } from "@/components/game";
 import { useI18n } from "@/lib/i18n";
 import { useApi } from "@/lib/store/hooks";
@@ -171,7 +172,7 @@ export function PixelFlagEditor({ mine, group, hasArea, onDone }: {
           </section>
 
           <section className="pf-preview">
-            <span className="pf-pole" aria-hidden="true"><PixelFlagArt data={data} cell={2} className="pf-cloth" /></span>
+            <WavingFlag data={data} pole className="wflag-m" />
             <span className="t-small secondary">{hasArea ? t("pf.preview") : t("pf.noArea")}</span>
           </section>
 
@@ -183,7 +184,7 @@ export function PixelFlagEditor({ mine, group, hasArea, onDone }: {
         </>
       ) : (
         <div className="pf-preview">
-          {current ? <span className="pf-pole" aria-hidden="true"><PixelFlagArt data={current} cell={2} className="pf-cloth" /></span> : null}
+          {current ? <WavingFlag data={current} pole className="wflag-m" /> : null}
           <span className="t-small secondary">{current ? group?.name : t("pf.none")}</span>
         </div>
       )}

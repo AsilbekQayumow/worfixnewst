@@ -20,7 +20,7 @@ import { useFmt, useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 import { RankLadder } from "@/components/rank";
-import { PixelFlagArt } from "@/components/pixel-flag";
+import { WavingFlag } from "@/components/waving-flag";
 import Link from "next/link";
 import { MyReport } from "@/components/report";
 
@@ -57,11 +57,11 @@ function MyGround() {
       </div>
       <div className="ground13">
         <div className="ground13-cell">
-          {own ? <PixelFlagArt data={own} cell={5} className="ground13-flag" /> : <span className="ground13-none"><Icon name="flag" size={26} /></span>}
+          {own ? <WavingFlag data={own} className="wflag-m" /> : <span className="ground13-none"><Icon name="flag" size={26} /></span>}
           <span className="stack g4"><strong>{t("pf.myFlag")}</strong><span className="t-small secondary num">{d.me.areaM2 > 0 ? f.area(d.me.areaM2) : t("pf.noArea")}</span></span>
         </div>
         <div className="ground13-cell">
-          {g && d.groupFlag ? <PixelFlagArt data={d.groupFlag} cell={5} className="ground13-flag" /> : <span className="ground13-none"><Icon name="users" size={26} /></span>}
+          {g && d.groupFlag ? <WavingFlag data={d.groupFlag} className="wflag-m" /> : <span className="ground13-none"><Icon name="users" size={26} /></span>}
           <span className="stack g4"><strong>{t("pf.groupFlag")}</strong><span className="t-small secondary truncate">{g ? g.name : t("pf.noGroup")}</span></span>
         </div>
       </div>
