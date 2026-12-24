@@ -137,7 +137,7 @@ export function DailyChest({ g, compact }: { g: GameView; compact?: boolean }) {
   const d = g.daily;
   return (
     <div className="daily7" data-done={d.done || undefined}>
-      <div className="daily7-art"><ChestArt kind={d.next.week ? "legendary" : "common"} size={compact ? 52 : 64} open={d.done} /></div>
+      <div className="daily7-art"><img src={d.done ? "/brand/o/chest-full.webp" : "/brand/o/chest.webp"} alt="" width={446} height={496} className="chest3" /></div>
       <div className="stack g4 grow" style={{ minWidth: 0 }}>
         <strong>{d.done ? t("g.daily.done") : t("g.daily.title")}</strong>
         <span className="t-small secondary">

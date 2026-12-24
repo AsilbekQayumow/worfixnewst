@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { LiquidFilter } from "@/components/glass";
+import { PointerFx } from "@/components/pointer-fx";
 import { Providers } from "@/components/providers";
 import { PwaRegister } from "@/components/pwa";
 import { UtmCapture } from "@/components/utm-capture";
@@ -56,6 +58,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Providers>{children}</Providers>
         <PwaRegister />
+        <PointerFx />
+        <LiquidFilter />
         <UtmCapture />
       </body>
     </html>

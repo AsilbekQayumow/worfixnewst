@@ -3,6 +3,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { FLAG_H, FLAG_PALETTE, FLAG_W, readFlag } from "@/lib/game/pixel-flag";
 import { WF_LEAF, WF_LETTERS } from "@/lib/logo-paths";
 import { isLite } from "@/lib/perf";
+import { wind } from "@/lib/wind";
 
 type Pt = readonly [number, number];
 /** Where the four corners of the resting flag sit in the box: top hoist, top fly, bottom hoist, bottom fly (0–1, y down). */
@@ -90,20 +91,26 @@ export function WavingFlag({ data, corners, amp = 0.13, pole, className, style }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const u = (n: string) => gl.getUniformLocation(pr, n);
-    gl.uniform2fv(u("c"), new Float32Array(box.flat())); gl.uniform1f(u("amp"), amp); gl.uniform1f(u("weave"), flag ? 1 : 0);
-    const time = u("t"), asp = u("asp");
+    gl.uniform2fv(u("c"), new Float32Array(box.flat())); gl.uniform1f(u("weave"), flag ? 1 : 0);
+    const time = u("t"), asp = u("asp"), ampl = u("amp");
     const phase = (box[0][0] * 37 + box[0][1] * 91) % 6.28;
-    let raf = 0, seen = false;
-    const draw = (now: number) => { gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(time, now * 0.0026 + phase); gl.drawArrays(gl.TRIANGLES, 0, v.length / 2); };
+    let raf = 0, seen = false, clock = 900 * 0.0026 + phase, last = 0, gust = 0;
+    const draw = (now: number) => {
+      // its own clock: a gust makes the cloth run faster and deeper without a jump
+      const dt = last ? Math.min(60, Math.max(0, now - last)) : 0; last = now;
+      wind.gust *= Math.pow(0.9988, dt); gust += (wind.gust - gust) * Math.min(1, dt * 0.004);
+      clock += dt * 0.0026 * (1 + gust * 1.1);
+      gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform1f(ampl, amp * (1 + gust * 0.55)); gl.uniform1f(time, clock); gl.drawArrays(gl.TRIANGLES, 0, v.length / 2);
+    };
     const size = () => {
       const r = el.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1);
       el.width = Math.max(1, Math.round(el.clientWidth * k)); el.height = Math.max(1, Math.round(el.clientHeight * k));
       gl.viewport(0, 0, el.width, el.height); gl.uniform1f(asp, r.width / Math.max(1, r.height));
-      if (!raf) draw(900);
+      if (!raf) draw(last);
     };
     const still = isLite() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const tick = (now: number) => { draw(now); raf = requestAnimationFrame(tick); };
-    const run = () => { cancelAnimationFrame(raf); raf = 0; if (seen && !document.hidden && !still) raf = requestAnimationFrame(tick); };
+    const run = () => { cancelAnimationFrame(raf); raf = 0; last = 0; if (seen && !document.hidden && !still) raf = requestAnimationFrame(tick); };
     size();
     const ro = new ResizeObserver(size); ro.observe(el);
     const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); }, { rootMargin: "80px" }); io.observe(el);

@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { homeForRole } from "@/lib/domain/permissions";
 import { useI18n } from "@/lib/i18n";
 import { Logo } from "./brand";
+import { GlassRow } from "./glass";
 import { Icon } from "./icons";
 import { LangSwitch } from "./lang-switch";
 import { useMe, useTheme } from "./providers";
@@ -31,9 +32,9 @@ export function SiteHeader() {
     <header className="site-head" data-scrolled={scrolled}>
       <div className="container">
         <Logo />
-        <nav className="site-nav" aria-label={t("nav.main")}>
+        <GlassRow className="site-nav" aria-label={t("nav.main")} active="a[aria-current=page]" k={path} follow>
           {links.map((l) => <Link key={l.href} href={l.href} aria-current={path.startsWith(l.href) ? "page" : undefined}>{l.label}</Link>)}
-        </nav>
+        </GlassRow>
         <div className="row g8" style={{ marginLeft: "auto" }}>
           <LangSwitch />
           <button type="button" className="btn btn-ghost btn-sm btn-icon hide-sm" onClick={toggle} aria-label={theme === "dark" ? t("a.lightMode") : t("a.darkMode")}>

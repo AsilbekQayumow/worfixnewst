@@ -7,7 +7,7 @@ import { haptic, isNative } from "./native";
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const PALETTE = ["#4daa27", "#6cc24a", "#0a6a2c", "#e0a84a", "#9a5b0b", "#cfe8bf"];
+const PALETTE = ["#0b8446", "#1fb457", "#ffd84d", "#5cc3ff", "#ff8a6b", "#a58bff"];
 /** v8: in the New Year season the burst is snowflakes, gold stars and red and green paper. */
 const WINTER = ["#ffffff", "#d6262f", "#ffc93c", "#1d9a4a", "#bfe3ff", "#ff7a7a"];
 const winterOn = () => typeof document !== "undefined" && document.documentElement.dataset.season === "winter";

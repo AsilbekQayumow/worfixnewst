@@ -9,6 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
 import { Logo } from "./brand";
+import { GlassRow } from "./glass";
 import { Icon, type IconName } from "./icons";
 import { useMe, useTheme } from "./providers";
 import { Avatar, Coins, useToast } from "./ui";
@@ -183,11 +184,11 @@ function ShellInner({ area, children }: { area: Area; children: ReactNode }) {
       <aside className="side">
         <Garland count={5} className="side-garland" />
         <div className="side-brand"><Logo href={homeForRole(me.role)} /></div>
-        <nav className="nav" aria-label={t("nav.main")}>
+        <GlassRow className="nav" aria-label={t("nav.main")} active="a[aria-current=page]" k={`${path}${tab}`} follow>
           <NavLinks items={nav.main} path={path} tab={tab} />
           <div className="nav-label">{t("nav.account")}</div>
           <NavLinks items={nav.extra} path={path} tab={tab} />
-        </nav>
+        </GlassRow>
         <div className="side-foot">
           <div className="row g8" style={{ padding: "0 4px" }}>
             <LangSwitch />
@@ -244,7 +245,7 @@ function ShellInner({ area, children }: { area: Area; children: ReactNode }) {
         <main className={bleed ? "main main-bleed" : "main"} id="main">
           <div className="main-inner">{children}</div>
         </main>
-        <nav className="tabbar" aria-label={t("nav.main")}>
+        <GlassRow className="tabbar" aria-label={t("nav.main")} active="a[aria-current=page]" k={`${path}${tab}`}>
           {nav.main.filter((i) => i.mobile).map((i) => (
             <Link key={i.href} href={i.href} aria-current={isCurrent(i, path, tab) ? "page" : undefined} style={tone(i.icon)}>
               <span className="nav-ico"><Icon name={i.icon} size={19} /></span>
@@ -252,7 +253,7 @@ function ShellInner({ area, children }: { area: Area; children: ReactNode }) {
               {i.badge ? <span className="count-badge">{i.badge}</span> : null}
             </Link>
           ))}
-        </nav>
+        </GlassRow>
       </div>
     </div>
   );

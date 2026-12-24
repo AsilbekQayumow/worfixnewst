@@ -9,6 +9,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import type { Category, Difficulty, MissionStatus, VerificationStatus } from "@/lib/domain/types";
 import { CATEGORY_ICON, Icon, type IconName } from "./icons";
+import { GlassRow } from "./glass";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -238,11 +239,11 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
 
 export function Segmented<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode }[]; label?: string }) {
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <GlassRow as="div" className="seg" role="group" aria-label={label} active="button[aria-pressed=true]" k={value}>
       {items.map((i) => (
         <button key={i.value} type="button" aria-pressed={value === i.value} onClick={() => onChange(i.value)}>{i.label}</button>
       ))}
-    </div>
+    </GlassRow>
   );
 }
 
