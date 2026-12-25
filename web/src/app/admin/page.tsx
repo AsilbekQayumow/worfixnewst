@@ -1,4 +1,5 @@
 "use client";
+import { HiddenIssues } from "@/components/care/issues";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -138,7 +139,7 @@ function ReviewSection() {
 function Moderation() {
   const { t } = useI18n();
   const router = useRouter();
-  const SUBS = ["organizations", "missions", "reports", "fairplay", "challenges", "emergency", "places", "errors", "perf"] as const;
+  const SUBS = ["organizations", "missions", "reports", "fairplay", "challenges", "emergency", "places", "issues", "errors", "perf"] as const;
   const raw = useSearchParams().get("sub");
   const sub = (SUBS as readonly string[]).includes(raw ?? "") ? (raw as (typeof SUBS)[number]) : "organizations";
   const reports = useApi(() => api6.adminReports(), []);
@@ -147,7 +148,7 @@ function Moderation() {
       <Tabs value={sub} onChange={(v) => router.replace(`/admin?tab=moderation&sub=${v}`, { scroll: false })} items={[
         { value: "organizations", label: t("nav.organizations") }, { value: "missions", label: t("nav.missions") },
         { value: "reports", label: t("rpt.ad.tab"), count: reports.data?.length || undefined }, { value: "fairplay", label: t("fp.tab") },
-        { value: "challenges", label: t("ch.ad.tab") }, { value: "emergency", label: t("em.ad.tab") }, { value: "places", label: t("pl.ad.tab") }, { value: "errors", label: t("err.ad.tab") }, { value: "perf", label: "Tezlik" },
+        { value: "challenges", label: t("ch.ad.tab") }, { value: "emergency", label: t("em.ad.tab") }, { value: "places", label: t("pl.ad.tab") }, { value: "issues", label: t("iss.adTab") }, { value: "errors", label: t("err.ad.tab") }, { value: "perf", label: "Tezlik" },
       ]} />
       {sub === "organizations" && <Organizations />}
       {sub === "missions" && <Missions />}
@@ -158,6 +159,7 @@ function Moderation() {
       {sub === "errors" && <AdminErrors />}
       {sub === "perf" && <AdminPerf />}
       {sub === "places" && <AdminPlaces />}
+      {sub === "issues" && <HiddenIssues />}
     </div>
   );
 }

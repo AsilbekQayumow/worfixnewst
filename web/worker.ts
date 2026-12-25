@@ -14,6 +14,7 @@ import { runTerritoryDecay } from "./src/lib/server/handlers";
 import { runDefenseReminders, runGiftReminders, runStreakReminders } from "./src/lib/server/push";
 import { runMissionReminders } from "./src/lib/server/v6";
 import { runExpiredMissionCleanup } from "./src/lib/server/expire";
+import { runCareTick } from "./src/lib/server/care";
 import { runGameTick } from "./src/lib/server/v7";
 import { runAdminWatch } from "./src/lib/server/admin-bot";
 import { adminDb } from "./src/lib/server/admin";
@@ -128,6 +129,7 @@ export default {
       ctx.waitUntil(runMissionReminders().then((r) => console.log("[mission-reminders]", JSON.stringify(r))));
       // expired missions: empty ones are deleted, ones with volunteers are closed (src/lib/server/expire.ts)
       ctx.waitUntil(Promise.resolve().then(() => runExpiredMissionCleanup(adminDb())).then((r) => console.log("[expired-missions]", JSON.stringify(r))).catch((e) => console.error("[expired-missions]", e)));
+      ctx.waitUntil(runCareTick().then((r) => console.log("[care]", JSON.stringify(r))).catch((e) => console.error("[care]", e)));
       ctx.waitUntil(runGameTick().then((r) => console.log("[game-tick]", JSON.stringify(r))).catch((e) => console.error("[game-tick]", e)));
     }
     else ctx.waitUntil(runTerritoryDecay().then((r) => console.log("[territory-decay]", JSON.stringify(r))));

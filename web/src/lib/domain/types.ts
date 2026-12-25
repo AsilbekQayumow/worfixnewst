@@ -212,6 +212,11 @@ export interface Mission {
   cover?: string | null;
   /** v15: the organization lets WORFIX post this mission's result in the channel (with photos of volunteers who agreed) */
   channelOk?: boolean;
+  /** v20: a five-minute job (lib/care/micro.ts) and the day it was taken, "2026-12-25" */
+  micro?: string;
+  microDay?: string;
+  /** v20: made from a problem people pointed out (lib/care/core.ts) */
+  issueId?: string | null;
 }
 
 export interface MissionParticipant {

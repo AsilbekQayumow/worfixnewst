@@ -114,6 +114,8 @@ function log(db: DB, a: { id: string; role: Role | "system" }, action: string, r
   });
 }
 
+/** v20: loaded only when needed, so the first screen stays light. */
+const careCall = async (op: import("../care/core").CareOp, args: Record<string, unknown> = {}) => (await import("../care/client")).careCall(op, args);
 function notify(db: DB, userId: string, type: Notification["type"], key: string, values: Record<string, unknown>, link: string | null) {
   db.notifications.unshift({ id: uid(), userId, type, title: key, message: JSON.stringify(values), link, read: false, createdAt: nowIso() });
 }
@@ -658,6 +660,7 @@ export const api = {
 
   async deleteAccount() {
     await ready();
+    if (!isAdmin(actor(getDB()).role)) await careCall("me.erase"); // v20: their photos of problems go with the account
     await commit((db) => {
       const u = actor(db);
       if (isAdmin(u.role)) throw new DomainError("forbidden", "e.adminDelete");
@@ -777,7 +780,7 @@ export const api = {
     return { mission: withOrg(db, m, viewer), canManage: Boolean(viewer && canManageMission(viewer, m)) };
   },
 
-  async saveMission(input: Partial<MissionInput>, existingId?: string) {
+  async saveMission(input: Partial<MissionInput>, existingId?: string, issueId: string | null = null) {
     await ready();
     const data = unwrap(validateMission(input));
     let id = existingId ?? "";
@@ -805,7 +808,7 @@ export const api = {
         id = uid();
         db.missions.push({
           id, organizationId: org.id, ...common, participantsCount: 0, status: "draft", featured: false, moderationNote: "", isDemo: false,
-          createdAt: nowIso(), source: "organization", ownerId: null,
+          createdAt: nowIso(), source: "organization", ownerId: null, ...(issueId ? { issueId } : {}),
         });
         org.totalMissions += 1;
         log(db, u, "mission.create", "missions", id, data.title);
@@ -840,6 +843,8 @@ export const api = {
       followFanout(db, m, told);
       log(db, u, "mission.publish", "missions", id, m.title);
     });
+    // v20: the people who pointed the problem out hear that it is being solved
+    if (getDB().missions.find((x) => x.id === id)?.issueId) await careCall("issues.plan", { missionId: id }).catch(() => undefined);
   },
 
   async deleteDraft(id: string) {
@@ -955,6 +960,8 @@ export const api = {
       if (org) org.totalVolunteers = Math.max(0, org.totalVolunteers - 1);
       log(db, u, "mission.leave", "missionParticipants", p.id);
     });
+    // v20: the first person on the waiting list gets the place
+    await careCall("wait.sweep", { missionId }).catch(() => undefined);
   },
 
   /** "Start mission": GPS check-in and the clock for time on site. */
@@ -1034,6 +1041,7 @@ export const api = {
       notify(db, userId, "mission", decision === "accepted" ? "n.accepted" : "n.declined", { title: m.title }, `/app/missions/${m.id}`);
       log(db, u, `participant.${decision}`, "missionParticipants", p.id);
     });
+    if (decision === "rejected") await careCall("wait.sweep", { missionId }).catch(() => undefined);
   },
 
   /* ---- team missions ---- */

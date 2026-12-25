@@ -10,6 +10,9 @@ export const DIFFICULTY_REWARD: Record<Difficulty, { xp: number; coins: number }
   hard: { xp: 300, coins: 75 },
 };
 
+/** v20: a five-minute job is worth less than a mission, and only a few a day count. */
+export const MICRO_REWARD = { xp: 15, coins: 3, perDay: 3 };
+
 export const MAX_STREAK_BONUS = 0.25;
 export const TEAM_BONUS = 0.1;
 
@@ -96,11 +99,11 @@ export interface RewardGrant {
 }
 
 export function computeGrant(
-  mission: { difficulty: Difficulty; duration: number; impactMetrics: ImpactMetric[] },
+  mission: { difficulty: Difficulty; duration: number; impactMetrics: ImpactMetric[]; micro?: string },
   user: Pick<UserProfile, "streak">,
   opts: { team?: boolean } = {},
 ): RewardGrant {
-  const base = DIFFICULTY_REWARD[mission.difficulty];
+  const base = mission.micro ? MICRO_REWARD : DIFFICULTY_REWARD[mission.difficulty];
   const mult = streakBonusMultiplier(user.streak) + (opts.team ? TEAM_BONUS : 0);
   const impact: Record<string, number> = {};
   for (const m of mission.impactMetrics) impact[m.label] = (impact[m.label] ?? 0) + m.amountPerVolunteer;

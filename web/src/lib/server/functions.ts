@@ -15,6 +15,7 @@ import { handleContact, handleMailReset, handleMailVerify } from "./v9";
 import { handleClientError, handleClientErrors, handleClientPerf, handlePerfStats, handleFlagRemove, handleTerritoryCapture, handleTerritoryDefend } from "./v11";
 
 import { handleChannelCards } from "./channel-panel";
+import { handleCare, handleCarePhoto } from "./care";
 import { handleHealth } from "./health";
 import { handleTelegramConfig, handleTelegramLogin } from "./tg-login";
 import { handleTelegramCallback, handleTelegramStart } from "./tg-oidc";
@@ -67,6 +68,9 @@ export const FUNCTIONS: Record<string, { method: "GET" | "POST"; run: (req: Requ
   "translate": { method: "POST", run: handleTranslate },
   // the admin's card editor (a Telegram Mini App), signed in with Telegram initData
   "channel-cards": { method: "POST", run: handleChannelCards },
+  // v20: problems, five-minute jobs, trees, the waiting list
+  "care": { method: "POST", run: handleCare },
+  "care-photo": { method: "GET", run: handleCarePhoto },
   // uptime: the site, the database and the cron's heartbeat
   "health": { method: "GET", run: handleHealth },
 };

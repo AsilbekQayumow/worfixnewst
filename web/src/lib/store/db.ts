@@ -88,6 +88,12 @@ export interface DB {
   flagLikes: FlagLike[];
   feed: FeedEvent[];
   walks: LiveWalk[];
+  /** v20: demo only (lib/care/client.ts); live, these are read and written by the server */
+  issues?: { id: string }[];
+  trees?: { id: string }[];
+  waitlist?: { id: string }[];
+  carePhotos?: { id: string }[];
+  careDays?: { id: string }[];
   credentials: Credential[];
   tokens: Token[];
   loginAttempts: Record<string, { count: number; first: number }>;

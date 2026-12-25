@@ -16,6 +16,7 @@ import { AiReviewBox } from "./review-queue";
 import { SignalDialog } from "./signals";
 import { Icon } from "./icons";
 import { useMe } from "./providers";
+import { WaitBox } from "./care/wait-box";
 import { RoutePanel } from "./route-panel";
 import { TileMap } from "./tile-map";
 import { RateDialog, ReportButton, SkillChips } from "./v6-bits";
@@ -90,7 +91,7 @@ export function MissionDetail({ id, inApp }: { id: string; inApp: boolean }) {
         <div className="row g12 wrap">
           <CategoryTag category={m.category} withIcon />
           <DifficultyTag difficulty={m.difficulty} />
-          {m.source === "agent" && <Status tone="info">{t("md.agentMission")}</Status>}
+          {m.micro ? <Status tone="info">{t("mic.title")}</Status> : m.source === "agent" && <Status tone="info">{t("md.agentMission")}</Status>}
           {m.isDemo && <Status tone="neutral">{t("md.demo")}</Status>}
           {(fit.data?.[m.id] ?? 0) > 0 && <Status tone="ok">{t("sk.fitsYou")}</Status>}
           {m.status !== "published" && <Status tone="neutral">{t(`ms.${m.status}`)}</Status>}
@@ -185,7 +186,7 @@ export function MissionDetail({ id, inApp }: { id: string; inApp: boolean }) {
                 <span className="stat-value">+{m.rewardXP} <span style={{ fontSize: 16 }}>XP</span></span>
                 <Coins value={`+${m.rewardPoints}`} size={20} className="t-h2" />
               </div>
-              <span className="t-small muted">{t("md.rewardNote", { d: t(`diff.${m.difficulty}`) })}</span>
+              {!m.micro && <span className="t-small muted">{t("md.rewardNote", { d: t(`diff.${m.difficulty}`) })}</span>}
             </div>
             <hr className="hr" />
             {m.source !== "agent" && (
@@ -212,10 +213,10 @@ export function MissionDetail({ id, inApp }: { id: string; inApp: boolean }) {
                 {teamParam && spots > 0 && m.status === "published" && (
                   <Button variant="primary" size="lg" block icon="users" loading={busy === "team"} onClick={() => act("team", () => api6.joinTeam(m.id, teamParam), t("tm2.joined"))}>{t("tm2.joinTeam")}</Button>
                 )}
-                <Button variant="primary" size="lg" block disabled={spots === 0 || m.status !== "published"} loading={busy === "join"}
+                {spots === 0 && m.status === "published" && m.source !== "agent" && s && Date.parse(m.deadline) > Date.now() && p?.status !== "rejected" ? <WaitBox missionId={m.id} /> : <Button variant="primary" size="lg" block disabled={spots === 0 || m.status !== "published"} loading={busy === "join"}
                   onClick={() => act("join", () => api.joinMission(m.id), t("md.joinedToast"))}>
                   {spots === 0 ? t("m.full") : t("md.join")}
-                </Button>
+                </Button>}
               </div>
             ) : sub ? (
               <div className="stack g12">

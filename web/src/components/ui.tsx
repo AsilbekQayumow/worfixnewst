@@ -10,6 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import type { Category, Difficulty, MissionStatus, VerificationStatus } from "@/lib/domain/types";
 import { CATEGORY_ICON, Icon, type IconName } from "./icons";
 import { GlassRow } from "./glass";
+import { Hog, type HogPose } from "./hog";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -194,11 +195,12 @@ export function Progress({ value, label }: { value: number; label?: string }) {
   );
 }
 
-/** v17: empty screens show their icon in a softly glowing aurora orb (the mascot is gone). */
-export function Empty({ icon = "compass", title, body, action }: { icon?: IconName; title: ReactNode; body?: ReactNode; action?: ReactNode; pose?: string }) {
+/** v20: the hedgehog keeps people company on empty screens; `pose` picks what it does. */
+const EMPTY_POSE: Partial<Record<IconName, HogPose>> = { compass: "map", search: "inspect", flag: "point", radar: "map", users: "five", message: "phone", bell: "sleep", bag: "gift", trophy: "cup", award: "cup", zap: "hi", book: "think", checkCircle: "jump", check: "jump", shield: "sleep", image: "camera", camera: "camera", calendar: "wait", clock: "wait", gift: "gift", alert: "lost", leaf: "plant", tree: "plant" };
+export function Empty({ icon = "compass", title, body, action, pose }: { icon?: IconName; title: ReactNode; body?: ReactNode; action?: ReactNode; pose?: HogPose }) {
   return (
     <div className="empty">
-      <span className="empty-orb" aria-hidden="true"><Icon name={icon} size={34} /></span>
+      <Hog pose={pose ?? EMPTY_POSE[icon] ?? "hi"} className="empty-hog" />
       <p className="t-h3" style={{ color: "var(--text)" }}>{title}</p>
       {body && <p className="t-small" style={{ maxWidth: 360 }}>{body}</p>}
       {action && <div style={{ marginTop: 8 }}>{action}</div>}

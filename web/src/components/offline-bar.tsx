@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useFmt, useI18n } from "@/lib/i18n";
 import { dismissPending, savedMissions, useOnline, usePending } from "@/lib/store/outbox";
 import { retryFailed, useFailedQueries } from "@/lib/store/hooks";
+import { Hog } from "./hog";
 import { Icon } from "./icons";
 import { Button, Dialog, Empty, Status } from "./ui";
 
@@ -34,6 +35,7 @@ export function OfflineBar() {
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title={t("ofl.title")}>
         <div className="stack g16">
+          {!online && <Hog pose="offline" className="empty-hog" />}
           <p className="t-small secondary">{online ? t("ofl.onlineBody") : t("ofl.offlineBody")}</p>
           {online && waiting && <Button size="sm" icon="refresh" loading={checking} onClick={async () => { setChecking(true); const ok = await cloud.settlePending(); setChecking(false); if (ok) setOpen(false); }}>{t("ofl.check")}</Button>}
           {pending.length === 0 ? <Empty icon="checkCircle" title={t("ofl.nothing")} /> : (

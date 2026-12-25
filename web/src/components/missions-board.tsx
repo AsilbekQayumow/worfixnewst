@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AgentPanel } from "@/components/agent-panel";
@@ -12,6 +13,8 @@ import { CATEGORIES, type Category } from "@/lib/domain/types";
 import { useI18n } from "@/lib/i18n";
 import { api } from "@/lib/store/api";
 import { useApi } from "@/lib/store/hooks";
+
+const MicroStrip = dynamic(() => import("@/components/care/micro").then((m) => m.MicroStrip), { ssr: false, loading: () => <Skeleton rows={1} height={264} /> });
 
 type Tab = "explore" | "active" | "review" | "done";
 const TABS: Tab[] = ["explore", "active", "review", "done"];
@@ -63,7 +66,7 @@ export function MissionsBoard({ embedded = false }: { embedded?: boolean }) {
         { value: "done", label: t("my.done"), count: buckets.done.length },
       ]} />
 
-      {tab === "explore" ? <Explore base="/app/missions" /> : !q.data ? <Skeleton rows={3} height={160} /> : groups.length === 0 ? (
+      {tab === "explore" ? <div className="stack g32"><Explore base="/app/missions" />{me?.role === "volunteer" && <MicroStrip />}</div> : !q.data ? <Skeleton rows={3} height={160} /> : groups.length === 0 ? (
         <div className="card">
           <Empty icon="flag" title={t(`my.empty.${tab}`)} body={tab === "active" ? t("my.emptyBody") : undefined}
             action={tab === "active" ? <div className="row g8"><Button variant="secondary" icon="compass" onClick={() => setTab("explore")}>{t("nav.explore")}</Button><Button variant="primary" icon="radar" onClick={() => setAgentOpen(true)}>{t("home.app.agent")}</Button></div> : undefined} />

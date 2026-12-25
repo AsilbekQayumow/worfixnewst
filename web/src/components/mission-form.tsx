@@ -5,6 +5,7 @@ import { DIFFICULTY_REWARD } from "@/lib/domain/rewards";
 import { IMPACT_UNITS, impactText, impactToken } from "@/lib/domain/impact";
 import { CATEGORIES, DIFFICULTIES, type Category, type Difficulty, type Mission } from "@/lib/domain/types";
 import { useErrorText, useFmt, useI18n } from "@/lib/i18n";
+import { ISSUE_CATEGORY, type IssueView } from "@/lib/care/core";
 import { api, ValidationError } from "@/lib/store/api";
 import { coverFromFile, getPosition } from "@/lib/store/media";
 import { CATEGORY_ICON, Icon } from "./icons";
@@ -15,16 +16,16 @@ import { Button, Checkbox, Coins, Field, Notice, TextArea, TextInput, useToast }
 const local = (iso: string) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 const inDays = (d: number, h: number) => { const x = new Date(Date.now() + d * 86_400_000); x.setHours(h, 0, 0, 0); return x.toISOString(); };
 
-export function MissionForm({ existing }: { existing?: Mission }) {
+export function MissionForm({ existing, issue }: { existing?: Mission; issue?: IssueView }) {
   const { t } = useI18n();
   const f = useFmt();
   const toast = useToast();
   const errText = useErrorText();
   const router = useRouter();
   const [v, setV] = useState({
-    title: existing?.title ?? "", description: existing?.description ?? "", category: (existing?.category ?? "environment") as Category,
-    difficulty: (existing?.difficulty ?? "easy") as Difficulty, location: existing?.location ?? "",
-    lat: existing?.coordinates?.lat ?? null as number | null, lng: existing?.coordinates?.lng ?? null as number | null,
+    title: existing?.title ?? issue?.title ?? "", description: existing?.description ?? issue?.note ?? "", category: (existing?.category ?? (issue ? ISSUE_CATEGORY[issue.kind] : "environment")) as Category,
+    difficulty: (existing?.difficulty ?? "easy") as Difficulty, location: existing?.location ?? issue?.place ?? "",
+    lat: existing?.coordinates?.lat ?? issue?.lat ?? null as number | null, lng: existing?.coordinates?.lng ?? issue?.lng ?? null as number | null,
     date: local(existing?.date ?? inDays(7, 9)), deadline: local(existing?.deadline ?? inDays(6, 18)), duration: String(existing?.duration ?? 120),
     capacity: String(existing?.capacity ?? 20), requirements: existing?.requirements ?? "", safety: existing?.safety ?? "", equipment: existing?.equipment ?? "",
     impactLabel: existing?.impactMetrics[0]?.label ?? "", impactAmount: String(existing?.impactMetrics[0]?.amountPerVolunteer ?? ""),
@@ -45,7 +46,7 @@ export function MissionForm({ existing }: { existing?: Mission }) {
       const r = await api.saveMission({
         ...v, date: new Date(v.date).toISOString(), deadline: new Date(v.deadline).toISOString(), duration: Number(v.duration), capacity: Number(v.capacity),
         impactAmount: Number(v.impactAmount) || 0, radiusM: Number(v.radiusM), checklist: v.checklist.split("\n").map((s) => s.trim()).filter(Boolean),
-      }, existing?.id);
+      }, existing?.id, issue?.id ?? null);
       toast(existing ? t("mf.saved") : t("mf.created"));
       router.push(`/org/missions/${r.id}`);
     } catch (err) {
@@ -58,6 +59,7 @@ export function MissionForm({ existing }: { existing?: Mission }) {
   return (
     <form className="stack g24" onSubmit={submit} noValidate>
       {error && <Notice tone="bad">{error}</Notice>}
+      {issue && <Notice tone="info">{t("iss.fromIssue")}</Notice>}
       <section className="card pad-lg stack g16">
         <h2 className="t-h3">{t("mf.basics")}</h2>
         <TextInput label={t("mf.title")} value={v.title} onChange={set("title")} error={fields.title} maxLength={100} />

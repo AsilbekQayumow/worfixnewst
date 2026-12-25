@@ -1,0 +1,36 @@
+/** v20 · five-minute jobs anyone can do right where they are. Titles are stored with the mission in the person's language. */
+import type { Category } from "../domain/types";
+export type MicroKind = "water" | "litter" | "sort" | "feed" | "ditch" | "elder";
+type T = [uz: string, ru: string, en: string];
+export const MICRO: { id: MicroKind; category: Category; pose: string; tone: string; title: T; body: T; safety: T; steps: T }[] = [
+  { id: "water", category: "environment", pose: "waterer", tone: "lime",
+    title: ["Bitta daraxtni sug‘oring", "Полейте одно дерево", "Water one tree"],
+    body: ["Yaqin atrofdagi ko‘chat yoki daraxtga suv quying. Suratda daraxt va nam tuproq ko‘rinsin.", "Полейте саженец или дерево рядом. На фото должны быть видны дерево и влажная земля.", "Water a sapling or tree nearby. The photo should show the tree and the wet soil."],
+    safety: ["Yo‘l chetida ehtiyot bo‘ling.", "Будьте осторожны у дороги.", "Take care near the road."],
+    steps: ["Daraxtga kamida 5 litr suv quydim|Tagidagi tuproqni ko‘rsatib suratga oldim", "Вылил не меньше 5 литров воды|Снял дерево и землю под ним", "Gave it at least 5 litres of water|Took a photo of the tree and the soil"] },
+  { id: "litter", category: "environment", pose: "litter", tone: "sun",
+    title: ["10 ta chiqindini yig‘ing", "Соберите 10 единиц мусора", "Pick up 10 pieces of litter"],
+    body: ["Bekat, hovli yoki yo‘lak yonidagi 10 ta chiqindini yig‘ib, chiqindi qutisiga tashlang. Suratda yig‘ilgan chiqindi ko‘rinsin.", "Соберите 10 единиц мусора у остановки, во дворе или у дорожки и выбросьте в бак. На фото должен быть собранный мусор.", "Pick up 10 pieces of litter by a stop, yard or path and bin them. The photo should show what you collected."],
+    safety: ["Qo‘lqop kiying. Shisha siniqlari va ignalarga tegmang.", "Наденьте перчатки. Не трогайте осколки и иглы.", "Wear gloves. Do not touch broken glass or needles."],
+    steps: ["10 ta chiqindi yig‘dim|Hammasini chiqindi qutisiga tashladim", "Собрал 10 единиц мусора|Выбросил всё в бак", "Collected 10 pieces|Put them all in a bin"] },
+  { id: "sort", category: "recycling", pose: "sort", tone: "sky",
+    title: ["Plastik va qog‘ozni ajrating", "Отсортируйте пластик и бумагу", "Sort plastic and paper"],
+    body: ["Uydagi yoki sinfdagi plastik va qog‘ozni alohida yig‘ib, qayta ishlash qutisiga yoki qabul joyiga topshiring.", "Соберите отдельно пластик и бумагу дома или в классе и сдайте в контейнер или пункт приёма.", "Separate plastic and paper at home or in class and take them to a recycling bin or drop-off point."],
+    safety: ["Ifloslangan yoki o‘tkir narsalarni aralashtirmang.", "Не смешивайте с грязными и острыми предметами.", "Keep dirty or sharp things out."],
+    steps: ["Plastik va qog‘ozni ajratdim|Topshirish joyida suratga oldim", "Разделил пластик и бумагу|Сделал фото в месте сдачи", "Separated plastic and paper|Took a photo where I handed them in"] },
+  { id: "feed", category: "animals", pose: "dog", tone: "coral",
+    title: ["Qush yoki hayvonga suv qo‘ying", "Поставьте воду птицам или животным", "Put out water for birds or animals"],
+    body: ["Toza idishda suv va don yoki yem qoldiring. Idishni odamlar yurmaydigan soya joyga qo‘ying.", "Оставьте чистую миску с водой и кормом в тени, где не ходят люди.", "Leave a clean bowl of water and some food in the shade, away from where people walk."],
+    safety: ["Notanish itga yaqinlashmang va uni silamang.", "Не подходите к незнакомой собаке и не гладьте её.", "Do not approach or pet a dog you do not know."],
+    steps: ["Idishga toza suv quydim|Idishni soya joyga qo‘ydim", "Налил чистую воду|Поставил миску в тень", "Filled the bowl with clean water|Placed it in the shade"] },
+  { id: "ditch", category: "water", pose: "river", tone: "aqua",
+    title: ["Ariq chetini tozalang", "Очистите край арыка", "Clear the edge of a ditch"],
+    body: ["Ariq chetidagi plastik va shoxlarni olib tashlang, suv yo‘li ochilsin. Suratda ariq cheti ko‘rinsin.", "Уберите пластик и ветки с края арыка, чтобы вода шла свободно. На фото должен быть виден край арыка.", "Clear plastic and twigs from the edge of a ditch so water runs freely. The photo should show the edge."],
+    safety: ["Suvga tushmang. Katta kanal yoniga yolg‘iz bormang.", "Не заходите в воду. Не подходите к большим каналам в одиночку.", "Do not get into the water. Never go near a large canal alone."],
+    steps: ["Ariq chetidagi chiqindini oldim|Chiqindini qutiga tashladim", "Убрал мусор с края арыка|Выбросил мусор в бак", "Cleared the litter from the edge|Put it in a bin"] },
+  { id: "elder", category: "community", pose: "elder", tone: "violet",
+    title: ["Keksa qo‘shniga yordam bering", "Помогите пожилому соседу", "Help an elderly neighbour"],
+    body: ["Xaridini olib keling, eshigi oldini supuring yoki suv tashib bering. Odamning o‘zini emas, bajarilgan ishni suratga oling.", "Принесите покупки, подметите у двери или принесите воды. Снимайте сделанную работу, а не человека.", "Bring the shopping, sweep the doorway or carry water. Photograph the finished work, not the person."],
+    safety: ["O‘zingiz taniydigan qo‘shniga boring va uydagilarga ayting.", "Идите к знакомому соседу и предупредите своих.", "Go to a neighbour you know, and tell your family first."],
+    steps: ["Qo‘shnidan nima kerakligini so‘radim|Ishni oxiriga yetkazdim", "Спросил, что нужно|Довёл дело до конца", "Asked what was needed|Finished the job"] },
+];

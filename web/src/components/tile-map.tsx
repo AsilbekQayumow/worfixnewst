@@ -10,7 +10,10 @@ import { useI18n } from "@/lib/i18n";
 import { Icon } from "./icons";
 
 export interface MapMarker extends GeoPoint {
-  kind: "me" | "target" | "place";
+  kind: "me" | "target" | "place" | "spot";
+  /** v20: the look of a "spot" (a problem or a tree) and what a tap on it does */
+  tone?: "issue" | "ok" | "tree" | "due" | "gone";
+  onTap?: () => void;
   label?: string;
   accuracy?: number;
   active?: boolean;
@@ -33,7 +36,14 @@ const themeNow = () => (typeof document !== "undefined" && document.documentElem
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function pinEl(m: MapMarker) {
-  const el = document.createElement("div");
+  const el = document.createElement(m.kind === "spot" ? "button" : "div");
+  if (m.kind === "spot") {
+    (el as HTMLButtonElement).type = "button";
+    el.dataset.tone = m.tone ?? "issue";
+    el.innerHTML = m.tone === "issue" ? "!" : m.tone === "ok" ? "✓" : '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 0 7 3 7 6.5S16 16 13 16v5h-2v-5c-3 0-6-3-6-6.500S8 3 12 3Z" fill="currentColor"/></svg>';
+    if (m.label) el.setAttribute("aria-label", m.label);
+    el.addEventListener("click", (e) => { e.stopPropagation(); m.onTap?.(); });
+  }
   el.className = `mpin mpin-${m.kind}${m.active ? " is-active" : ""}`;
   if (m.kind === "target") el.innerHTML = '<svg width="30" height="38" viewBox="-15 -36 30 38" aria-hidden="true"><path d="M0 0c-8-10-13-16-13-22a13 13 0 0 1 26 0c0 6-5 12-13 22Z"/><circle cy="-22" r="4.5"/></svg>';
   if (m.label) el.title = m.label;

@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { api6 } from "@/lib/store/api6";
 import { ChallengeCard, EmergencyBanner, RatingsToGive } from "@/components/v6-bits";
@@ -26,6 +27,9 @@ import { TileScene } from "@/components/scenes";
 import { WavingFlag } from "@/components/waving-flag";
 import { NewYearHub } from "@/components/winter/hub";
 import { useSeason } from "@/components/winter/season";
+
+const MicroStrip = dynamic(() => import("@/components/care/micro").then((m) => m.MicroStrip), { ssr: false, loading: () => <Skeleton rows={1} height={264} /> });
+const CareCards = dynamic(() => import("@/components/care/micro").then((m) => m.CareCards), { ssr: false });
 
 export default function Home() {
   const { t, lang } = useI18n();
@@ -87,6 +91,7 @@ export default function Home() {
       {d && d.needsInfo > 0 && <Notice tone="info">{t("home.app.needsInfo", { n: d.needsInfo })} <Link className="link" href="/app/map?view=list&tab=active">{t("nav.missions")}</Link></Notice>}
 
 
+      {me.role === "volunteer" && <><MicroStrip /><CareCards /></>}
       {me.role === "volunteer" && <div className="spots5"><MapSpot /><GroupSpot /></div>}
       {me.role === "volunteer" && <ChallengeCard />}
 

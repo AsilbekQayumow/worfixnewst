@@ -52,6 +52,7 @@ function navItems(area: Area, t: (k: string) => string, b: Badges | undefined): 
     main: [
       { href: "/org", label: t("nav.overview"), icon: "home", mobile: true, exact: true },
       { href: "/org/missions", label: t("nav.orgMissions"), icon: "flag", mobile: true },
+      { href: "/org/issues", label: t("iss.title"), icon: "alert" },
       { href: "/org/review", label: t("nav.review"), icon: "shield", mobile: true, badge: b?.reviews },
       { href: "/org/chat", label: t("nav.chat"), icon: "message", badge: b?.messages, mobile: true },
       { href: "/org/profile", label: t("nav.orgProfile"), icon: "building", mobile: true },
